@@ -5,6 +5,13 @@ import {
   resetPasswordRequestSchema,
   emailOnlyRequestSchema,
   loginRequestSchema,
+  loginResponseSchema,
+  recoveryCodesResponseSchema,
+  twoFactorConfirmRequestSchema,
+  twoFactorLoginRequestSchema,
+  twoFactorSensitiveRequestSchema,
+  twoFactorSetupRequestSchema,
+  twoFactorSetupResponseSchema,
   messageResponseSchema,
   registerRequestSchema,
   sessionResponseSchema,
@@ -39,6 +46,14 @@ import {
 } from "./account.service.js";
 import { csrfTokenFor } from "./csrf.js";
 import { listActiveSessions, revokeOtherSessions, revokeOwnSession } from "./session.service.js";
+import {
+  confirmTwoFactorSetup,
+  disableTwoFactor,
+  loginWithSecondFactor,
+  regenerateRecoveryCodes,
+  startTwoFactorSetup,
+  twoFactorSetupRequired,
+} from "./two-factor/two-factor.service.js";
 import { describeUserAgent } from "./user-agent.js";
 
 /** Mensagens genéricas: não revelam se o e-mail tem conta (§6.2). */
@@ -56,6 +71,7 @@ export const AUTH_RESPONSE_MESSAGES = {
   emailChangeRequested:
     "Enviamos um link de confirmação para o novo e-mail. A troca só vale depois da confirmação.",
   emailChanged: "E-mail alterado.",
+  twoFactorDisabled: "Verificação em duas etapas desativada.",
 } as const;
 
 function authOf(request: { auth: AuthContext | null }): AuthContext {
@@ -65,7 +81,10 @@ function authOf(request: { auth: AuthContext | null }): AuthContext {
 
 function sessionResponse(
   sessionId: string,
-  user: Pick<AuthContext["user"], "id" | "email" | "displayName" | "role" | "emailVerifiedAt">,
+  user: Pick<
+    AuthContext["user"],
+    "id" | "email" | "displayName" | "role" | "emailVerifiedAt" | "twoFactorEnabled"
+  >,
   csrfSecret: string,
 ): SessionResponse {
   return {
@@ -75,6 +94,8 @@ function sessionResponse(
       displayName: user.displayName,
       role: user.role,
       emailVerified: user.emailVerifiedAt !== null,
+      twoFactorEnabled: user.twoFactorEnabled,
+      twoFactorSetupRequired: twoFactorSetupRequired(user, user.twoFactorEnabled),
     },
     csrfToken: csrfTokenFor(sessionId, csrfSecret),
   };
@@ -123,10 +144,31 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/login",
     {
       config: { csrf: false, rateLimit: { max: 20, timeWindow: "1 minute" } },
-      schema: { body: loginRequestSchema, response: { 200: sessionResponseSchema } },
+      schema: { body: loginRequestSchema, response: { 200: loginResponseSchema } },
     },
     async (request, reply) => {
       const result = await login(
+        deps,
+        request.body,
+        requestMeta(request),
+        request.auth?.sessionId ?? null,
+      );
+      if (result.kind === "two_factor") {
+        return { twoFactorRequired: true as const, challengeToken: result.challengeToken };
+      }
+      setSessionCookie(reply, config, result.token, result.expiresAt);
+      return sessionResponse(result.sessionId, result.user, config.CSRF_SECRET);
+    },
+  );
+
+  app.post(
+    "/auth/login/two-factor",
+    {
+      config: { csrf: false, rateLimit: { max: 10, timeWindow: "1 minute" } },
+      schema: { body: twoFactorLoginRequestSchema, response: { 200: sessionResponseSchema } },
+    },
+    async (request, reply) => {
+      const result = await loginWithSecondFactor(
         deps,
         request.body,
         requestMeta(request),
@@ -289,5 +331,77 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
       await confirmEmailChange(deps, request.body.token, requestMeta(request));
       return { message: AUTH_RESPONSE_MESSAGES.emailChanged };
     },
+  );
+
+  app.post(
+    "/auth/two-factor/setup",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: {
+        body: twoFactorSetupRequestSchema,
+        response: { 200: twoFactorSetupResponseSchema },
+      },
+    },
+    async (request) =>
+      startTwoFactorSetup(
+        deps,
+        authOf(request),
+        request.body.currentPassword,
+        requestMeta(request),
+      ),
+  );
+
+  app.post(
+    "/auth/two-factor/confirm",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+      schema: {
+        body: twoFactorConfirmRequestSchema,
+        response: { 200: recoveryCodesResponseSchema },
+      },
+    },
+    async (request) => ({
+      recoveryCodes: await confirmTwoFactorSetup(
+        deps,
+        authOf(request),
+        request.body.code,
+        requestMeta(request),
+      ),
+    }),
+  );
+
+  app.post(
+    "/auth/two-factor/disable",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: { body: twoFactorSensitiveRequestSchema, response: { 200: messageResponseSchema } },
+    },
+    async (request) => {
+      await disableTwoFactor(deps, authOf(request), request.body, requestMeta(request));
+      return { message: AUTH_RESPONSE_MESSAGES.twoFactorDisabled };
+    },
+  );
+
+  app.post(
+    "/auth/two-factor/recovery-codes",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: {
+        body: twoFactorSensitiveRequestSchema,
+        response: { 200: recoveryCodesResponseSchema },
+      },
+    },
+    async (request) => ({
+      recoveryCodes: await regenerateRecoveryCodes(
+        deps,
+        authOf(request),
+        request.body,
+        requestMeta(request),
+      ),
+    }),
   );
 };

@@ -48,7 +48,7 @@ function assertStrongPassword(field: string, password: string, user: User): void
   if (problem) throw new ValidationError([{ field, message: PASSWORD_POLICY_MESSAGES[problem] }]);
 }
 
-async function assertCurrentPassword(user: User, password: string): Promise<void> {
+export async function assertCurrentPassword(user: User, password: string): Promise<void> {
   if (!(await verifyPassword(user.passwordHash, password))) {
     throw new ValidationError([
       { field: "body.currentPassword", message: ACCOUNT_MESSAGES.currentPasswordIncorrect },

@@ -210,3 +210,22 @@ export function newDeviceLoginMessage(input: {
     footer: SECURITY_FOOTER,
   });
 }
+
+/** Aviso genérico de mudança de segurança da conta (2FA, códigos de recuperação). */
+export function securityNoticeMessage(input: {
+  to: string;
+  displayName: string;
+  subject: string;
+  sentence: string;
+  when: string;
+  resetUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `${input.subject} — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [`${input.sentence} Data: ${input.when} (horário de Brasília).`],
+    action: { label: "Não fui eu: redefinir senha", url: input.resetUrl },
+    footer: SECURITY_FOOTER,
+  });
+}

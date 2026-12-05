@@ -37,6 +37,9 @@ export const ERROR_TITLES = {
   invalid_credentials: "E-mail ou senha incorretos.",
   invalid_token: "Este link é inválido ou expirou. Peça um novo.",
   account_unavailable: "Esta conta está indisponível. Fale com o suporte.",
+  two_factor_invalid: "Código de verificação inválido. Confira o aplicativo e tente de novo.",
+  two_factor_required: "Ative a verificação em duas etapas para acessar esta área.",
+  two_factor_mandatory: "A verificação em duas etapas é obrigatória para o seu tipo de conta.",
   csrf_failed:
     "Não foi possível confirmar a origem da requisição. Recarregue a página e tente de novo.",
   internal_error: "Ocorreu um erro inesperado. Tente novamente em instantes.",
@@ -87,7 +90,14 @@ export class UnauthorizedError extends DomainError {
 }
 
 export class ForbiddenError extends DomainError {
-  constructor(code: "forbidden" | "csrf_failed" | "account_unavailable" = "forbidden") {
+  constructor(
+    code:
+      | "forbidden"
+      | "csrf_failed"
+      | "account_unavailable"
+      | "two_factor_required"
+      | "two_factor_mandatory" = "forbidden",
+  ) {
     super(403, code);
   }
 }
@@ -95,6 +105,12 @@ export class ForbiddenError extends DomainError {
 export class InvalidCredentialsError extends DomainError {
   constructor() {
     super(401, "invalid_credentials");
+  }
+}
+
+export class InvalidTwoFactorCodeError extends DomainError {
+  constructor() {
+    super(401, "two_factor_invalid");
   }
 }
 

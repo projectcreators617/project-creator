@@ -30,6 +30,7 @@ export interface ResolvedSession {
     displayName: string;
     role: "USER" | "CREATOR" | "ADMIN" | "SUPER_ADMIN";
     emailVerifiedAt: Date | null;
+    twoFactorEnabled: boolean;
   };
   /** Novo token, quando a sessão foi rotacionada nesta requisição (o cookie deve ser trocado). */
   rotatedToken: string | null;
@@ -76,7 +77,7 @@ export async function resolveSession(
         },
       ],
     },
-    include: { user: true },
+    include: { user: { include: { twoFactorSecret: { select: { confirmedAt: true } } } } },
   });
   if (!session) return null;
 
@@ -124,6 +125,7 @@ export async function resolveSession(
       displayName: session.user.displayName,
       role: session.user.role,
       emailVerifiedAt: session.user.emailVerifiedAt,
+      twoFactorEnabled: Boolean(session.user.twoFactorSecret?.confirmedAt),
     },
     rotatedToken,
   };

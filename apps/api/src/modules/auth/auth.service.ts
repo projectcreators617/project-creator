@@ -42,6 +42,7 @@ import {
 import { checkPassword, PASSWORD_POLICY_MESSAGES } from "./password-policy/password-policy.js";
 import { createSession, revokeSession } from "./session.service.js";
 import { describeUserAgent } from "./user-agent.js";
+import { hasTwoFactor, issueTwoFactorChallenge } from "./two-factor/two-factor.service.js";
 
 /** Quantas sessões recentes são consideradas para reconhecer um dispositivo. */
 const KNOWN_DEVICE_LOOKBACK = 50;
@@ -53,11 +54,16 @@ export interface AuthDeps {
   encryptor: DataEncryptor;
 }
 
+export type LoginOutcome =
+  ({ kind: "session" } & LoginResult) | { kind: "two_factor"; challengeToken: string };
+
 export interface LoginResult {
   sessionId: string;
   token: string;
   expiresAt: Date;
-  user: Pick<User, "id" | "email" | "displayName" | "role" | "emailVerifiedAt">;
+  user: Pick<User, "id" | "email" | "displayName" | "role" | "emailVerifiedAt"> & {
+    twoFactorEnabled: boolean;
+  };
 }
 
 export function isUniqueViolation(error: unknown): boolean {
@@ -271,8 +277,8 @@ export async function login(
   meta: RequestMeta,
   currentSessionId: string | null,
   now = new Date(),
-): Promise<LoginResult> {
-  const { prisma, config } = deps;
+): Promise<LoginOutcome> {
+  const { prisma } = deps;
   const user = await findActiveUserByEmail(prisma, input.email);
   const passwordOk = await verifyPassword(
     user?.passwordHash ?? (await dummyPasswordHash()),
@@ -313,53 +319,88 @@ export async function login(
     await updatePasswordHash(prisma, user.id, await hashPassword(input.password));
   }
 
-  return prisma.$transaction(async (tx) => {
-    // Sessão anterior deste navegador é encerrada: nova sessão a cada login (fixação de sessão).
-    if (currentSessionId) await revokeSession(tx, currentSessionId, "replaced_by_login", now);
-    // Alerta de dispositivo desconhecido (§6.2): navegador nunca visto nas sessões recentes.
-    // O primeiro login da conta não gera alerta.
-    const recent = await tx.session.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
-      take: KNOWN_DEVICE_LOOKBACK,
-      select: { userAgent: true },
-    });
-    if (recent.length > 0 && !recent.some((session) => session.userAgent === meta.userAgent)) {
-      await enqueueEmail(
-        deps,
-        newDeviceLoginMessage({
-          to: user.email,
-          displayName: user.displayName,
-          device: describeUserAgent(meta.userAgent) ?? "dispositivo desconhecido",
-          when: formatDateTimeSaoPaulo(now),
-          resetUrl: new URL("/esqueci-a-senha", config.APP_WEB_URL).toString(),
-        }),
-        { tx },
-      );
-    }
-    const session = await createSession(tx, user.id, config, meta, now);
+  if (await hasTwoFactor(prisma, user.id)) {
     await recordAudit(
-      tx,
+      prisma,
       {
-        action: "auth.login.succeeded",
+        action: "auth.login.two_factor_pending",
         actorType: "USER",
         actorUserId: user.id,
-        resourceType: "Session",
-        resourceId: session.sessionId,
+        resourceType: "User",
+        resourceId: user.id,
       },
       meta,
     );
-    return {
-      ...session,
-      user: {
-        id: user.id,
-        email: user.email,
-        displayName: user.displayName,
-        role: user.role,
-        emailVerifiedAt: user.emailVerifiedAt,
-      },
-    };
+    return { kind: "two_factor", challengeToken: issueTwoFactorChallenge(deps, user, now) };
+  }
+
+  const result = await prisma.$transaction((tx) =>
+    establishSession(deps, tx, user, meta, currentSessionId, "password", now),
+  );
+  return { kind: "session", ...result };
+}
+
+/**
+ * Cria a sessão de um login já comprovado (senha, e segundo fator quando houver):
+ * encerra a sessão anterior do navegador, alerta dispositivo novo e audita.
+ */
+export async function establishSession(
+  deps: AuthDeps,
+  tx: Db,
+  user: User,
+  meta: RequestMeta,
+  currentSessionId: string | null,
+  method: "password" | "totp" | "recovery_code",
+  now: Date,
+): Promise<LoginResult> {
+  const { config } = deps;
+  // Sessão anterior deste navegador é encerrada: nova sessão a cada login (fixação de sessão).
+  if (currentSessionId) await revokeSession(tx, currentSessionId, "replaced_by_login", now);
+  // Alerta de dispositivo desconhecido (§6.2): navegador nunca visto nas sessões recentes.
+  // O primeiro login da conta não gera alerta.
+  const recent = await tx.session.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    take: KNOWN_DEVICE_LOOKBACK,
+    select: { userAgent: true },
   });
+  if (recent.length > 0 && !recent.some((session) => session.userAgent === meta.userAgent)) {
+    await enqueueEmail(
+      deps,
+      newDeviceLoginMessage({
+        to: user.email,
+        displayName: user.displayName,
+        device: describeUserAgent(meta.userAgent) ?? "dispositivo desconhecido",
+        when: formatDateTimeSaoPaulo(now),
+        resetUrl: new URL("/esqueci-a-senha", config.APP_WEB_URL).toString(),
+      }),
+      { tx },
+    );
+  }
+  const session = await createSession(tx, user.id, config, meta, now);
+  await recordAudit(
+    tx,
+    {
+      action: "auth.login.succeeded",
+      after: { method },
+      actorType: "USER",
+      actorUserId: user.id,
+      resourceType: "Session",
+      resourceId: session.sessionId,
+    },
+    meta,
+  );
+  return {
+    ...session,
+    user: {
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      role: user.role,
+      emailVerifiedAt: user.emailVerifiedAt,
+      twoFactorEnabled: method !== "password",
+    },
+  };
 }
 
 export async function logout(

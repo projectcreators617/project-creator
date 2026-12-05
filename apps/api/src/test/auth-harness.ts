@@ -7,7 +7,8 @@ import type { InjectOptions, LightMyRequestResponse } from "fastify";
 import type { PgBoss } from "pg-boss";
 import { createPrismaClient, type PrismaClient } from "@pc/db";
 import { prepareTestDatabase, seedBase, uniqueEmail } from "@pc/db/testing";
-import { buildApp, type App } from "../app.js";
+import { buildApp, type App, type BuildAppOptions } from "../app.js";
+import type { AuthDeps } from "../modules/auth/auth.service.js";
 import { createQueue, ensureQueues, QUEUE } from "../jobs/queue.js";
 import { DecryptionError } from "../shared/security/encryption.js";
 import { createEncryptor } from "../shared/security/index.js";
@@ -26,7 +27,7 @@ export const config = testConfig();
 export const encryptor = createEncryptor(config);
 const startedAt = new Date();
 
-export function setupAuthHarness(): void {
+export function setupAuthHarness(options: Pick<BuildAppOptions, "registerV1"> = {}): void {
   beforeAll(async () => {
     const url = prepareTestDatabase();
     prisma = createPrismaClient(url);
@@ -44,6 +45,7 @@ export function setupAuthHarness(): void {
       logger: false,
       readinessChecks: {},
       deps: { prisma, boss, encryptor },
+      ...options,
     });
   });
 
@@ -154,4 +156,9 @@ export function authed(token: string, csrf?: string) {
     cookie: `${COOKIE}=${token}`,
     ...(csrf ? { "x-csrf-token": csrf } : {}),
   };
+}
+
+/** Dependências reais (mesmas do app) para chamar serviços diretamente nos testes. */
+export function authDeps(): AuthDeps {
+  return { config, prisma, boss, encryptor };
 }

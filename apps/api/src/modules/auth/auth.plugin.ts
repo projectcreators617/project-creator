@@ -61,6 +61,17 @@ export function requestMeta(request: FastifyRequest): RequestMeta {
   };
 }
 
+/**
+ * preHandler do painel administrativo (§4.4): papel ADMIN/SUPER_ADMIN E verificação em duas
+ * etapas ativa. Sem 2FA, o admin só consegue configurá-la.
+ */
+export async function requireAdmin(request: FastifyRequest): Promise<void> {
+  const auth = request.auth;
+  if (!auth) throw new UnauthorizedError();
+  if (auth.user.role !== "ADMIN" && auth.user.role !== "SUPER_ADMIN") throw new ForbiddenError();
+  if (!auth.user.twoFactorEnabled) throw new ForbiddenError("two_factor_required");
+}
+
 /** Use em preHandler das rotas que exigem login. */
 export async function requireAuth(request: FastifyRequest): Promise<void> {
   if (!request.auth) throw new UnauthorizedError();
