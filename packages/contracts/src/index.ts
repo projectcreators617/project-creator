@@ -1,2 +1,4 @@
-export { BRAND } from "./brand.js";
-export * from "./auth.js";
+// Imports internos via "#src/*" (package.json "imports"): funcionam no Node, no TypeScript
+// (NodeNext) e no Turbopack do site, que não converte "./x.js" em "./x.ts".
+export { BRAND } from "#src/brand";
+export * from "#src/auth";
