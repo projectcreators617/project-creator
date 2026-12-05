@@ -108,7 +108,10 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
   app.post(
     "/auth/register",
     {
-      config: { csrf: false, rateLimit: { max: 10, timeWindow: "1 hour" } },
+      config: {
+        csrf: false,
+        rateLimit: { max: config.RATE_LIMIT_REGISTER_PER_HOUR, timeWindow: "1 hour" },
+      },
       schema: { body: registerRequestSchema, response: { 202: messageResponseSchema } },
     },
     async (request, reply) => {

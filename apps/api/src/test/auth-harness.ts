@@ -13,6 +13,7 @@ import type { AuthDeps } from "../modules/auth/auth.service.js";
 import { createQueue, ensureQueues, QUEUE } from "../jobs/queue.js";
 import { DecryptionError } from "../shared/security/encryption.js";
 import { createEncryptor } from "../shared/security/index.js";
+import { totpAt } from "../modules/auth/two-factor/totp.js";
 import { testConfig } from "./config.js";
 
 export const ORIGIN = "http://localhost:3000";
@@ -168,4 +169,41 @@ export function authed(token: string, csrf?: string) {
 /** Dependências reais (mesmas do app) para chamar serviços diretamente nos testes. */
 export function authDeps(): AuthDeps {
   return { config, prisma, boss, encryptor };
+}
+
+/** Conta cadastrada e com e-mail confirmado (direto no banco de teste), já com sessão. */
+export async function verifiedSession(email = uniqueEmail()) {
+  await registerUser(email);
+  await prisma.user.update({ where: { email }, data: { emailVerifiedAt: new Date() } });
+  const session = await loginAs(email);
+  expect(session.res.statusCode).toBe(200);
+  return { email, ...session };
+}
+
+/**
+ * Sessão de administrador pronta para o painel (§4.4): papel ADMIN e verificação em duas
+ * etapas confirmada nesta sessão.
+ */
+export async function adminSession(role: "ADMIN" | "SUPER_ADMIN" = "ADMIN") {
+  const email = uniqueEmail("admin");
+  await registerUser(email);
+  await prisma.user.update({
+    where: { email },
+    data: { role, emailVerifiedAt: new Date() },
+  });
+  const { token, csrf } = await loginAs(email);
+  const setup = await send({
+    method: "POST",
+    url: "/v1/auth/two-factor/setup",
+    headers: authed(token, csrf),
+    payload: { currentPassword: PASSWORD },
+  });
+  const confirm = await send({
+    method: "POST",
+    url: "/v1/auth/two-factor/confirm",
+    headers: authed(token, csrf),
+    payload: { code: totpAt(setup.json().secret, new Date()) },
+  });
+  expect(confirm.statusCode).toBe(200);
+  return { email, token, csrf };
 }

@@ -17,6 +17,7 @@ import { generateRequestId, loggerOptions, REQUEST_ID_HEADER } from "./shared/lo
 import { healthRoutes, type ReadinessCheck } from "./modules/health/health.routes.js";
 import { registerAuth } from "./modules/auth/auth.plugin.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { creatorsRoutes } from "./modules/creators/creators.routes.js";
 import type { AuthDeps } from "./modules/auth/auth.service.js";
 
 export const API_PREFIX = "/v1";
@@ -66,7 +67,7 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
       openapi: {
         info: {
           title: `${BRAND.name} — API`,
-          description: "API da plataforma (Fase 1A: autenticação e conta).",
+          description: "API da plataforma: autenticação, conta e criadores.",
           version: "1.0.0",
         },
       },
@@ -119,7 +120,10 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
 
   await app.register(
     async (v1) => {
-      if (deps) await v1.register(authRoutes, { deps });
+      if (deps) {
+        await v1.register(authRoutes, { deps });
+        await v1.register(creatorsRoutes, { deps });
+      }
       if (options.registerV1) await options.registerV1(v1);
     },
     { prefix: API_PREFIX },

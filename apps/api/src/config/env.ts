@@ -71,6 +71,8 @@ const envSchema = z
     TRUST_PROXY: trustProxy.default(false),
     /** Limite global de requisições por IP por minuto. Endpoints sensíveis terão limites próprios. */
     RATE_LIMIT_GLOBAL_PER_MINUTE: z.coerce.number().int().min(1).default(300),
+    /** Cadastros por IP por hora (§6.2). Só os testes E2E sobem este valor. */
+    RATE_LIMIT_REGISTER_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(10),
 
     /** Chaves AES-256 em base64: "1:<chave>,2:<chave>". Gere com `pnpm setup:env`. */
     DATA_ENCRYPTION_KEYS: z.string().min(1),

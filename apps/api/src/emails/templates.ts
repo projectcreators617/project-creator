@@ -229,3 +229,82 @@ export function securityNoticeMessage(input: {
     footer: SECURITY_FOOTER,
   });
 }
+
+// --- Criadores (Fase 2) -------------------------------------------------------------
+
+const CREATOR_FOOTER = "Você recebeu este e-mail por causa de uma ação na sua conta.";
+
+export function creatorApplicationReceivedMessage(input: {
+  to: string;
+  displayName: string;
+  statusUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Recebemos sua candidatura de criador — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      "Sua candidatura para publicar na plataforma chegou e está na fila de análise.",
+      "Avisaremos por e-mail assim que houver uma resposta.",
+    ],
+    action: { label: "Acompanhar candidatura", url: input.statusUrl },
+    footer: CREATOR_FOOTER,
+  });
+}
+
+export function creatorApplicationApprovedMessage(input: {
+  to: string;
+  displayName: string;
+  handle: string;
+  panelUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Sua candidatura foi aprovada — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      `Sua candidatura foi aprovada. Seu perfil @${input.handle} já existe e está em configuração.`,
+      "No painel do criador você completa o perfil e a verificação de identidade antes de publicar conteúdo exclusivo.",
+    ],
+    action: { label: "Abrir o painel do criador", url: input.panelUrl },
+    footer: CREATOR_FOOTER,
+  });
+}
+
+export function creatorApplicationRejectedMessage(input: {
+  to: string;
+  displayName: string;
+  reason: string;
+  statusUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Resposta da sua candidatura de criador — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      "Analisamos sua candidatura e, por enquanto, ela não foi aprovada.",
+      `Motivo: ${input.reason}`,
+      "Você pode enviar uma nova candidatura quando quiser.",
+    ],
+    action: { label: "Ver candidatura", url: input.statusUrl },
+    footer: CREATOR_FOOTER,
+  });
+}
+
+export function creatorInviteMessage(input: {
+  to: string;
+  url: string;
+  ttlDays: number;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Convite para publicar como criador — ${BRAND.name}`,
+    greeting: "Olá!",
+    paragraphs: [
+      "Você foi convidado para publicar como criador, sem passar pela fila de candidaturas.",
+      `Entre (ou crie sua conta) com este mesmo e-mail e abra o link abaixo. Ele vale por ${input.ttlDays} dias e só funciona uma vez.`,
+    ],
+    action: { label: "Aceitar convite", url: input.url },
+    footer: "Se você não esperava este convite, ignore este e-mail.",
+  });
+}

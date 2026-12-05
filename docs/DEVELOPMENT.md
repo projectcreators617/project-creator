@@ -80,5 +80,5 @@ Quem tem terminal interativo pode usar `pnpm db:migrate:dev`. O banco de teste r
   - Sobe API, worker e build do site em portas próprias (4200 e 3200), no banco de teste.
   - Lê os e-mails no Mailpit e verifica acessibilidade com axe: violação grave ou crítica reprova.
   - Os testes marcados `@mobile` rodam também com a tela de um celular.
-  - Cada execução faz 9 cadastros, perto do limite de 10 por hora por IP. Ao criar testes novos que cadastram contas, reaproveite contas quando der.
+  - Todos os cadastros vêm do mesmo IP. A API dos testes E2E aceita 60 cadastros por hora (`RATE_LIMIT_REGISTER_PER_HOUR`); em qualquer outro ambiente o padrão é 10.
 - **Contas de demonstração:** `pnpm db:seed:demo` (só local e teste). A senha é o `DEMO_PASSWORD` do `.env`.

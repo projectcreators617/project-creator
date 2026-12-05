@@ -52,26 +52,35 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 
 <!-- endpoints:inicio (gerado por `pnpm --filter @pc/api openapi`) -->
 
-| Método   | Caminho                              | Respostas documentadas |
-| -------- | ------------------------------------ | ---------------------- |
-| `POST`   | `/v1/auth/email/change`              | 202                    |
-| `POST`   | `/v1/auth/email/confirm`             | 200                    |
-| `POST`   | `/v1/auth/login`                     | 200                    |
-| `POST`   | `/v1/auth/login/two-factor`          | 200                    |
-| `POST`   | `/v1/auth/logout`                    | 204                    |
-| `POST`   | `/v1/auth/password/change`           | 200                    |
-| `POST`   | `/v1/auth/password/forgot`           | 202                    |
-| `POST`   | `/v1/auth/password/reset`            | 200                    |
-| `POST`   | `/v1/auth/register`                  | 202                    |
-| `POST`   | `/v1/auth/resend-verification`       | 202                    |
-| `GET`    | `/v1/auth/session`                   | 200                    |
-| `GET`    | `/v1/auth/sessions`                  | 200                    |
-| `DELETE` | `/v1/auth/sessions/{id}`             | 204                    |
-| `POST`   | `/v1/auth/sessions/revoke-others`    | 200                    |
-| `POST`   | `/v1/auth/two-factor/confirm`        | 200                    |
-| `POST`   | `/v1/auth/two-factor/disable`        | 200                    |
-| `POST`   | `/v1/auth/two-factor/recovery-codes` | 200                    |
-| `POST`   | `/v1/auth/two-factor/setup`          | 200                    |
-| `POST`   | `/v1/auth/verify-email`              | 200                    |
+| Método   | Caminho                                       | Respostas documentadas |
+| -------- | --------------------------------------------- | ---------------------- |
+| `GET`    | `/v1/admin/creator-applications`              | 200                    |
+| `POST`   | `/v1/admin/creator-applications/{id}/approve` | 200                    |
+| `POST`   | `/v1/admin/creator-applications/{id}/reject`  | 200                    |
+| `POST`   | `/v1/admin/creator-invites`                   | 202                    |
+| `POST`   | `/v1/auth/email/change`                       | 202                    |
+| `POST`   | `/v1/auth/email/confirm`                      | 200                    |
+| `POST`   | `/v1/auth/login`                              | 200                    |
+| `POST`   | `/v1/auth/login/two-factor`                   | 200                    |
+| `POST`   | `/v1/auth/logout`                             | 204                    |
+| `POST`   | `/v1/auth/password/change`                    | 200                    |
+| `POST`   | `/v1/auth/password/forgot`                    | 202                    |
+| `POST`   | `/v1/auth/password/reset`                     | 200                    |
+| `POST`   | `/v1/auth/register`                           | 202                    |
+| `POST`   | `/v1/auth/resend-verification`                | 202                    |
+| `GET`    | `/v1/auth/session`                            | 200                    |
+| `GET`    | `/v1/auth/sessions`                           | 200                    |
+| `DELETE` | `/v1/auth/sessions/{id}`                      | 204                    |
+| `POST`   | `/v1/auth/sessions/revoke-others`             | 200                    |
+| `POST`   | `/v1/auth/two-factor/confirm`                 | 200                    |
+| `POST`   | `/v1/auth/two-factor/disable`                 | 200                    |
+| `POST`   | `/v1/auth/two-factor/recovery-codes`          | 200                    |
+| `POST`   | `/v1/auth/two-factor/setup`                   | 200                    |
+| `POST`   | `/v1/auth/verify-email`                       | 200                    |
+| `GET`    | `/v1/categories`                              | 200                    |
+| `GET`    | `/v1/me/creator`                              | 200                    |
+| `POST`   | `/v1/me/creator/application`                  | 201                    |
+| `POST`   | `/v1/me/creator/application/withdraw`         | 200                    |
+| `POST`   | `/v1/me/creator/invite/accept`                | 201                    |
 
 <!-- endpoints:fim -->
