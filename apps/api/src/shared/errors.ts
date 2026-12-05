@@ -129,10 +129,12 @@ export class ConflictError extends DomainError {
 export class RateLimitedError extends DomainError {
   /** Usado pelo Fastify para definir o status da resposta. */
   readonly statusCode = 429;
+  readonly retryAfterSeconds: number;
 
   constructor(retryAfterSeconds: number) {
     super(429, "rate_limited", {
       detail: `Tente novamente em ${retryAfterSeconds} segundo(s).`,
     });
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }

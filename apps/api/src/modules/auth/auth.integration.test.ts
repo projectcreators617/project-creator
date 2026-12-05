@@ -17,6 +17,7 @@ import {
   send,
   setupAuthHarness,
   tokenFrom,
+  uniqueIp,
 } from "../../test/auth-harness.js";
 import { csrfTokenFor } from "./csrf.js";
 import { createSession, resolveSession, ROTATION_GRACE_MS } from "./session.service.js";
@@ -307,12 +308,13 @@ describe("login e sessão", () => {
 
 describe("rate limit por rota", () => {
   it("cadastro: 429 após 10 tentativas do mesmo IP em 1 hora", async () => {
+    const rateLimitIp = uniqueIp();
     const statuses: number[] = [];
     for (let i = 0; i < 11; i += 1) {
       const res = await send({
         method: "POST",
         url: "/v1/auth/register",
-        remoteAddress: "192.0.2.10",
+        remoteAddress: rateLimitIp,
         payload: registerBody(uniqueEmail()),
       });
       statuses.push(res.statusCode);

@@ -2,6 +2,7 @@
  * Ambiente de teste de integração da autenticação: app real, banco de TESTE e fila.
  * Chame setupAuthHarness() no topo do arquivo de teste. NUNCA importar em código de produção.
  */
+import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, expect } from "vitest";
 import type { InjectOptions, LightMyRequestResponse } from "fastify";
 import type { PgBoss } from "pg-boss";
@@ -68,14 +69,20 @@ export function setupAuthHarness(options: Pick<BuildAppOptions, "registerV1"> = 
 }
 
 let ipCounter = 0;
+// IPv6 aleatório por execução, com o contador dentro dos primeiros 64 bits: os limites
+// por IP agrupam IPv6 por bloco /64, então cada requisição precisa de um bloco próprio.
+// Bloqueios gravados no banco de teste por execuções anteriores nunca atingem esta.
+const RUN_IP_PREFIX = `fd${randomBytes(1).toString("hex")}:${randomBytes(2).toString("hex")}:${randomBytes(2).toString("hex")}`;
 
-/** Cada requisição de teste vem de um IP diferente, para não esbarrar no rate limit por rota. */
-export function send(options: InjectOptions): Promise<LightMyRequestResponse> {
+/** IP de teste único (nesta execução e entre execuções), em um bloco /64 próprio. */
+export function uniqueIp(): string {
   ipCounter += 1;
-  return app.inject({
-    remoteAddress: `10.0.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`,
-    ...options,
-  });
+  return `${RUN_IP_PREFIX}:${ipCounter.toString(16)}::1`;
+}
+
+/** Cada requisição de teste vem de um IP diferente, para não esbarrar nos limites por IP. */
+export function send(options: InjectOptions): Promise<LightMyRequestResponse> {
+  return app.inject({ remoteAddress: uniqueIp(), ...options });
 }
 
 /** E-mails enfileirados (cifrados) para um destinatário nesta execução. */

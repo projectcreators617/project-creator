@@ -23,6 +23,12 @@ import { findActiveUserByEmail, findActiveUserById } from "../users/users.reposi
 import { isUniqueViolation, type AuthDeps } from "./auth.service.js";
 import { checkPassword, PASSWORD_POLICY_MESSAGES } from "./password-policy/password-policy.js";
 import { revokeOtherSessions } from "./session.service.js";
+import {
+  allowEmailTo,
+  assertNotLocked,
+  registerFailure,
+  THROTTLE,
+} from "./throttle/throttle.service.js";
 
 /**
  * Recuperação e troca de senha, troca de e-mail (PRODUCT_SPEC §6.2):
@@ -48,8 +54,19 @@ function assertStrongPassword(field: string, password: string, user: User): void
   if (problem) throw new ValidationError([{ field, message: PASSWORD_POLICY_MESSAGES[problem] }]);
 }
 
-export async function assertCurrentPassword(user: User, password: string): Promise<void> {
+/**
+ * Confere a senha atual em ações sensíveis. Erros contam no mesmo bloqueio do login:
+ * uma sessão roubada não serve para descobrir a senha por tentativa.
+ */
+export async function assertCurrentPassword(
+  deps: AuthDeps,
+  user: User,
+  password: string,
+  meta: RequestMeta,
+): Promise<void> {
+  await assertNotLocked(deps, THROTTLE.loginAccount, user.email);
   if (!(await verifyPassword(user.passwordHash, password))) {
+    await registerFailure(deps, THROTTLE.loginAccount, user.email, meta);
     throw new ValidationError([
       { field: "body.currentPassword", message: ACCOUNT_MESSAGES.currentPasswordIncorrect },
     ]);
@@ -88,6 +105,7 @@ export async function requestPasswordReset(
 ): Promise<void> {
   const user = await findActiveUserByEmail(deps.prisma, email);
   if (!user || user.status !== "ACTIVE") return;
+  if (!(await allowEmailTo(deps, THROTTLE.passwordResetEmail, user.email, meta, now))) return;
   await deps.prisma.$transaction(async (tx) => {
     await tx.passwordResetToken.updateMany({
       where: { userId: user.id, usedAt: null },
@@ -190,7 +208,7 @@ export async function changePassword(
 ): Promise<void> {
   const user = await findActiveUserById(deps.prisma, auth.userId);
   if (!user) throw new UnauthorizedError();
-  await assertCurrentPassword(user, input.currentPassword);
+  await assertCurrentPassword(deps, user, input.currentPassword, meta);
   if (input.newPassword === input.currentPassword) {
     throw new ValidationError([
       { field: "body.newPassword", message: ACCOUNT_MESSAGES.samePassword },
@@ -233,7 +251,7 @@ export async function requestEmailChange(
 ): Promise<void> {
   const user = await findActiveUserById(deps.prisma, auth.userId);
   if (!user) throw new UnauthorizedError();
-  await assertCurrentPassword(user, input.currentPassword);
+  await assertCurrentPassword(deps, user, input.currentPassword, meta);
   if (input.newEmail === user.email) {
     throw new ValidationError([{ field: "body.newEmail", message: ACCOUNT_MESSAGES.sameEmail }]);
   }

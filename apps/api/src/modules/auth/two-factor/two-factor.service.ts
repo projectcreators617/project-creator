@@ -17,6 +17,12 @@ import { recordAudit } from "../../audit/audit.service.js";
 import { findActiveUserById } from "../../users/users.repository.js";
 import { assertCurrentPassword } from "../account.service.js";
 import { revokeOtherSessions } from "../session.service.js";
+import {
+  assertNotLocked,
+  clearFailures,
+  registerFailure,
+  THROTTLE,
+} from "../throttle/throttle.service.js";
 import { establishSession, type AuthDeps, type LoginResult } from "../auth.service.js";
 import {
   generateRecoveryCodes,
@@ -193,6 +199,7 @@ export async function loginWithSecondFactor(
     // Desafio vencido ou adulterado: volta para o início do login.
     throw new UnauthorizedError();
   }
+  await assertNotLocked(deps, THROTTLE.twoFactorAccount, user.id, now);
 
   const result = await deps.prisma.$transaction(async (tx) => {
     const factor = await consumeSecondFactor(deps, tx, user.id, input.code, now);
@@ -222,8 +229,10 @@ export async function loginWithSecondFactor(
       },
       meta,
     );
+    await registerFailure(deps, THROTTLE.twoFactorAccount, user.id, meta, now);
     throw new InvalidTwoFactorCodeError();
   }
+  await clearFailures(deps, THROTTLE.twoFactorAccount, user.id);
   return result;
 }
 
@@ -236,7 +245,7 @@ export async function startTwoFactorSetup(
   meta: RequestMeta,
 ): Promise<{ secret: string; otpauthUri: string }> {
   const user = await activeUser(deps, auth.userId);
-  await assertCurrentPassword(user, currentPassword);
+  await assertCurrentPassword(deps, user, currentPassword, meta);
   if (await hasTwoFactor(deps.prisma, user.id)) {
     throw new ConflictError(TWO_FACTOR_MESSAGES.alreadyEnabled);
   }
@@ -287,8 +296,12 @@ export async function confirmTwoFactorSetup(
   if (record.confirmedAt) throw new ConflictError(TWO_FACTOR_MESSAGES.alreadyEnabled);
 
   const secret = deps.encryptor.decrypt(record.secretEncrypted, secretContext(user.id));
+  await assertNotLocked(deps, THROTTLE.twoFactorAccount, user.id, now);
   const step = verifyTotp(secret, code, now, null);
-  if (step === null) throw invalidCode();
+  if (step === null) {
+    await registerFailure(deps, THROTTLE.twoFactorAccount, user.id, meta, now);
+    throw invalidCode();
+  }
 
   return deps.prisma.$transaction(async (tx) => {
     const updated = await tx.twoFactorSecret.updateMany({
@@ -331,12 +344,17 @@ export async function disableTwoFactor(
 ): Promise<void> {
   const user = await activeUser(deps, auth.userId);
   if (ADMIN_ROLES.has(user.role)) throw new ForbiddenError("two_factor_mandatory");
-  await assertCurrentPassword(user, input.currentPassword);
+  await assertCurrentPassword(deps, user, input.currentPassword, meta);
   if (!(await hasTwoFactor(deps.prisma, user.id))) {
     throw new ConflictError(TWO_FACTOR_MESSAGES.notEnabled);
   }
+  await assertNotLocked(deps, THROTTLE.twoFactorAccount, user.id, now);
   await deps.prisma.$transaction(async (tx) => {
-    if (!(await consumeSecondFactor(deps, tx, user.id, input.code, now))) throw invalidCode();
+    if (!(await consumeSecondFactor(deps, tx, user.id, input.code, now))) {
+      // Conta fora da transação (que será desfeita), para a falha não se perder.
+      await registerFailure(deps, THROTTLE.twoFactorAccount, user.id, meta, now);
+      throw invalidCode();
+    }
     await tx.recoveryCode.deleteMany({ where: { userId: user.id } });
     await tx.twoFactorSecret.delete({ where: { userId: user.id } });
     await notify(
@@ -370,12 +388,17 @@ export async function regenerateRecoveryCodes(
   now = new Date(),
 ): Promise<string[]> {
   const user = await activeUser(deps, auth.userId);
-  await assertCurrentPassword(user, input.currentPassword);
+  await assertCurrentPassword(deps, user, input.currentPassword, meta);
   if (!(await hasTwoFactor(deps.prisma, user.id))) {
     throw new ConflictError(TWO_FACTOR_MESSAGES.notEnabled);
   }
+  await assertNotLocked(deps, THROTTLE.twoFactorAccount, user.id, now);
   return deps.prisma.$transaction(async (tx) => {
-    if (!(await consumeSecondFactor(deps, tx, user.id, input.code, now))) throw invalidCode();
+    if (!(await consumeSecondFactor(deps, tx, user.id, input.code, now))) {
+      // Conta fora da transação (que será desfeita), para a falha não se perder.
+      await registerFailure(deps, THROTTLE.twoFactorAccount, user.id, meta, now);
+      throw invalidCode();
+    }
     const codes = await replaceRecoveryCodes(tx, user.id);
     await notify(
       deps,

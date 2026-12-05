@@ -5,6 +5,7 @@ import {
   ERROR_TITLES,
   PROBLEM_CONTENT_TYPE,
   problemType,
+  RateLimitedError,
   type ErrorCode,
   type FieldError,
   type ProblemDetails,
@@ -53,6 +54,9 @@ function toFieldPath(context: string | undefined, instancePath: string): string 
 export function registerErrorHandling(app: FastifyInstance): void {
   app.setErrorHandler((error: FastifyError | DomainError | Error, request, reply) => {
     if (error instanceof DomainError) {
+      if (error instanceof RateLimitedError) {
+        reply.header("Retry-After", String(error.retryAfterSeconds));
+      }
       if (error.status >= 500) request.log.error({ err: error }, "domain error");
       return sendProblem(request, reply, error.status, error.code, {
         detail: error.detail,

@@ -54,6 +54,7 @@ import {
   startTwoFactorSetup,
   twoFactorSetupRequired,
 } from "./two-factor/two-factor.service.js";
+import { withTokenThrottle } from "./throttle/throttle.service.js";
 import { describeUserAgent } from "./user-agent.js";
 
 /** Mensagens genéricas: não revelam se o e-mail tem conta (§6.2). */
@@ -123,7 +124,8 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
       schema: { body: tokenRequestSchema, response: { 200: messageResponseSchema } },
     },
     async (request) => {
-      await verifyEmail(deps, request.body.token, requestMeta(request));
+      const meta = requestMeta(request);
+      await withTokenThrottle(deps, meta, () => verifyEmail(deps, request.body.token, meta));
       return { message: AUTH_RESPONSE_MESSAGES.emailVerified };
     },
   );
@@ -288,7 +290,8 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
       schema: { body: resetPasswordRequestSchema, response: { 200: messageResponseSchema } },
     },
     async (request, reply) => {
-      await resetPassword(deps, request.body, requestMeta(request));
+      const meta = requestMeta(request);
+      await withTokenThrottle(deps, meta, () => resetPassword(deps, request.body, meta));
       // Todas as sessões foram encerradas, inclusive a deste navegador, se houver.
       clearSessionCookie(reply, config);
       return { message: AUTH_RESPONSE_MESSAGES.passwordReset };
@@ -328,7 +331,8 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
       schema: { body: tokenRequestSchema, response: { 200: messageResponseSchema } },
     },
     async (request) => {
-      await confirmEmailChange(deps, request.body.token, requestMeta(request));
+      const meta = requestMeta(request);
+      await withTokenThrottle(deps, meta, () => confirmEmailChange(deps, request.body.token, meta));
       return { message: AUTH_RESPONSE_MESSAGES.emailChanged };
     },
   );

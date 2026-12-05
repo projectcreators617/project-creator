@@ -42,6 +42,14 @@ import {
 import { checkPassword, PASSWORD_POLICY_MESSAGES } from "./password-policy/password-policy.js";
 import { createSession, revokeSession } from "./session.service.js";
 import { describeUserAgent } from "./user-agent.js";
+import {
+  allowEmailTo,
+  assertNotLocked,
+  clearFailures,
+  ipThrottleValue,
+  registerFailure,
+  THROTTLE,
+} from "./throttle/throttle.service.js";
 import { hasTwoFactor, issueTwoFactorChallenge } from "./two-factor/two-factor.service.js";
 
 /** Quantas sessões recentes são consideradas para reconhecer um dispositivo. */
@@ -134,10 +142,16 @@ export async function register(
 
   const existing = await findActiveUserByEmail(prisma, input.email);
   if (existing) {
+    const emailPolicy = existing.emailVerifiedAt
+      ? THROTTLE.accountExistsEmail
+      : THROTTLE.verificationEmail;
+    // Limite por destinatário: o cadastro não pode virar ferramenta para lotar a caixa de alguém.
+    const emailAllowed = await allowEmailTo(deps, emailPolicy, existing.email, meta, now);
     await prisma.$transaction(async (tx) => {
-      if (!existing.emailVerifiedAt) {
+      // Acima do limite, nada é enviado; a resposta continua a mesma.
+      if (emailAllowed && !existing.emailVerifiedAt) {
         await issueEmailVerification(deps, tx, existing, now);
-      } else {
+      } else if (emailAllowed) {
         await enqueueEmail(
           deps,
           accountAlreadyExistsMessage({
@@ -156,6 +170,7 @@ export async function register(
           actorType: "SYSTEM",
           resourceType: "User",
           resourceId: existing.id,
+          after: { emailSent: emailAllowed },
         },
         meta,
       );
@@ -251,6 +266,7 @@ export async function resendVerification(
 ): Promise<void> {
   const user = await findActiveUserByEmail(deps.prisma, email);
   if (!user || user.emailVerifiedAt) return;
+  if (!(await allowEmailTo(deps, THROTTLE.verificationEmail, user.email, meta, now))) return;
   await deps.prisma.$transaction(async (tx) => {
     await issueEmailVerification(deps, tx, user, now);
     await recordAudit(
@@ -279,6 +295,10 @@ export async function login(
   now = new Date(),
 ): Promise<LoginOutcome> {
   const { prisma } = deps;
+  // Bloqueio vale também para e-mail sem conta: o comportamento não revela se ela existe.
+  const ip = meta.ipAddress ? ipThrottleValue(meta.ipAddress) : null;
+  if (ip) await assertNotLocked(deps, THROTTLE.loginIp, ip, now);
+  await assertNotLocked(deps, THROTTLE.loginAccount, input.email, now);
   const user = await findActiveUserByEmail(prisma, input.email);
   const passwordOk = await verifyPassword(
     user?.passwordHash ?? (await dummyPasswordHash()),
@@ -297,8 +317,11 @@ export async function login(
       },
       meta,
     );
+    await registerFailure(deps, THROTTLE.loginAccount, input.email, meta, now);
+    if (ip) await registerFailure(deps, THROTTLE.loginIp, ip, meta, now);
     throw new InvalidCredentialsError();
   }
+  await clearFailures(deps, THROTTLE.loginAccount, input.email);
   if (user.status !== "ACTIVE") {
     await recordAudit(
       prisma,
