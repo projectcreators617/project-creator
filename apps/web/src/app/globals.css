@@ -1,21 +1,196 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/manrope/wght.css";
 
-/* Fase 1A: estilos neutros e provisórios. Tokens e identidade chegam na Fase 1B (§5). */
+/*
+ * Design system — direção A, "Estúdio claro" (D03, PRODUCT_SPEC §5.2).
+ *
+ * Os valores vivem em variáveis --pc-* no :root (modo claro) e em [data-theme="dark"]
+ * (modo escuro, previsto nos tokens e ainda sem seletor na interface). O bloco @theme
+ * expõe esses valores ao Tailwind com nomes de função (bg, surface, text, brand...),
+ * e os componentes usam só esses nomes. O teste src/design/tokens.test.ts confere o
+ * contraste (WCAG 2.2 AA) de cada par de cores usado junto, nos dois modos.
+ */
+
 :root {
   color-scheme: light;
+
+  /* Superfícies */
+  --pc-bg: #f6f7f9;
+  --pc-surface: #ffffff;
+  --pc-surface-muted: #f1f3f5;
+  --pc-surface-sunken: #e5e7eb;
+
+  /* Bordas: "border" é decorativa; "border-strong" delimita campos (3:1 ou mais). */
+  --pc-border: #e5e7eb;
+  --pc-border-strong: #6b7280;
+
+  /* Texto */
+  --pc-text: #111827;
+  --pc-text-muted: #4b5563;
+  --pc-text-subtle: #5f6672;
+
+  /* Marca */
+  --pc-brand: #0f766e;
+  --pc-brand-hover: #115e59;
+  --pc-brand-soft: #cce7e3;
+  --pc-on-brand: #ffffff;
+
+  /* Conteúdo exclusivo */
+  --pc-exclusive: #b45309;
+  --pc-exclusive-soft: #fdf3e7;
+
+  /* Semânticas: cor de texto/ícone e fundo suave */
+  --pc-success: #15803d;
+  --pc-success-soft: #eefaf2;
+  --pc-warning: #8a5a00;
+  --pc-warning-soft: #fdf6dc;
+  --pc-error: #b91c1c;
+  --pc-error-hover: #991b1b;
+  --pc-error-soft: #fdecec;
+  --pc-info: #1d4ed8;
+  --pc-info-soft: #e8effd;
+
+  /* Foco visível */
+  --pc-focus: #0f766e;
+
+  /* Sobreposição de modais e gavetas */
+  --pc-overlay: rgb(17 24 39 / 0.5);
+
+  /* z-index (uso: z-(--z-modal)) */
+  --z-sticky: 20;
+  --z-dropdown: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* Durações de animação; zeradas com prefers-reduced-motion. */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --pc-bg: #0f1115;
+  --pc-surface: #171a21;
+  --pc-surface-muted: #1f232b;
+  --pc-surface-sunken: #262b35;
+
+  --pc-border: #2a2f3a;
+  --pc-border-strong: #7c8494;
+
+  --pc-text: #f3f4f6;
+  --pc-text-muted: #c3c8d1;
+  --pc-text-subtle: #a3aab6;
+
+  --pc-brand: #2dd4bf;
+  --pc-brand-hover: #5eead4;
+  --pc-brand-soft: #123c38;
+  --pc-on-brand: #042f2e;
+
+  --pc-exclusive: #fbbf24;
+  --pc-exclusive-soft: #3a2a0c;
+
+  --pc-success: #4ade80;
+  --pc-success-soft: #0f2e1b;
+  --pc-warning: #facc15;
+  --pc-warning-soft: #332a07;
+  --pc-error: #f87171;
+  --pc-error-hover: #fca5a5;
+  --pc-error-soft: #3a1414;
+  --pc-info: #60a5fa;
+  --pc-info-soft: #12233f;
+
+  --pc-focus: #5eead4;
+  --pc-overlay: rgb(0 0 0 / 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--pc-bg);
+  --color-surface: var(--pc-surface);
+  --color-surface-muted: var(--pc-surface-muted);
+  --color-surface-sunken: var(--pc-surface-sunken);
+  --color-border: var(--pc-border);
+  --color-border-strong: var(--pc-border-strong);
+  --color-text: var(--pc-text);
+  --color-text-muted: var(--pc-text-muted);
+  --color-text-subtle: var(--pc-text-subtle);
+  --color-brand: var(--pc-brand);
+  --color-brand-hover: var(--pc-brand-hover);
+  --color-brand-soft: var(--pc-brand-soft);
+  --color-on-brand: var(--pc-on-brand);
+  --color-exclusive: var(--pc-exclusive);
+  --color-exclusive-soft: var(--pc-exclusive-soft);
+  --color-success: var(--pc-success);
+  --color-success-soft: var(--pc-success-soft);
+  --color-warning: var(--pc-warning);
+  --color-warning-soft: var(--pc-warning-soft);
+  --color-error: var(--pc-error);
+  --color-error-hover: var(--pc-error-hover);
+  --color-error-soft: var(--pc-error-soft);
+  --color-info: var(--pc-info);
+  --color-info-soft: var(--pc-info-soft);
+  --color-focus: var(--pc-focus);
+  --color-overlay: var(--pc-overlay);
+}
+
+@theme {
+  /* Tipografia: Manrope nos títulos, Inter no resto (servidas pelo próprio site). */
+  --font-sans: "Inter Variable", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Manrope Variable", "Inter Variable", system-ui, sans-serif;
+
+  /* Escala: apoio 13 · texto 16 · títulos 18 / 24 / 32 */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+  --text-title-sm: 1.125rem;
+  --text-title-sm--line-height: 1.5rem;
+  --text-title-md: 1.5rem;
+  --text-title-md--line-height: 2rem;
+  --text-title-lg: 2rem;
+  --text-title-lg--line-height: 2.375rem;
+
+  /* Raios */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+
+  /* Sombras: só em camadas que flutuam (menus, modais, toasts). */
+  --shadow-overlay: 0 8px 24px rgb(17 24 39 / 0.12), 0 2px 6px rgb(17 24 39 / 0.08);
+  --shadow-raised: 0 1px 2px rgb(17 24 39 / 0.06);
+
+  /* Breakpoints (mobile-first): os padrões do Tailwind, declarados aqui como contrato. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
 }
 
 body {
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  background-color: var(--pc-bg);
+  color: var(--pc-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Valores em reais e tabelas com algarismos de largura fixa. */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Foco sempre visível para quem navega pelo teclado. */
 :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--pc-focus);
   outline-offset: 2px;
 }

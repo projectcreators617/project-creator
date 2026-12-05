@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang="pt-BR">
-      <body className="flex min-h-screen flex-col bg-white text-neutral-900">
+      <body className="flex min-h-screen flex-col bg-bg text-text">
         <a
           href="#conteudo"
           className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-white focus:px-3 focus:py-2"
