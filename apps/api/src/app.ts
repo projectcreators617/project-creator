@@ -1,12 +1,15 @@
 import Fastify, { LogController, type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
+import swagger from "@fastify/swagger";
 import rateLimit from "@fastify/rate-limit";
 import {
+  jsonSchemaTransform,
   serializerCompiler,
   validatorCompiler,
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
+import { BRAND } from "@pc/contracts";
 import type { Config } from "./config/env.js";
 import { RateLimitedError } from "./shared/errors.js";
 import { registerErrorHandling } from "./shared/error-handler.js";
@@ -30,6 +33,8 @@ export interface BuildAppOptions {
   logger?: boolean;
   /** Rotas extras registradas sob /v1 (usado por testes de integração do app). */
   registerV1?: (app: FastifyInstance) => Promise<void> | void;
+  /** Registra o gerador de OpenAPI (só no script `pnpm --filter @pc/api openapi`). */
+  openapi?: boolean;
 }
 
 /**
@@ -53,6 +58,21 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
   const app = base.withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+
+  if (options.openapi) {
+    // Documento gerado dos próprios schemas Zod das rotas (PRODUCT_SPEC §2.1). Não é servido
+    // pela API: o script grava docs/api/openapi.json. Precisa vir antes das rotas.
+    await app.register(swagger, {
+      openapi: {
+        info: {
+          title: `${BRAND.name} — API`,
+          description: "API da plataforma (Fase 1A: autenticação e conta).",
+          version: "1.0.0",
+        },
+      },
+      transform: jsonSchemaTransform,
+    });
+  }
 
   app.addHook("onRequest", async (request, reply) => {
     reply.header(REQUEST_ID_HEADER, request.id);
