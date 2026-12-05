@@ -71,7 +71,7 @@ Mercado: Brasil. Idioma pt-BR, moeda BRL, fuso `America/Sao_Paulo`. Todos os tex
 | Monitoramento | Sentry (frontend e backend) com remoção de dados pessoais |
 | Testes | Vitest + Playwright |
 | CI | GitHub Actions |
-| Local | Docker Compose (PostgreSQL, Mailpit; MinIO ou R2 de desenvolvimento para arquivos) |
+| Local | Serviços nativos sem Docker, via `pnpm services:start` (PostgreSQL 17, Mailpit) — ADR 0004. Arquivos: a definir na Fase 2 (R2 de desenvolvimento ou alternativa) |
 
 ### 2.2. Recomendada (confirmar na proposta da Fase 1A)
 - **Framework do backend:** Fastify (leve, schemas nativos) ou NestJS (estrutura mais opinativa). Comparar em poucas linhas e recomendar um.
@@ -525,7 +525,7 @@ Diagrama ER (Mermaid) em `DATABASE.md`.
 
 ### 19.1. Estratégia
 - **Unidade (Vitest):** regras de negócio, utilitário de dinheiro (100%), comissão e arredondamento (100%), máquinas de estado (todas as transições), policies, validadores brasileiros.
-- **Integração (Vitest + PostgreSQL real em Docker):** repositórios, transações financeiras, invariante do ledger, webhooks (válido, inválido, duplicado, fora de ordem), idempotência, concorrência (duas solicitações de repasse simultâneas), IDOR.
+- **Integração (Vitest + PostgreSQL real (local via `pnpm services:start`; no CI, container de serviço)):** repositórios, transações financeiras, invariante do ledger, webhooks (válido, inválido, duplicado, fora de ordem), idempotência, concorrência (duas solicitações de repasse simultâneas), IDOR.
 - **E2E (Playwright):** fluxo do MVP (§22), autenticação, cancelamento, conteúdo exclusivo inacessível por URL direta, acessibilidade (axe), em viewport desktop e mobile.
 - **Carga (Fase 5):** login, feed, página do criador, endpoint de webhook.
 - Mocks só para serviços externos, nunca para regra de negócio.
@@ -558,8 +558,8 @@ Em todo push/PR: install, lint, typecheck, testes de unidade e integração, bui
 Não avance de fase sem cumprir os critérios de saída e sem aprovação do fundador.
 
 **Fase 1A — Infraestrutura e autenticação**
-Monorepo, Docker Compose, configuração validada, API base (erros, logger, healthcheck, rate limit), Prisma com schema inicial (usuários, sessões, tokens, consentimento, auditoria, configurações), autenticação completa (§6), Next.js com telas de autenticação simples (sem design final), CI, `CLAUDE.md`, documentação inicial.
-Saída: projeto sobe do zero com `pnpm install && docker compose up -d && pnpm db:migrate && pnpm db:seed && pnpm dev`; autenticação coberta por testes de unidade, integração e E2E; CI verde.
+Monorepo, serviços locais (ADR 0004), configuração validada, API base (erros, logger, healthcheck, rate limit), Prisma com schema inicial (usuários, sessões, tokens, consentimento, auditoria, configurações), autenticação completa (§6), Next.js com telas de autenticação simples (sem design final), CI, `CLAUDE.md`, documentação inicial.
+Saída: projeto sobe do zero com `pnpm install && pnpm services:start && pnpm db:migrate && pnpm db:seed && pnpm dev`; autenticação coberta por testes de unidade, integração e E2E; CI verde.
 
 **Fase 1B — Design system**
 Duas direções visuais → escolha do fundador (D03) → tokens, componentes de §5.3 com todos os estados, página de catálogo de componentes, telas de autenticação refeitas com o design system, layouts base dos quatro ambientes.
