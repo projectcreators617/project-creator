@@ -21,6 +21,7 @@ export const AUTH_MESSAGES = {
   acceptTermsRequired: "É preciso aceitar os Termos de Uso e a Política de Privacidade.",
   declareAdultRequired: `É preciso declarar que você tem ${MIN_AGE_YEARS} anos ou mais.`,
   tokenRequired: "Link inválido.",
+  currentPasswordRequired: "Informe sua senha atual.",
 } as const;
 
 export const emailSchema = z
@@ -86,6 +87,30 @@ export const tokenRequestSchema = z.object({
 });
 
 export const emailOnlyRequestSchema = z.object({ email: emailSchema });
+
+/** Senha atual: sem regra de força (vale a que a pessoa já tem). */
+const currentPasswordSchema = z
+  .string()
+  .min(1, AUTH_MESSAGES.currentPasswordRequired)
+  .max(PASSWORD_MAX_LENGTH);
+
+export const resetPasswordRequestSchema = z.object({
+  token: tokenRequestSchema.shape.token,
+  password: newPasswordSchema,
+});
+export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
+
+export const changePasswordRequestSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  newPassword: newPasswordSchema,
+});
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
+export const changeEmailRequestSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: currentPasswordSchema,
+});
+export type ChangeEmailRequest = z.infer<typeof changeEmailRequestSchema>;
 
 export const roleSchema = z.enum(["USER", "CREATOR", "ADMIN", "SUPER_ADMIN"]);
 
