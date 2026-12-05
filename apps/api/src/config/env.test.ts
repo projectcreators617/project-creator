@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { ConfigError, loadConfig } from "./env.js";
+
+const base = { APP_ENV: "test", CORS_ORIGINS: "http://localhost:3000" };
+
+function issuesOf(env: Record<string, string | undefined>): string[] {
+  try {
+    loadConfig(env);
+  } catch (error) {
+    if (error instanceof ConfigError) return error.issues;
+    throw error;
+  }
+  throw new Error("esperava ConfigError");
+}
+
+describe("loadConfig", () => {
+  it("aplica padrões seguros", () => {
+    const config = loadConfig(base);
+    expect(config.PAYMENTS_MODE).toBe("sandbox");
+    expect(config.API_HOST).toBe("127.0.0.1");
+    expect(config.API_PORT).toBe(4000);
+    expect(config.TRUST_PROXY).toBe(false);
+    expect(config.CORS_ORIGINS).toEqual(["http://localhost:3000"]);
+  });
+
+  it("aceita várias origens de CORS separadas por vírgula", () => {
+    const config = loadConfig({
+      ...base,
+      CORS_ORIGINS: "http://localhost:3000, https://app.exemplo.com.br",
+    });
+    expect(config.CORS_ORIGINS).toEqual(["http://localhost:3000", "https://app.exemplo.com.br"]);
+  });
+
+  it("recusa PAYMENTS_MODE=live", () => {
+    expect(issuesOf({ ...base, PAYMENTS_MODE: "live" }).join()).toMatch(
+      /^PAYMENTS_MODE: .*não é permitido/,
+    );
+  });
+
+  it("recusa valores desconhecidos de PAYMENTS_MODE", () => {
+    expect(issuesOf({ ...base, PAYMENTS_MODE: "prod" })[0]).toMatch(/^PAYMENTS_MODE:/);
+  });
+
+  it("exige APP_ENV e CORS_ORIGINS", () => {
+    const issues = issuesOf({});
+    expect(issues.some((issue) => issue.startsWith("APP_ENV:"))).toBe(true);
+    expect(issues.some((issue) => issue.startsWith("CORS_ORIGINS:"))).toBe(true);
+  });
+
+  it("recusa origem de CORS que não é URL http(s)", () => {
+    expect(issuesOf({ ...base, CORS_ORIGINS: "javascript:alert(1)" })[0]).toMatch(/^CORS_ORIGINS/);
+    expect(issuesOf({ ...base, CORS_ORIGINS: "*" })[0]).toMatch(/^CORS_ORIGINS/);
+  });
+
+  it("recusa porta inválida", () => {
+    expect(issuesOf({ ...base, API_PORT: "70000" })[0]).toMatch(/^API_PORT:/);
+    expect(issuesOf({ ...base, API_PORT: "abc" })[0]).toMatch(/^API_PORT:/);
+  });
+
+  it("exige NODE_ENV=production quando APP_ENV=production", () => {
+    expect(issuesOf({ ...base, APP_ENV: "production", NODE_ENV: "development" })[0]).toMatch(
+      /^NODE_ENV:/,
+    );
+  });
+
+  it("não expõe o valor recebido na mensagem de erro", () => {
+    const secretLike = "s3cr3t-valor-que-nao-pode-vazar";
+    const issues = issuesOf({ ...base, LOG_LEVEL: secretLike, API_PORT: secretLike });
+    expect(issues.join("\n")).not.toContain(secretLike);
+  });
+});

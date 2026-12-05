@@ -1,0 +1,97 @@
+import Fastify, { LogController, type FastifyInstance } from "fastify";
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "fastify-type-provider-zod";
+import type { Config } from "./config/env.js";
+import { RateLimitedError } from "./shared/errors.js";
+import { registerErrorHandling } from "./shared/error-handler.js";
+import { generateRequestId, loggerOptions, REQUEST_ID_HEADER } from "./shared/logger.js";
+import { healthRoutes } from "./modules/health/health.routes.js";
+
+export const API_PREFIX = "/v1";
+
+export interface BuildAppOptions {
+  /** Permite desligar o logger nos testes. */
+  logger?: boolean;
+  /** Rotas extras registradas sob /v1 (usado por testes de integração do app). */
+  registerV1?: (app: FastifyInstance) => Promise<void> | void;
+}
+
+/**
+ * Monta a aplicação sem abrir porta (testável via `app.inject`).
+ */
+export async function buildApp(config: Config, options: BuildAppOptions = {}) {
+  const base = Fastify({
+    logger: options.logger === false ? false : loggerOptions(config),
+    logController: new LogController({
+      requestIdLogLabel: "requestId",
+      // /health é chamado o tempo todo por monitores; não poluir os logs.
+      disableRequestLogging: (request) => request.url === "/health",
+    }),
+    genReqId: generateRequestId,
+    requestIdHeader: false,
+    trustProxy: config.TRUST_PROXY,
+    bodyLimit: 1_048_576, // 1 MB para JSON; uploads de mídia vão direto ao storage (§7.2).
+  });
+  registerErrorHandling(base);
+
+  const app = base.withTypeProvider<ZodTypeProvider>();
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.addHook("onRequest", async (request, reply) => {
+    reply.header(REQUEST_ID_HEADER, request.id);
+  });
+
+  // Cabeçalhos de segurança (§13). A API só serve JSON: CSP fechada.
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    },
+    hsts: { maxAge: 31_536_000, includeSubDomains: true },
+    referrerPolicy: { policy: "no-referrer" },
+    crossOriginResourcePolicy: { policy: "same-site" },
+  });
+  app.addHook("onSend", async (_request, reply) => {
+    reply.header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  });
+
+  // CORS restrito às origens da aplicação (§13).
+  await app.register(cors, {
+    origin: config.CORS_ORIGINS,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "X-CSRF-Token", REQUEST_ID_HEADER],
+    exposedHeaders: [REQUEST_ID_HEADER],
+    maxAge: 600,
+  });
+
+  // Rate limit global por IP. Limites mais rígidos por rota (auth, upload, checkout) vêm depois.
+  // Armazenamento em memória: suficiente para 1 instância; ver docs/adr/0005.
+  await app.register(rateLimit, {
+    global: true,
+    max: config.RATE_LIMIT_GLOBAL_PER_MINUTE,
+    timeWindow: "1 minute",
+    errorResponseBuilder: (_request, context) =>
+      new RateLimitedError(Math.max(1, Math.ceil(context.ttl / 1000))),
+  });
+
+  await app.register(healthRoutes);
+
+  await app.register(
+    async (v1) => {
+      if (options.registerV1) await options.registerV1(v1);
+    },
+    { prefix: API_PREFIX },
+  );
+
+  return app;
+}
+
+export type App = Awaited<ReturnType<typeof buildApp>>;
