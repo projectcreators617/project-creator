@@ -1,5 +1,8 @@
 import {
   activeSessionsResponseSchema,
+  changeEmailRequestSchema,
+  changePasswordRequestSchema,
+  resetPasswordRequestSchema,
   emailOnlyRequestSchema,
   loginRequestSchema,
   messageResponseSchema,
@@ -27,6 +30,13 @@ import {
   verifyEmail,
   type AuthDeps,
 } from "./auth.service.js";
+import {
+  changePassword,
+  confirmEmailChange,
+  requestEmailChange,
+  requestPasswordReset,
+  resetPassword,
+} from "./account.service.js";
 import { csrfTokenFor } from "./csrf.js";
 import { listActiveSessions, revokeOtherSessions, revokeOwnSession } from "./session.service.js";
 import { describeUserAgent } from "./user-agent.js";
@@ -39,6 +49,13 @@ export const AUTH_RESPONSE_MESSAGES = {
     "Se houver uma conta pendente de confirmação com este e-mail, enviamos um novo link.",
   emailVerified: "E-mail confirmado.",
   otherSessionsRevoked: "As outras sessões foram encerradas.",
+  passwordResetRequested:
+    "Se houver uma conta com este e-mail, enviamos um link para criar uma nova senha.",
+  passwordReset: "Senha alterada. Entre novamente com a nova senha.",
+  passwordChanged: "Senha alterada. As outras sessões foram encerradas.",
+  emailChangeRequested:
+    "Enviamos um link de confirmação para o novo e-mail. A troca só vale depois da confirmação.",
+  emailChanged: "E-mail alterado.",
 } as const;
 
 function authOf(request: { auth: AuthContext | null }): AuthContext {
@@ -207,6 +224,70 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
         requestMeta(request),
       );
       return { message: AUTH_RESPONSE_MESSAGES.otherSessionsRevoked };
+    },
+  );
+
+  app.post(
+    "/auth/password/forgot",
+    {
+      config: { rateLimit: { max: 5, timeWindow: "1 hour" } },
+      schema: { body: emailOnlyRequestSchema, response: { 202: messageResponseSchema } },
+    },
+    async (request, reply) => {
+      await requestPasswordReset(deps, request.body.email, requestMeta(request));
+      return reply.code(202).send({ message: AUTH_RESPONSE_MESSAGES.passwordResetRequested });
+    },
+  );
+
+  app.post(
+    "/auth/password/reset",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: { body: resetPasswordRequestSchema, response: { 200: messageResponseSchema } },
+    },
+    async (request, reply) => {
+      await resetPassword(deps, request.body, requestMeta(request));
+      // Todas as sessões foram encerradas, inclusive a deste navegador, se houver.
+      clearSessionCookie(reply, config);
+      return { message: AUTH_RESPONSE_MESSAGES.passwordReset };
+    },
+  );
+
+  app.post(
+    "/auth/password/change",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: { body: changePasswordRequestSchema, response: { 200: messageResponseSchema } },
+    },
+    async (request) => {
+      await changePassword(deps, authOf(request), request.body, requestMeta(request));
+      return { message: AUTH_RESPONSE_MESSAGES.passwordChanged };
+    },
+  );
+
+  app.post(
+    "/auth/email/change",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: "1 hour" } },
+      schema: { body: changeEmailRequestSchema, response: { 202: messageResponseSchema } },
+    },
+    async (request, reply) => {
+      await requestEmailChange(deps, authOf(request), request.body, requestMeta(request));
+      return reply.code(202).send({ message: AUTH_RESPONSE_MESSAGES.emailChangeRequested });
+    },
+  );
+
+  app.post(
+    "/auth/email/confirm",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      schema: { body: tokenRequestSchema, response: { 200: messageResponseSchema } },
+    },
+    async (request) => {
+      await confirmEmailChange(deps, request.body.token, requestMeta(request));
+      return { message: AUTH_RESPONSE_MESSAGES.emailChanged };
     },
   );
 };

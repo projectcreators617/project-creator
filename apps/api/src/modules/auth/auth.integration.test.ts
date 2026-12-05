@@ -1,155 +1,27 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { InjectOptions } from "fastify";
-import type { PgBoss } from "pg-boss";
-import { createPrismaClient, type PrismaClient } from "@pc/db";
-import { prepareTestDatabase, seedBase, uniqueEmail } from "@pc/db/testing";
-import { buildApp, type App } from "../../app.js";
-import { createQueue, ensureQueues, QUEUE } from "../../jobs/queue.js";
-import { DecryptionError } from "../../shared/security/encryption.js";
-import { createEncryptor } from "../../shared/security/index.js";
-import { hashToken } from "../../shared/security/tokens.js";
+import { describe, expect, it } from "vitest";
+import { uniqueEmail } from "@pc/db/testing";
 import { addHours } from "../../shared/dates.js";
-import { testConfig } from "../../test/config.js";
+import { hashToken } from "../../shared/security/tokens.js";
+import {
+  authed,
+  birthDateYearsAgo,
+  config,
+  COOKIE,
+  emailsTo,
+  loginAs,
+  ORIGIN,
+  PASSWORD,
+  prisma,
+  registerBody,
+  registerUser,
+  send,
+  setupAuthHarness,
+  tokenFrom,
+} from "../../test/auth-harness.js";
 import { csrfTokenFor } from "./csrf.js";
 import { createSession, resolveSession, ROTATION_GRACE_MS } from "./session.service.js";
 
-const ORIGIN = "http://localhost:3000";
-const COOKIE = "pc_session";
-const PASSWORD = "Ventania-azul-42";
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36";
-
-let prisma: PrismaClient;
-let boss: PgBoss;
-let app: App;
-const config = testConfig();
-const encryptor = createEncryptor(config);
-const startedAt = new Date();
-
-beforeAll(async () => {
-  const url = prepareTestDatabase();
-  prisma = createPrismaClient(url);
-  await seedBase(prisma);
-  boss = createQueue({
-    connectionString: url,
-    role: "api",
-    onError: (error) => {
-      throw error;
-    },
-  });
-  await boss.start();
-  await ensureQueues(boss);
-  app = await buildApp(testConfig({ DATABASE_URL: url }), {
-    logger: false,
-    readinessChecks: {},
-    deps: { prisma, boss, encryptor },
-  });
-});
-
-afterAll(async () => {
-  // Remove só os jobs de e-mail criados por este arquivo (banco de teste): nenhum worker os
-  // processa aqui, e deixá-los atrasaria o teste do worker em jobs.integration.test.ts.
-  if (prisma && boss) {
-    const ids = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT id::text FROM pgboss.job WHERE name = ${QUEUE.emailSend} AND created_on >= ${startedAt}`;
-    if (ids.length > 0)
-      await boss.deleteJob(
-        QUEUE.emailSend,
-        ids.map((row) => row.id),
-      );
-  }
-  await app?.close();
-  await boss?.stop({ graceful: false });
-  await prisma?.$disconnect();
-});
-
-let ipCounter = 0;
-
-/** Cada requisição de teste vem de um IP diferente, para não esbarrar no rate limit por rota. */
-function send(options: InjectOptions) {
-  ipCounter += 1;
-  return app.inject({
-    remoteAddress: `10.0.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`,
-    ...options,
-  });
-}
-
-/** E-mails enfileirados (cifrados) para um destinatário nesta execução. */
-async function emailsTo(to: string): Promise<{ subject: string; text: string }[]> {
-  const rows = await prisma.$queryRaw<{ data: { encrypted: string } }[]>`
-    SELECT data FROM pgboss.job
-    WHERE name = 'email-send' AND created_on >= ${startedAt}
-    ORDER BY created_on`;
-  const found: { to: string; subject: string; text: string }[] = [];
-  for (const row of rows) {
-    try {
-      found.push(JSON.parse(encryptor.decrypt(row.data.encrypted, "job:email-send")));
-    } catch (error) {
-      // Jobs de outros arquivos de teste usam outra chave (gerada por execução).
-      if (!(error instanceof DecryptionError)) throw error;
-    }
-  }
-  return found.filter((message) => message.to === to);
-}
-
-function tokenFrom(text: string): string {
-  const match = /token=([A-Za-z0-9_-]+)/.exec(text);
-  if (!match?.[1]) throw new Error("token não encontrado no e-mail");
-  return match[1];
-}
-
-function birthDateYearsAgo(years: number, extraDays = 0): string {
-  const date = new Date();
-  date.setUTCFullYear(date.getUTCFullYear() - years);
-  date.setUTCDate(date.getUTCDate() + extraDays);
-  return date.toISOString().slice(0, 10);
-}
-
-function registerBody(email: string, overrides: Record<string, unknown> = {}) {
-  return {
-    displayName: "Pessoa Exemplo",
-    email,
-    password: PASSWORD,
-    birthDate: "1990-05-10",
-    acceptTerms: true,
-    declareAdult: true,
-    ...overrides,
-  };
-}
-
-async function registerUser(email = uniqueEmail()) {
-  const res = await send({
-    method: "POST",
-    url: "/v1/auth/register",
-    headers: { origin: ORIGIN },
-    payload: registerBody(email),
-  });
-  expect(res.statusCode).toBe(202);
-  return email;
-}
-
-async function loginAs(email: string, password = PASSWORD) {
-  const res = await send({
-    method: "POST",
-    url: "/v1/auth/login",
-    headers: { origin: ORIGIN, "user-agent": UA },
-    payload: { email, password },
-  });
-  const cookie = res.cookies.find((c) => c.name === COOKIE);
-  return {
-    res,
-    token: cookie?.value ?? "",
-    csrf: res.statusCode === 200 ? res.json().csrfToken : "",
-  };
-}
-
-function authed(token: string, csrf?: string) {
-  return {
-    origin: ORIGIN,
-    cookie: `${COOKIE}=${token}`,
-    ...(csrf ? { "x-csrf-token": csrf } : {}),
-  };
-}
+setupAuthHarness();
 
 describe("cadastro", () => {
   it("cria conta, registra consentimentos e envia confirmação", async () => {

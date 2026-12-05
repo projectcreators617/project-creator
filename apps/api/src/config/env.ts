@@ -50,6 +50,9 @@ const envSchema = z
     SESSION_IDLE_TTL_HOURS: z.coerce.number().int().min(1).max(8760).default(168),
     SESSION_ROTATION_HOURS: z.coerce.number().int().min(1).max(720).default(24),
     EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(48),
+    /** Validade curta do link de redefinição de senha (§6.2). */
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(180).default(60),
+    EMAIL_CHANGE_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(24),
 
     EMAIL_PROVIDER: z.enum(["smtp", "sandbox"]).default("smtp"),
     EMAIL_FROM: z.string().min(3),

@@ -15,3 +15,17 @@ export function todayInSaoPaulo(now: Date = new Date()): string {
 export function addHours(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * 3_600_000);
 }
+
+/** Data e hora legíveis no fuso de São Paulo, ex.: "05/12/2026 às 14:30". */
+export function formatDateTimeSaoPaulo(date: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: PLATFORM_TIME_ZONE,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+    .format(date)
+    .replace(", ", " às ");
+}

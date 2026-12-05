@@ -91,3 +91,122 @@ export function accountAlreadyExistsMessage(input: {
     footer: "Se não foi você, pode ignorar este e-mail. Sua conta continua protegida.",
   });
 }
+
+/** "fulano@exemplo.com" -> "fu***@exemplo.com" (para avisos enviados a outro endereço). */
+export function maskEmail(email: string): string {
+  const [local = "", domain = ""] = email.split("@");
+  return `${local.slice(0, 2)}***@${domain}`;
+}
+
+const SECURITY_FOOTER =
+  "Se não foi você, redefina sua senha agora e encerre as outras sessões na sua conta.";
+
+export function passwordResetMessage(input: {
+  to: string;
+  displayName: string;
+  url: string;
+  ttlMinutes: number;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Redefinição de senha — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      "Recebemos um pedido para criar uma nova senha para a sua conta.",
+      `O link vale por ${input.ttlMinutes} minutos e só pode ser usado uma vez. Ao trocar a senha, todas as sessões abertas serão encerradas.`,
+    ],
+    action: { label: "Criar nova senha", url: input.url },
+    footer: "Se você não pediu, ignore este e-mail: sua senha continua a mesma.",
+  });
+}
+
+export function passwordChangedMessage(input: {
+  to: string;
+  displayName: string;
+  when: string;
+  resetUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Sua senha foi alterada — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [`A senha da sua conta foi alterada em ${input.when} (horário de Brasília).`],
+    action: { label: "Não fui eu: redefinir senha", url: input.resetUrl },
+    footer: SECURITY_FOOTER,
+  });
+}
+
+export function emailChangeConfirmMessage(input: {
+  to: string;
+  displayName: string;
+  url: string;
+  ttlHours: number;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Confirme seu novo e-mail — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      "Para usar este endereço na sua conta, confirme que ele é seu.",
+      `O link vale por ${input.ttlHours} horas e só pode ser usado uma vez. Até a confirmação, o e-mail antigo continua valendo.`,
+    ],
+    action: { label: "Confirmar novo e-mail", url: input.url },
+    footer: "Se você não pediu esta troca, ignore este e-mail.",
+  });
+}
+
+export function emailChangeRequestedMessage(input: {
+  to: string;
+  displayName: string;
+  newEmailMasked: string;
+  resetUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Pedido de troca de e-mail — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      `Foi pedida a troca do e-mail da sua conta para ${input.newEmailMasked}. A troca só acontece depois que o novo endereço for confirmado.`,
+    ],
+    action: { label: "Não fui eu: redefinir senha", url: input.resetUrl },
+    footer: SECURITY_FOOTER,
+  });
+}
+
+export function emailChangedMessage(input: {
+  to: string;
+  displayName: string;
+  newEmailMasked: string;
+  when: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `O e-mail da sua conta foi alterado — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      `Em ${input.when} (horário de Brasília), o e-mail da sua conta passou a ser ${input.newEmailMasked}. Este endereço não recebe mais avisos da conta.`,
+      "Se não foi você, fale com o suporte imediatamente.",
+    ],
+    footer: "Guardamos o registro desta alteração para sua segurança.",
+  });
+}
+
+export function newDeviceLoginMessage(input: {
+  to: string;
+  displayName: string;
+  device: string;
+  when: string;
+  resetUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Novo acesso à sua conta — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      `Sua conta foi acessada em ${input.when} (horário de Brasília) por um dispositivo que não reconhecemos: ${input.device}.`,
+      "Se foi você, não precisa fazer nada.",
+    ],
+    action: { label: "Não fui eu: redefinir senha", url: input.resetUrl },
+    footer: SECURITY_FOOTER,
+  });
+}

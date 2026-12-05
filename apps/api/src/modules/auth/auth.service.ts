@@ -8,9 +8,13 @@ import {
 import type { PrismaClient, User } from "@pc/db";
 import type { PgBoss } from "pg-boss";
 import type { Config } from "../../config/env.js";
-import { accountAlreadyExistsMessage, verifyEmailMessage } from "../../emails/templates.js";
+import {
+  accountAlreadyExistsMessage,
+  newDeviceLoginMessage,
+  verifyEmailMessage,
+} from "../../emails/templates.js";
 import { enqueueEmail } from "../../jobs/email.job.js";
-import { addHours, todayInSaoPaulo } from "../../shared/dates.js";
+import { addHours, formatDateTimeSaoPaulo, todayInSaoPaulo } from "../../shared/dates.js";
 import type { Db, RequestMeta } from "../../shared/db.js";
 import {
   ForbiddenError,
@@ -37,6 +41,10 @@ import {
 } from "../users/users.repository.js";
 import { checkPassword, PASSWORD_POLICY_MESSAGES } from "./password-policy/password-policy.js";
 import { createSession, revokeSession } from "./session.service.js";
+import { describeUserAgent } from "./user-agent.js";
+
+/** Quantas sessões recentes são consideradas para reconhecer um dispositivo. */
+const KNOWN_DEVICE_LOOKBACK = 50;
 
 export interface AuthDeps {
   config: Config;
@@ -52,7 +60,7 @@ export interface LoginResult {
   user: Pick<User, "id" | "email" | "displayName" | "role" | "emailVerifiedAt">;
 }
 
-function isUniqueViolation(error: unknown): boolean {
+export function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
 
@@ -308,6 +316,27 @@ export async function login(
   return prisma.$transaction(async (tx) => {
     // Sessão anterior deste navegador é encerrada: nova sessão a cada login (fixação de sessão).
     if (currentSessionId) await revokeSession(tx, currentSessionId, "replaced_by_login", now);
+    // Alerta de dispositivo desconhecido (§6.2): navegador nunca visto nas sessões recentes.
+    // O primeiro login da conta não gera alerta.
+    const recent = await tx.session.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: KNOWN_DEVICE_LOOKBACK,
+      select: { userAgent: true },
+    });
+    if (recent.length > 0 && !recent.some((session) => session.userAgent === meta.userAgent)) {
+      await enqueueEmail(
+        deps,
+        newDeviceLoginMessage({
+          to: user.email,
+          displayName: user.displayName,
+          device: describeUserAgent(meta.userAgent) ?? "dispositivo desconhecido",
+          when: formatDateTimeSaoPaulo(now),
+          resetUrl: new URL("/esqueci-a-senha", config.APP_WEB_URL).toString(),
+        }),
+        { tx },
+      );
+    }
     const session = await createSession(tx, user.id, config, meta, now);
     await recordAudit(
       tx,
