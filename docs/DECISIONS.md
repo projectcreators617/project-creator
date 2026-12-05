@@ -19,9 +19,9 @@
 | D02 | Domínio | A definir | ABERTA | Fase 6 |
 | D03 | Direção visual | Direção A, "Estúdio claro": fundo claro, verde-petróleo #0F766E como cor da marca, âmbar #B45309 para "exclusivo", Manrope nos títulos e Inter nos textos, cantos arredondados (escolhida em 05/12/2026) | CONFIRMADA | — |
 | D04 | Público | Exclusivo para maiores de 18 anos (criadores e assinantes) | CONFIRMADA | — |
-| D05 | Categorias no lançamento | Arte e ilustração, Música, Educação e cursos, Fitness e bem-estar, Culinária, Games, Tecnologia, Fotografia, Humor, Podcasts, Escrita, Moda e beleza | PROVISÓRIA | Fase 2 |
+| D05 | Categorias no lançamento | Arte e ilustração, Música, Educação e cursos, Fitness e bem-estar, Culinária, Games, Tecnologia, Fotografia, Humor, Podcasts, Escrita, Moda e beleza (confirmadas em 05/12/2026) | CONFIRMADA | — |
 | D06 | Conteúdo adulto/explícito | PROIBIDO no MVP. Arquitetura preparada, recurso desligado por feature flag | CONFIRMADA | — |
-| D07 | Entrada de criadores no lançamento | Por convite ou candidatura aprovada pelo admin (lista de espera) | PROVISÓRIA | Fase 2 |
+| D07 | Entrada de criadores no lançamento | Por convite ou candidatura aprovada pelo admin (lista de espera) (confirmada em 05/12/2026) | CONFIRMADA | — |
 
 ## 2. Escopo do MVP
 
@@ -74,8 +74,9 @@
 | D60 | Hospedagem do frontend | Vercel (proposta) | PROVISÓRIA | Fase 6 |
 | D61 | Hospedagem da API e workers | Serviço de containers gerenciado (ex.: Railway, Render, Fly.io) — comparar custo na Fase 5 | ABERTA | Fase 6 |
 | D62 | PostgreSQL de produção | Gerenciado, com backup automático e região no Brasil ou próxima (ex.: Neon, Supabase, AWS RDS) | ABERTA | Fase 6 |
-| D63 | Armazenamento | Cloudflare R2 (bucket privado + bucket público para prévias e avatares) | CONFIRMADA | — |
-| D64 | Vídeo | MVP: arquivo no R2, MP4/MOV, até 1 GB, sem transcodificação. Streaming adaptativo (HLS) depois | PROVISÓRIA | Fase 2 |
+| D63 | Armazenamento | Cloudflare R2 (bucket privado + bucket público para prévias e avatares). Em desenvolvimento e testes: pasta local atrás da mesma interface; o adaptador R2 entra quando o fundador criar a conta (escolhido em 05/12/2026) | CONFIRMADA | — |
+| D69 | Formatos de imagem no MVP | JPEG, PNG e WebP. HEIC fica para depois (exige codecs extras); o navegador do iPhone já converte a maioria das fotos para JPEG ao enviar (escolhido em 05/12/2026) | CONFIRMADA | — |
+| D64 | Vídeo | MVP: arquivo no R2, MP4/MOV, até 1 GB, sem transcodificação. Streaming adaptativo (HLS) depois. A capa do vídeo é uma imagem escolhida pelo criador; miniatura automática (ffmpeg) depois (confirmada em 05/12/2026) | CONFIRMADA | — |
 | D65 | E-mail transacional | Provedor a escolher (ex.: Resend, Amazon SES, Postmark). Local: Mailpit | ABERTA | Fase 6 |
 | D66 | KYC e verificação de idade | Provedor a escolher (com documento + prova de vida). Até lá: `SandboxKycProvider` | ABERTA | Fase 6 |
 | D67 | Detecção de abuso sexual infantil (CSAM) | Ferramenta por correspondência de hash a escolher. Até lá: interface + implementação sandbox | ABERTA | Fase 6 |

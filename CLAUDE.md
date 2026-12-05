@@ -4,7 +4,7 @@ Plataforma brasileira de assinaturas para criadores. Leia antes de qualquer tare
 
 ## Fase atual
 
-**1B — design system** (branch `feat/phase-1b`). A 1A foi aprovada pelo fundador em 05/12/2026. Direção visual escolhida: A, "Estúdio claro" (D03). Ao terminar a 1B, entregue o relatório da fase e PARE para aprovação. `PAYMENTS_MODE=sandbox` sempre.
+**2 — núcleo da plataforma** (branch `feat/phase-2`). A 1B foi aprovada pelo fundador em 05/12/2026. Ao terminar a 2, entregue o relatório da fase e PARE para aprovação. `PAYMENTS_MODE=sandbox` sempre.
 
 GitHub: só a conta `projectcreators617` (repositório `projectcreators617/project-creator`). Push só com autorização do fundador.
 
