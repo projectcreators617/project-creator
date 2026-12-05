@@ -192,8 +192,12 @@ describe("login em duas etapas", () => {
     const { secret } = await enableTwoFactor(email);
     const { challengeToken } = await passwordStep(email);
 
+    // Troca um caractere do meio: no fim do base64url há bits de preenchimento que o
+    // decodificador ignora, e trocar só o final às vezes gerava os mesmos bytes.
+    const middle = Math.floor(challengeToken.length / 2);
+    const flipped = challengeToken[middle] === "A" ? "B" : "A";
     const tampered = await secondStep(
-      `${challengeToken.slice(0, -2)}xx`,
+      `${challengeToken.slice(0, middle)}${flipped}${challengeToken.slice(middle + 1)}`,
       await currentCode(email, secret),
     );
     expect(tampered.json().code).toBe("unauthorized");
