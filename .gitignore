@@ -29,3 +29,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+
+# Código gerado (Prisma)
+**/src/generated/

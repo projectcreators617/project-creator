@@ -7,6 +7,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "postinstall": "pnpm db:generate",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -14,7 +15,12 @@
     "test": "pnpm -r --if-present test",
     "services:start": "node scripts/services.mjs start",
     "services:stop": "node scripts/services.mjs stop",
-    "services:status": "node scripts/services.mjs status"
+    "services:status": "node scripts/services.mjs status",
+    "db:generate": "pnpm --filter @pc/db generate",
+    "db:migrate": "pnpm --filter @pc/db migrate:deploy",
+    "db:migrate:dev": "pnpm --filter @pc/db migrate",
+    "db:migrate:status": "pnpm --filter @pc/db migrate:status",
+    "db:seed": "pnpm --filter @pc/db seed:base"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

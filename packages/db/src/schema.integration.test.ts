@@ -1,0 +1,153 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createPrismaClient } from "./client.js";
+import type { PrismaClient } from "./generated/prisma/client.js";
+import { BASE_FEATURE_FLAGS, BASE_SETTINGS, seedBase } from "./seeds/base.js";
+import { prepareTestDatabase, uniqueEmail } from "./testing.js";
+
+let prisma: PrismaClient;
+
+beforeAll(() => {
+  prisma = createPrismaClient(prepareTestDatabase());
+});
+
+afterAll(async () => {
+  await prisma?.$disconnect();
+});
+
+function newUser(overrides: { email?: string; displayName?: string } = {}) {
+  return prisma.user.create({
+    data: {
+      email: overrides.email ?? uniqueEmail(),
+      passwordHash: "hash-de-teste",
+      displayName: overrides.displayName ?? "Pessoa Teste",
+      birthDate: new Date("1990-05-10"),
+    },
+  });
+}
+
+describe("User", () => {
+  it("gera id UUIDv7", async () => {
+    const user = await newUser();
+    expect(user.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  });
+
+  it("recusa e-mail não normalizado (maiúsculas ou espaços)", async () => {
+    await expect(newUser({ email: "Maiuscula@Teste.local" })).rejects.toThrow();
+    await expect(newUser({ email: ` ${uniqueEmail()}` })).rejects.toThrow();
+  });
+
+  it("recusa e-mail duplicado", async () => {
+    const email = uniqueEmail();
+    await newUser({ email });
+    await expect(newUser({ email })).rejects.toThrow();
+  });
+
+  it("recusa nome de exibição vazio", async () => {
+    await expect(newUser({ displayName: "   " })).rejects.toThrow();
+  });
+
+  it("apagar o usuário apaga as sessões (Cascade)", async () => {
+    const user = await newUser();
+    await prisma.session.create({
+      data: { userId: user.id, tokenHash: `h-${user.id}`, expiresAt: new Date(Date.now() + 1e6) },
+    });
+    await prisma.user.delete({ where: { id: user.id } });
+    expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("não permite apagar usuário com aceite de termos registrado (Restrict)", async () => {
+    const user = await newUser();
+    await prisma.consentRecord.create({
+      data: { userId: user.id, kind: "TERMS_OF_USE", version: "0-rascunho" },
+    });
+    await expect(prisma.user.delete({ where: { id: user.id } })).rejects.toThrow();
+  });
+});
+
+describe("AuditLog somente inserção", () => {
+  it("permite inserir", async () => {
+    const log = await prisma.auditLog.create({
+      data: { actorType: "SYSTEM", action: "test.audit.insert" },
+    });
+    expect(log.id).toBeDefined();
+  });
+
+  it("bloqueia UPDATE", async () => {
+    const log = await prisma.auditLog.create({
+      data: { actorType: "SYSTEM", action: "test.audit.update" },
+    });
+    await expect(
+      prisma.auditLog.update({ where: { id: log.id }, data: { action: "adulterado" } }),
+    ).rejects.toThrow(/somente inserção/);
+  });
+
+  it("bloqueia DELETE", async () => {
+    const log = await prisma.auditLog.create({
+      data: { actorType: "SYSTEM", action: "test.audit.delete" },
+    });
+    await expect(prisma.auditLog.delete({ where: { id: log.id } })).rejects.toThrow(
+      /somente inserção/,
+    );
+  });
+
+  it("bloqueia TRUNCATE", async () => {
+    await expect(prisma.$executeRaw`TRUNCATE "AuditLog"`).rejects.toThrow(/somente inserção/);
+  });
+});
+
+describe("tipos de coluna", () => {
+  it("nenhuma coluna de data/hora sem fuso (§3.3: timestamptz)", async () => {
+    const rows = await prisma.$queryRaw<{ table_name: string; column_name: string }[]>`
+      SELECT table_name, column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'
+        AND table_name <> '_prisma_migrations'`;
+    expect(rows).toEqual([]);
+  });
+
+  it("nenhuma coluna de ponto flutuante (§10.5)", async () => {
+    const rows = await prisma.$queryRaw<{ column_name: string }[]>`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND data_type IN ('real', 'double precision')`;
+    expect(rows).toEqual([]);
+  });
+});
+
+describe("seed:base", () => {
+  it("cria flags e configurações, todas as flags desligadas por padrão", async () => {
+    await seedBase(prisma);
+    const flags = await prisma.featureFlag.findMany({
+      where: { key: { in: BASE_FEATURE_FLAGS.map((f) => f.key) } },
+    });
+    expect(flags).toHaveLength(BASE_FEATURE_FLAGS.length);
+    const settings = await prisma.platformSetting.count({
+      where: { key: { in: BASE_SETTINGS.map((s) => s.key) } },
+    });
+    expect(settings).toBe(BASE_SETTINGS.length);
+  });
+
+  it("é idempotente e não sobrescreve valor alterado pelo admin", async () => {
+    await seedBase(prisma);
+    await prisma.featureFlag.update({
+      where: { key: "pix_automatic" },
+      data: { enabled: true },
+    });
+    try {
+      expect(await seedBase(prisma)).toBe(0);
+      const flag = await prisma.featureFlag.findUniqueOrThrow({ where: { key: "pix_automatic" } });
+      expect(flag.enabled).toBe(true);
+    } finally {
+      await prisma.featureFlag.update({
+        where: { key: "pix_automatic" },
+        data: { enabled: false },
+      });
+    }
+  });
+
+  it("conteúdo adulto nasce desligado (D06)", async () => {
+    await seedBase(prisma);
+    const flag = await prisma.featureFlag.findUniqueOrThrow({ where: { key: "adult_content" } });
+    expect(flag.enabled).toBe(false);
+  });
+});

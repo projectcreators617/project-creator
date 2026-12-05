@@ -1,0 +1,243 @@
+// Schema do PROJECT CREATOR — PRODUCT_SPEC §16.
+// Regras: IDs UUIDv7; createdAt/updatedAt em todas as tabelas; onDelete explícito e justificado;
+// tokens e segredos nunca em texto puro; dinheiro nunca em Float (a partir da Fase 3).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// Usuários e autenticação
+// ============================================================================
+
+enum Role {
+  USER
+  CREATOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  /// Sempre normalizado (trim + minúsculas). CHECK no banco garante.
+  email             String     @unique
+  /// Hash argon2id. Nunca a senha.
+  passwordHash      String
+  displayName       String
+  /// Data de nascimento: bloqueio de menores de 18 no cadastro (§6.2).
+  birthDate         DateTime   @db.Date
+  emailVerifiedAt   DateTime?  @db.Timestamptz(3)
+  role              Role       @default(USER)
+  status            UserStatus @default(ACTIVE)
+  passwordChangedAt DateTime?  @db.Timestamptz(3)
+  /// Exclusão lógica (§16.2). Dados pessoais são anonimizados na exclusão (D72).
+  deletedAt         DateTime?  @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  emailChangeTokens       EmailChangeToken[]
+  twoFactorSecret         TwoFactorSecret?
+  recoveryCodes           RecoveryCode[]
+  consentRecords          ConsentRecord[]
+  auditLogs               AuditLog[]
+}
+
+model Session {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  /// SHA-256 do token do cookie. O token em si só existe no navegador.
+  tokenHash     String    @unique
+  /// Sessão pertence ao usuário: apagar o usuário (nunca ocorre fisicamente) apaga as sessões.
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String    @db.Uuid
+  expiresAt     DateTime  @db.Timestamptz(3)
+  lastSeenAt    DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt     DateTime? @db.Timestamptz(3)
+  revokedReason String?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tokenHash String    @unique
+  /// Token sem valor sem o usuário.
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String    @db.Uuid
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tokenHash String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String    @db.Uuid
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Troca de e-mail: o novo endereço só vale depois de confirmado (§6.2).
+model EmailChangeToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tokenHash String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String    @db.Uuid
+  newEmail  String
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model TwoFactorSecret {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String    @unique @db.Uuid
+  /// Segredo TOTP cifrado na aplicação (AES-256-GCM); chave fora do banco (§13).
+  secretEncrypted  String
+  /// Versão da chave de criptografia usada (rotação).
+  keyVersion       Int
+  /// Nulo enquanto o usuário não confirmar o primeiro código.
+  confirmedAt      DateTime? @db.Timestamptz(3)
+  /// Último passo de tempo aceito: impede reutilizar o mesmo código.
+  lastUsedTimeStep Int?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+enum ConsentKind {
+  TERMS_OF_USE
+  PRIVACY_POLICY
+  AGE_DECLARATION_18
+}
+
+/// Aceite de termos com versão e data (§14). Prova legal: não é apagado junto com o usuário.
+model ConsentRecord {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  user       User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId     String      @db.Uuid
+  kind       ConsentKind
+  version    String
+  acceptedAt DateTime    @default(now()) @db.Timestamptz(3)
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, kind])
+}
+
+/// Controle de tentativas para bloqueio progressivo (§6.2, ADR 0005).
+/// `key` é sempre um hash (nunca e-mail ou IP em texto puro).
+model AuthThrottle {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  scope           String
+  key             String
+  failures        Int       @default(0)
+  windowStartedAt DateTime  @default(now()) @db.Timestamptz(3)
+  lockedUntil     DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([scope, key])
+  @@index([updatedAt])
+}
+
+// ============================================================================
+// Auditoria e configuração
+// ============================================================================
+
+enum ActorType {
+  USER
+  ADMIN
+  SYSTEM
+}
+
+/// Somente inserção (§13): UPDATE, DELETE e TRUNCATE são bloqueados por trigger no banco.
+model AuditLog {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  actorType    ActorType
+  /// Usuários nunca são apagados fisicamente; Restrict protege o histórico.
+  actor        User?     @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  actorUserId  String?   @db.Uuid
+  /// Ex.: "auth.login.succeeded", "settings.commission.updated".
+  action       String
+  resourceType String?
+  resourceId   String?
+  /// Antes/depois SEM dados sensíveis.
+  before       Json?
+  after        Json?
+  ipAddress    String?
+  userAgent    String?
+  requestId    String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([actorUserId, createdAt])
+  @@index([resourceType, resourceId])
+  @@index([action, createdAt])
+}
+
+/// Parâmetros de negócio configuráveis (comissão, limites, prazos...). Histórico via AuditLog.
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  description String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// Liga/desliga recursos sem deploy (§3.3).
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+}
