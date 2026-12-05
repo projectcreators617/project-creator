@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/generated/**
+**/.next/**
+**/dist/**
+coverage/
+docs/PROMPT.md
+docs/PRODUCT_SPEC.md
+docs/DECISIONS.md
