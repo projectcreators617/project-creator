@@ -43,6 +43,8 @@ model User {
   role              Role       @default(USER)
   status            UserStatus @default(ACTIVE)
   passwordChangedAt DateTime?  @db.Timestamptz(3)
+  /// Conta fictícia criada pelo seed:demo. NUNCA existe em produção (o seed recusa rodar lá).
+  isDemo            Boolean    @default(false)
   /// Exclusão lógica (§16.2). Dados pessoais são anonimizados na exclusão (D72).
   deletedAt         DateTime?  @db.Timestamptz(3)
   createdAt         DateTime   @default(now()) @db.Timestamptz(3)
