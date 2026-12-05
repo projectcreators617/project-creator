@@ -19,10 +19,11 @@ describe("niceMax", () => {
   it.each([
     [0, 1],
     [7, 10],
-    [120, 200],
+    [120, 150],
     [240, 250],
     [1990, 2000],
     [4100, 5000],
+    [1400, 1500],
   ])("%i → %i", (value, expected) => {
     expect(niceMax(value)).toBe(expected);
   });

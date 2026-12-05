@@ -290,7 +290,7 @@ export function Tabs({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex gap-1 overflow-x-auto border-b border-border"
+        className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--pc-border)]"
       >
         {tabs.map((tab) => {
           const selected = tab.id === active;
@@ -305,7 +305,7 @@ export function Tabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(tab.id)}
               className={cx(
-                "-mb-px min-h-11 border-b-2 px-4 text-[0.9375rem] font-medium whitespace-nowrap",
+                "min-h-11 border-b-2 px-4 text-[0.9375rem] font-medium whitespace-nowrap",
                 selected
                   ? "border-brand text-text"
                   : "border-transparent text-text-muted hover:border-border-strong hover:text-text",

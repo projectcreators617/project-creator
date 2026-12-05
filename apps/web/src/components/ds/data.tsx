@@ -235,11 +235,11 @@ export interface ChartPoint {
   value: number;
 }
 
-/** Valor "redondo" de escala acima do máximo (1, 2, 2,5, 5 × potência de 10). */
+/** Valor "redondo" de escala acima do máximo (1, 1,5, 2, 2,5, 5 × potência de 10). */
 export function niceMax(value: number): number {
   if (value <= 0) return 1;
   const power = 10 ** Math.floor(Math.log10(value));
-  const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= value) ?? 10;
+  const step = [1, 1.5, 2, 2.5, 5, 10].find((m) => m * power >= value) ?? 10;
   return step * power;
 }
 
@@ -272,9 +272,9 @@ export function BarChart({
   const plotBottom = height - 28;
   const plotHeight = plotBottom - plotTop;
   const axisWidth = 44;
-  const slot = 48;
-  const barWidth = 24;
-  const width = axisWidth + slot * data.length;
+  const slot = 34;
+  const barWidth = 20;
+  const width = axisWidth + slot * data.length + 16;
   const y = (value: number) => plotBottom - (value / max) * plotHeight;
   const last = data.length - 1;
 
