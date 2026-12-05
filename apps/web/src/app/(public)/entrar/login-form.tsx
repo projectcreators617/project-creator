@@ -15,6 +15,7 @@ import { Alert, Button, Field, TextLink } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { applyApiError } from "@/lib/forms";
+import { safeNextPath } from "@/lib/navigation";
 import { MESSAGES } from "@/messages/pt-BR";
 
 const t = MESSAGES.login;
@@ -28,7 +29,7 @@ export function LoginForm() {
 
   function finish(session: SessionResponse) {
     setSession(session);
-    router.push("/conta");
+    router.push(safeNextPath(new URLSearchParams(window.location.search).get("next")));
   }
 
   if (challengeToken) {

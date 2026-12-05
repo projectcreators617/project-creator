@@ -48,6 +48,8 @@ export function backendEnv(): Record<string, string> {
     CSRF_SECRET: required("E2E_CSRF_SECRET"),
     EMAIL_PROVIDER: "smtp",
     LOG_LEVEL: "warn",
+    // Todos os cadastros dos testes vêm do mesmo IP; o padrão (10 por hora) não basta.
+    RATE_LIMIT_REGISTER_PER_HOUR: "60",
   };
 }
 

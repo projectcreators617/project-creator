@@ -30,6 +30,21 @@ const AREA_STYLE: Record<PanelArea, string> = {
   admin: "bg-text text-surface",
 };
 
+/**
+ * Item atual do menu: o endereço exato ou, se não houver, o item mais específico que
+ * contém a página (ex.: "/conta/criador" marca "Tornar-se criador", não "Conta").
+ */
+export function activeHref(items: readonly NavItem[], currentPath: string): string | null {
+  if (items.some((item) => item.href === currentPath)) return currentPath;
+  let best: string | null = null;
+  for (const item of items) {
+    if (currentPath.startsWith(`${item.href}/`) && item.href.length > (best?.length ?? 0)) {
+      best = item.href;
+    }
+  }
+  return best;
+}
+
 export function Sidebar({
   label,
   items,
@@ -41,11 +56,12 @@ export function Sidebar({
   currentPath: string;
   onNavigate?: () => void;
 }) {
+  const active = activeHref(items, currentPath);
   return (
     <nav aria-label={label}>
       <ul className="flex flex-col gap-1">
         {items.map((item) => {
-          const current = currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+          const current = item.href === active;
           return (
             <li key={item.label}>
               <Link
