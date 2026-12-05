@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, birthDateSchema, emailSchema, registerRequestSchema } from "./auth.js";
+import {
+  ageOn,
+  birthDateSchema,
+  emailSchema,
+  registerRequestSchema,
+  totpCodeSchema,
+} from "./auth.js";
 
 describe("ageOn", () => {
   it("conta o aniversário só a partir do dia", () => {
@@ -51,5 +57,14 @@ describe("registerRequestSchema", () => {
     expect(registerRequestSchema.safeParse({ ...valid, password: "x".repeat(129) }).success).toBe(
       false,
     );
+  });
+});
+
+describe("totpCodeSchema", () => {
+  it("aceita 6 dígitos (com espaços nas pontas) e recusa o resto", () => {
+    expect(totpCodeSchema.parse(" 123456 ")).toBe("123456");
+    expect(totpCodeSchema.safeParse("12345").success).toBe(false);
+    expect(totpCodeSchema.safeParse("dddddd").success).toBe(false);
+    expect(totpCodeSchema.safeParse("12345a").success).toBe(false);
   });
 });

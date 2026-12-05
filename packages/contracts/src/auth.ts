@@ -22,6 +22,8 @@ export const AUTH_MESSAGES = {
   declareAdultRequired: `É preciso declarar que você tem ${MIN_AGE_YEARS} anos ou mais.`,
   tokenRequired: "Link inválido.",
   currentPasswordRequired: "Informe sua senha atual.",
+  twoFactorCodeFormat: "Informe o código de 6 dígitos do aplicativo autenticador.",
+  twoFactorCodeRequired: "Informe o código do aplicativo ou um código de recuperação.",
 } as const;
 
 export const emailSchema = z
@@ -120,6 +122,9 @@ export const currentUserSchema = z.object({
   email: z.string(),
   emailVerified: z.boolean(),
   role: roleSchema,
+  twoFactorEnabled: z.boolean(),
+  /** Conta administrativa sem verificação em duas etapas: deve configurá-la antes de usar o painel. */
+  twoFactorSetupRequired: z.boolean(),
 });
 
 export const sessionResponseSchema = z.object({
@@ -141,3 +146,56 @@ export const activeSessionsResponseSchema = z.object({ sessions: z.array(activeS
 export type ActiveSession = z.infer<typeof activeSessionSchema>;
 
 export const messageResponseSchema = z.object({ message: z.string() });
+
+// ---- Verificação em duas etapas (TOTP) ----
+
+/** Código de 6 dígitos do aplicativo autenticador. */
+export const totpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, AUTH_MESSAGES.twoFactorCodeFormat);
+
+/** Código do aplicativo OU código de recuperação ("xxxxx-xxxxx"). */
+export const secondFactorCodeSchema = z
+  .string()
+  .trim()
+  .min(6, AUTH_MESSAGES.twoFactorCodeRequired)
+  .max(20, AUTH_MESSAGES.twoFactorCodeRequired);
+
+/** Resposta do login quando a conta tem verificação em duas etapas: falta o segundo passo. */
+export const twoFactorChallengeResponseSchema = z.object({
+  twoFactorRequired: z.literal(true),
+  /** Opaco e de curta duração; enviar em POST /v1/auth/login/two-factor. */
+  challengeToken: z.string(),
+});
+export const loginResponseSchema = z.union([
+  sessionResponseSchema,
+  twoFactorChallengeResponseSchema,
+]);
+export type LoginResponse = z.infer<typeof loginResponseSchema>;
+
+export const twoFactorLoginRequestSchema = z.object({
+  challengeToken: z.string().min(1).max(2000),
+  code: secondFactorCodeSchema,
+});
+
+export const twoFactorSetupRequestSchema = z.object({ currentPassword: currentPasswordSchema });
+export const twoFactorSetupResponseSchema = z.object({
+  /** Para digitar no aplicativo quando não for possível ler o QR Code. */
+  secret: z.string(),
+  /** Conteúdo do QR Code. */
+  otpauthUri: z.string(),
+});
+
+export const twoFactorConfirmRequestSchema = z.object({ code: totpCodeSchema });
+
+/** Desativar ou gerar novos códigos: senha atual + código (aplicativo ou recuperação). */
+export const twoFactorSensitiveRequestSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  code: secondFactorCodeSchema,
+});
+
+export const recoveryCodesResponseSchema = z.object({
+  /** Mostrados uma única vez. Cada um vale para um acesso. */
+  recoveryCodes: z.array(z.string()),
+});
