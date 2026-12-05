@@ -1,0 +1,96 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import type { OwnCreatorProfile } from "@pc/contracts";
+import { Button, ButtonLink } from "@/components/ds/button";
+import { Alert, Card } from "@/components/ds/display";
+import { Stepper, type Step } from "@/components/ds/data";
+import { useToast } from "@/components/ds/toast";
+import { CreatorOnly } from "@/components/creator-only";
+import { MESSAGES } from "@/messages/pt-BR";
+
+const t = MESSAGES.creatorPanel.overview;
+
+/** Perfil completo: foto, bio e ao menos uma categoria (o que a busca e a página usam). */
+export function isProfileComplete(profile: OwnCreatorProfile): boolean {
+  return Boolean(profile.avatar && profile.bio && profile.categorySlugs.length > 0);
+}
+
+/**
+ * Etapas do onboarding (§4.2). Entram só as que já têm tela; as próximas tarefas
+ * acrescentam verificação de identidade e primeiro post.
+ */
+export function onboardingSteps(profile: OwnCreatorProfile): Step[] {
+  return [
+    {
+      id: "profile",
+      label: t.steps.profile,
+      status: isProfileComplete(profile) ? "done" : "current",
+    },
+  ];
+}
+
+const noSubscribe = () => () => {};
+
+export function CreatorOverview() {
+  return (
+    <CreatorOnly>
+      {(profile) => (
+        <div className="flex w-full max-w-3xl flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="font-display text-title-md font-bold">{t.title}</h1>
+            <p className="text-text-muted">{t.hello(profile.publicName)}</p>
+          </div>
+          {profile.status === "ONBOARDING" ? <Alert kind="info">{t.onboarding}</Alert> : null}
+          <Card padding="lg" className="flex flex-col gap-4">
+            <h2 className="font-display text-title-sm font-bold">{t.checklistTitle}</h2>
+            <Stepper label={t.checklistLabel} steps={onboardingSteps(profile)} />
+            <div>
+              <ButtonLink href="/criador/perfil" variant="secondary">
+                {t.editProfile}
+              </ButtonLink>
+            </div>
+          </Card>
+          <ProfileLink handle={profile.handle} />
+        </div>
+      )}
+    </CreatorOnly>
+  );
+}
+
+function ProfileLink({ handle }: { handle: string }) {
+  const toast = useToast();
+  // Endereço absoluto só existe no navegador; no servidor, mostra o caminho.
+  const origin = useSyncExternalStore(
+    noSubscribe,
+    () => window.location.origin,
+    () => "",
+  );
+  const url = `${origin}/@${handle}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.show({ tone: "success", title: t.copied });
+    } catch {
+      // Navegador sem permissão de área de transferência: a pessoa copia o texto exibido.
+      toast.show({ tone: "error", title: t.copyFailed });
+    }
+  }
+
+  return (
+    <Card padding="lg" className="flex flex-col gap-3">
+      <h2 className="font-display text-title-sm font-bold">{t.linkTitle}</h2>
+      <p className="text-text-muted">{t.linkHint}</p>
+      <p className="rounded-md border border-border bg-surface-muted px-3 py-2 font-medium break-all">
+        {url}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={() => void copy()}>{t.copy}</Button>
+        <ButtonLink href={`/@${handle}`} variant="secondary">
+          {t.viewProfile}
+        </ButtonLink>
+      </div>
+    </Card>
+  );
+}

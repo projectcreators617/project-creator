@@ -19,3 +19,12 @@ export function testDb(): PrismaClient {
 export async function promoteToAdmin(email: string): Promise<void> {
   await testDb().user.update({ where: { email }, data: { role: "ADMIN" } });
 }
+
+/** Torna a conta criadora direto no banco (a aprovação pela tela já tem o próprio teste). */
+export async function makeCreator(email: string, handle: string): Promise<void> {
+  const db = testDb();
+  const user = await db.user.update({ where: { email }, data: { role: "CREATOR" } });
+  await db.creatorProfile.create({
+    data: { userId: user.id, handle, publicName: "Criadora E2E" },
+  });
+}

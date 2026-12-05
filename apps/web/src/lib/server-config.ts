@@ -10,6 +10,8 @@ const schema = z
     PAYMENTS_MODE: z.enum(["sandbox", "live"]).default("sandbox"),
     /** Endereço interno da API (o navegador nunca fala com ela diretamente: usa /api/v1). */
     API_INTERNAL_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:4000"),
+    /** Endereço público do site: links absolutos (Open Graph, endereço canônico). */
+    APP_WEB_URL: z.url({ protocol: /^https?$/ }).default("http://localhost:3000"),
     /**
      * Cabeçalho com o IP real do visitante, definido pela borda de hospedagem (ex.: "x-real-ip").
      * Obrigatório em staging/produção. Sem ele (só local/test), o site não informa IP e a
@@ -29,6 +31,13 @@ const schema = z
   })
   .superRefine((env, ctx) => {
     const deployed = env.APP_ENV === "staging" || env.APP_ENV === "production";
+    if (deployed && !env.APP_WEB_URL.startsWith("https://")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["APP_WEB_URL"],
+        message: "obrigatório em staging e produção, com https://.",
+      });
+    }
     if (deployed && !env.CLIENT_IP_HEADER) {
       ctx.addIssue({
         code: "custom",

@@ -479,6 +479,11 @@ export function Stepper({ label, steps }: { label: string; steps: readonly Step[
 
 /* Uploader -------------------------------------------------------------- */
 
+/** Falha com mensagem para quem envia (ex.: "O arquivo não corresponde ao tipo"). */
+export class UploadFailure extends Error {
+  override name = "UploadFailure";
+}
+
 export interface UploadController {
   onProgress: (fraction: number) => void;
   signal: AbortSignal;
@@ -561,12 +566,15 @@ export function Uploader({
         onProgress: (fraction) => update(key, { progress: Math.min(1, Math.max(0, fraction)) }),
       }).then(
         () => update(key, { status: "done", progress: 1 }),
-        () =>
+        (reason: unknown) =>
           update(
             key,
             controller.signal.aborted
               ? { status: "canceled" }
-              : { status: "error", error: T.uploader.failed },
+              : {
+                  status: "error",
+                  error: reason instanceof UploadFailure ? reason.message : T.uploader.failed,
+                },
           ),
       );
     }

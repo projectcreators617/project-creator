@@ -61,5 +61,6 @@ export function webEnv(): Record<string, string> {
     NODE_ENV: "production",
     PAYMENTS_MODE: "sandbox",
     API_INTERNAL_URL: E2E.apiUrl,
+    APP_WEB_URL: E2E.webUrl,
   };
 }

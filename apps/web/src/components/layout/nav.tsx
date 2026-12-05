@@ -2,7 +2,7 @@
  * Itens de menu de cada painel. Só entram destinos que já existem: cada fase acrescenta
  * os seus (ex.: Fase 2 traz posts e planos para o criador).
  */
-import { IconInbox, IconShield, IconUser } from "@/components/ds/icons";
+import { IconHome, IconInbox, IconShield, IconUser } from "@/components/ds/icons";
 import { MESSAGES } from "@/messages/pt-BR";
 import type { NavItem } from "./panel-shell";
 
@@ -13,6 +13,12 @@ export const SUBSCRIBER_NAV: readonly NavItem[] = [
     label: MESSAGES.layout.subscriberNav.becomeCreator,
     icon: <IconUser />,
   },
+];
+
+/** Painel do criador (§4.2). */
+export const CREATOR_NAV: readonly NavItem[] = [
+  { href: "/criador", label: MESSAGES.layout.creatorNav.overview, icon: <IconHome /> },
+  { href: "/criador/perfil", label: MESSAGES.layout.creatorNav.profile, icon: <IconUser /> },
 ];
 
 /** Painel administrativo (§4.4). A API exige papel administrativo e 2FA em cada rota. */

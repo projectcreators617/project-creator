@@ -16,9 +16,18 @@ describe("parseServerConfig", () => {
   });
 
   it.each(["staging", "production"])("exige CLIENT_IP_HEADER em %s", (APP_ENV) => {
-    expect(() => parseServerConfig({ APP_ENV })).toThrow(/CLIENT_IP_HEADER: obrigatório/);
-    expect(parseServerConfig({ APP_ENV, CLIENT_IP_HEADER: "x-real-ip" }).CLIENT_IP_HEADER).toBe(
-      "x-real-ip",
+    const APP_WEB_URL = "https://exemplo.com.br";
+    expect(() => parseServerConfig({ APP_ENV, APP_WEB_URL })).toThrow(
+      /CLIENT_IP_HEADER: obrigatório/,
+    );
+    expect(
+      parseServerConfig({ APP_ENV, APP_WEB_URL, CLIENT_IP_HEADER: "x-real-ip" }).CLIENT_IP_HEADER,
+    ).toBe("x-real-ip");
+  });
+
+  it.each(["staging", "production"])("exige APP_WEB_URL com https em %s", (APP_ENV) => {
+    expect(() => parseServerConfig({ APP_ENV, CLIENT_IP_HEADER: "x-real-ip" })).toThrow(
+      /APP_WEB_URL: obrigatório/,
     );
   });
 

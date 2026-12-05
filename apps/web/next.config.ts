@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   // Pacotes do monorepo são publicados como TypeScript (sem build próprio).
   transpilePackages: ["@pc/contracts"],
   poweredByHeader: false,
+  // Página pública do criador: o endereço é /@handle; a rota interna fica em /criadores.
+  // (Pastas com @ no App Router são "slots" de rotas paralelas, por isso o rewrite.)
+  async rewrites() {
+    return [{ source: "/@:handle", destination: "/criadores/:handle" }];
+  },
   reactStrictMode: true,
   async headers() {
     return [
