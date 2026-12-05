@@ -12,6 +12,15 @@ Como trabalhar no projeto. Para subir o ambiente, veja o [README](../README.md).
 - **Dinheiro:** centavos inteiros, nunca `Float`. Parâmetros financeiros vêm de `PlatformSetting`.
 - **Dependências:** antes de adicionar, confira se é mantida e se a versão é estável. Downloads e instalações novas precisam de autorização do fundador.
 
+## Interface (design system)
+
+- **Use os componentes de `apps/web/src/components/ds`** (botões, campos, cards, diálogos, tabela, gráfico e outros) antes de criar algo novo. O catálogo em `/catalogo` mostra cada um com todos os estados, nos modos claro e escuro.
+- **Cores só por token:** `bg-surface`, `text-text-muted`, `bg-brand`, `border-border-strong` e os demais definidos em `src/app/globals.css`. A paleta padrão do Tailwind está desligada, então `text-red-700` não tem efeito.
+- **Cor nova ou alterada** entra no `:root` e no `[data-theme="dark"]`, e o par de contraste vai para `src/design/tokens.test.ts`.
+- **Nenhum `style={...}`:** a CSP bloqueia estilos inline em produção. Use classes.
+- **Textos** em `src/messages/pt-BR.ts`. Valores em reais com `formatBRL` (centavos inteiros) e datas com `formatDate`, de `src/lib/format.ts`.
+- **Testes E2E:** os avisos globais (toasts) e o menu lateral ficam fora do `<main>`. Procure mensagens de status, alertas e itens de lista dentro de `page.getByRole("main")`.
+
 ## Git
 
 - **Branches:** uma por fase ou tarefa grande, como `feat/phase-1a`. Nada vai direto para `main`.

@@ -2,6 +2,26 @@
 
 Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Ainda não há versões publicadas.
 
+## [Não publicado] — Fase 1B: design system
+
+### Adicionado
+
+- **Tokens da direção A, "Estúdio claro"** (D03, ADR 0015): cores, tipografia, espaçamento, cantos, sombras, camadas e durações, com modo claro e modo escuro previsto. O contraste WCAG de cada par de cores é conferido por teste.
+- **Fontes Inter e Manrope** servidas pelo próprio site (sem Google Fonts).
+- **Componentes** em `apps/web/src/components/ds`:
+  - botões (com estado de carregamento), campos, select, checkbox, radio e switch;
+  - card, badge, avatar, skeleton, estado vazio, estado de erro, valor em reais, indicador, conteúdo bloqueado e alertas;
+  - modal, gaveta, confirmação de ação destrutiva, menu, dica, abas e avisos (toasts);
+  - tabela com ordenação, paginação, gráfico de barras com versão em tabela, etapas e envio de arquivos com progresso e cancelamento.
+- **Formatação pt-BR** de reais (centavos inteiros), datas no fuso de São Paulo e números.
+- **Catálogo** em `/catalogo` (fora de produção), com modo escuro e testes E2E de teclado e acessibilidade.
+- **Layouts base:** barra de navegação e rodapé do site público; moldura dos painéis do assinante, do criador e da administração, com menu lateral e gaveta no celular.
+
+### Alterado
+
+- Telas de entrar, criar conta, esqueci a senha, redefinir senha, confirmar e-mail, confirmar novo e-mail, termos, privacidade e "Minha conta" refeitas sobre o design system. Rótulos, endereços e comportamento não mudaram.
+- Rotas organizadas nos grupos `(public)` e `(painel)`, sem mudar endereços.
+
 ## [Não publicado] — Fase 1A: infraestrutura e autenticação
 
 ### Adicionado

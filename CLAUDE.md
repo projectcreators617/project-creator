@@ -26,7 +26,7 @@ Nova migration: `prisma migrate dev` exige terminal interativo. Use `prisma migr
 ## Estrutura
 
 - `apps/api`: Fastify 5 + Zod, módulos em `src/modules/<área>`, worker de e-mail (pg-boss).
-- `apps/web`: Next.js 16 (App Router), textos em `src/messages/pt-BR.ts`, E2E em `e2e/`.
+- `apps/web`: Next.js 16 (App Router), textos em `src/messages/pt-BR.ts`, E2E em `e2e/`. Design system em `src/components/ds` (tokens em `src/app/globals.css`, ADR 0015), layouts em `src/components/layout`, catálogo em `/catalogo`.
 - `packages/db`: schema Prisma 7, migrations, seed base.
 - `packages/contracts`: schemas Zod e constantes compartilhados (inclusive `BRAND`).
 - `packages/config`: ESLint, Prettier e tsconfig base.

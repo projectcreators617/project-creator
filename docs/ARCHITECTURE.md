@@ -14,7 +14,7 @@ flowchart LR
   K -->|SMTP| M["E-mail<br/>Mailpit local"]
 ```
 
-- **Site (`apps/web`):** Next.js 16 com App Router. Telas de autenticação e "Minha conta", ainda sem o design final (Fase 1B). O navegador só fala com o site. A rota `/api/v1/[...path]` repassa as chamadas para a API, então o cookie de sessão é de primeira parte e não há CORS no navegador (ADR 0012).
+- **Site (`apps/web`):** Next.js 16 com App Router. Telas de autenticação e "Minha conta" sobre o design system da direção A (ADR 0015). As rotas ficam em dois grupos: `(public)`, com barra de navegação e rodapé, e `(painel)`, com menu lateral (gaveta no celular). Os componentes ficam em `src/components/ds`, os layouts em `src/components/layout`, e o catálogo `/catalogo` mostra tudo fora de produção. O navegador só fala com o site. A rota `/api/v1/[...path]` repassa as chamadas para a API, então o cookie de sessão é de primeira parte e não há CORS no navegador (ADR 0012).
 - **API (`apps/api`):** Fastify 5. Valida entrada e saída com Zod e responde erros no formato RFC 9457. Toda autorização acontece aqui.
 - **Worker:** processo separado que envia e-mails. A API não envia e-mail direto: ela grava um job na **mesma transação** da mudança de dados. Se a transação falhar, o job não existe (ADR 0007).
 - **PostgreSQL 17:** dados da aplicação e a fila do pg-boss.
