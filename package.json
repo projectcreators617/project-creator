@@ -20,7 +20,8 @@
     "db:migrate": "pnpm --filter @pc/db migrate:deploy",
     "db:migrate:dev": "pnpm --filter @pc/db migrate",
     "db:migrate:status": "pnpm --filter @pc/db migrate:status",
-    "db:seed": "pnpm --filter @pc/db seed:base"
+    "db:seed": "pnpm --filter @pc/db seed:base",
+    "setup:env": "node scripts/setup-env.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
