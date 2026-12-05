@@ -56,6 +56,12 @@ export function Footer() {
           <Link href="/privacidade" className="underline underline-offset-2 hover:text-text">
             {MESSAGES.nav.privacy}
           </Link>
+          <Link
+            href="/politica-de-conteudo"
+            className="underline underline-offset-2 hover:text-text"
+          >
+            {MESSAGES.nav.contentPolicy}
+          </Link>
         </nav>
       </div>
     </footer>

@@ -7,7 +7,7 @@
  */
 import type { MediaAsset, MediaPurpose, UploadResponse } from "@pc/contracts";
 import { UploadFailure, type UploadController } from "@/components/ds/data";
-import { api } from "@/lib/api";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import { MESSAGES } from "@/messages/pt-BR";
 
 const POLL_INTERVAL_MS = 1000;
@@ -65,9 +65,18 @@ export async function uploadMedia(
   purpose: MediaPurpose,
   controller: UploadController,
 ): Promise<MediaAsset> {
-  const request = await api<UploadResponse>("/media/uploads", {
-    body: { purpose, mimeType: file.type, sizeBytes: file.size },
-  });
+  let request: UploadResponse;
+  try {
+    request = await api<UploadResponse>("/media/uploads", {
+      body: { purpose, mimeType: file.type, sizeBytes: file.size },
+    });
+  } catch (error) {
+    // Recusa da API (tamanho, formato, cota): a mensagem explica o que fazer.
+    if (error instanceof ApiError) {
+      throw new UploadFailure(Object.values(error.fieldErrors)[0] ?? errorMessage(error));
+    }
+    throw error;
+  }
   await putFile(request.upload, file, controller);
   let asset = await api<MediaAsset>(`/media/${request.assetId}/complete`, { method: "POST" });
 

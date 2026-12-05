@@ -287,6 +287,7 @@ export function LockedContent({
   teaser,
   planName,
   subscribeHref,
+  imageUrl,
   meta,
   headingLevel = 3,
   className,
@@ -295,7 +296,10 @@ export function LockedContent({
   teaser?: string;
   /** Plano mínimo que libera o post. */
   planName?: string;
-  subscribeHref: string;
+  /** Página de assinatura. Sem ela (planos chegam na Fase 3), o botão não aparece. */
+  subscribeHref?: string;
+  /** Imagem de prévia escolhida pelo criador: arquivo separado e público, nunca a mídia do post. */
+  imageUrl?: string | null;
   meta?: ReactNode;
   headingLevel?: 2 | 3;
   className?: string;
@@ -305,10 +309,15 @@ export function LockedContent({
     <article
       className={cx("overflow-hidden rounded-lg border border-border bg-surface", className)}
     >
-      <div className="flex h-32 flex-col items-center justify-center gap-1.5 bg-exclusive-soft text-exclusive">
-        <IconLock size={24} />
-        <span className="text-caption font-semibold">{MESSAGES.ds.locked.forSubscribers}</span>
-      </div>
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- prévia pública servida pela API
+        <img src={imageUrl} alt="" className="aspect-video w-full object-cover" />
+      ) : (
+        <div className="flex h-32 flex-col items-center justify-center gap-1.5 bg-exclusive-soft text-exclusive">
+          <IconLock size={24} />
+          <span className="text-caption font-semibold">{MESSAGES.ds.locked.forSubscribers}</span>
+        </div>
+      )}
       <div className="flex flex-col gap-2 p-4">
         <Badge tone="exclusive" className="self-start">
           {MESSAGES.ds.locked.badge}
@@ -316,9 +325,16 @@ export function LockedContent({
         <Heading className="font-display text-base font-bold text-text">{title}</Heading>
         {teaser ? <p className="line-clamp-2 text-sm text-text-muted">{teaser}</p> : null}
         {meta ? <div className="text-caption text-text-muted">{meta}</div> : null}
-        <ButtonLink href={subscribeHref} variant="secondary" size="sm" className="mt-1 self-start">
-          {planName ? MESSAGES.ds.locked.subscribePlan(planName) : MESSAGES.ds.locked.subscribe}
-        </ButtonLink>
+        {subscribeHref ? (
+          <ButtonLink
+            href={subscribeHref}
+            variant="secondary"
+            size="sm"
+            className="mt-1 self-start"
+          >
+            {planName ? MESSAGES.ds.locked.subscribePlan(planName) : MESSAGES.ds.locked.subscribe}
+          </ButtonLink>
+        ) : null}
       </div>
     </article>
   );

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import type { PublicCreator } from "@pc/contracts";
+import type { CreatorPostsResponse, PublicCreator } from "@pc/contracts";
 import { Avatar, Badge } from "@/components/ds/display";
 import { fetchPublic } from "@/lib/server-api";
 import { serverConfig } from "@/lib/server-config";
 import { MESSAGES } from "@/messages/pt-BR";
+import { CreatorPosts } from "./creator-posts";
 
 const t = MESSAGES.publicProfile;
 
@@ -51,6 +52,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PublicCreatorPage({ params }: Props) {
   const creator = await loadCreator((await params).handle);
   if (!creator) notFound();
+  // Primeira página como visitante; a sessão (se houver) é aplicada no navegador.
+  const posts = (await fetchPublic<CreatorPostsResponse>(
+    `/creators/${encodeURIComponent(creator.handle)}/posts`,
+  )) ?? { posts: [], nextBefore: null };
 
   return (
     <article className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -117,6 +122,12 @@ export default async function PublicCreatorPage({ params }: Props) {
           </ul>
         </section>
       ) : null}
+      <section className="flex flex-col gap-4 px-2" aria-labelledby="perfil-posts">
+        <h2 id="perfil-posts" className="font-display text-title-sm font-bold">
+          {t.postsTitle}
+        </h2>
+        <CreatorPosts handle={creator.handle} initial={posts} />
+      </section>
     </article>
   );
 }

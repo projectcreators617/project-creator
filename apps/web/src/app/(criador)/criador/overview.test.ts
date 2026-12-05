@@ -26,7 +26,11 @@ describe("onboarding do criador", () => {
       avatar: { id: "01a24842-e479-752a-ab9d-7c7cd5cbad7d", url: "/x.webp" },
     };
     expect(isProfileComplete(complete)).toBe(true);
-    expect(onboardingSteps(complete)[0]?.status).toBe("done");
-    expect(onboardingSteps(base)[0]?.status).toBe("current");
+    expect(onboardingSteps(complete, false).map((step) => step.status)).toEqual([
+      "done",
+      "current",
+    ]);
+    expect(onboardingSteps(base, false).map((step) => step.status)).toEqual(["current", "todo"]);
+    expect(onboardingSteps(base, true).map((step) => step.status)).toEqual(["current", "done"]);
   });
 });

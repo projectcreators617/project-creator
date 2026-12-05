@@ -28,3 +28,19 @@ export async function makeCreator(email: string, handle: string): Promise<void> 
     data: { userId: user.id, handle, publicName: "Criadora E2E" },
   });
 }
+
+/** Identidade verificada direto no banco (o fluxo de verificação tem tela própria). */
+export async function approveKyc(handle: string): Promise<void> {
+  await testDb().creatorProfile.update({ where: { handle }, data: { kycApprovedAt: new Date() } });
+}
+
+/** Ids do post e do primeiro arquivo, pelo título (para testar a URL direta da mídia). */
+export async function postIdsByTitle(title: string): Promise<{ postId: string; mediaId: string }> {
+  const post = await testDb().post.findFirstOrThrow({
+    where: { title },
+    include: { media: { orderBy: { position: "asc" }, take: 1 } },
+  });
+  const first = post.media[0];
+  if (!first) throw new Error(`Post "${title}" sem mídia.`);
+  return { postId: post.id, mediaId: first.mediaId };
+}

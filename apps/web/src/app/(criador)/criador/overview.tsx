@@ -1,12 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { OwnCreatorProfile } from "@pc/contracts";
+import type { OwnCreatorProfile, OwnPost } from "@pc/contracts";
 import { Button, ButtonLink } from "@/components/ds/button";
-import { Alert, Card } from "@/components/ds/display";
+import { Alert, Card, LoadingRegion, Skeleton } from "@/components/ds/display";
 import { Stepper, type Step } from "@/components/ds/data";
 import { useToast } from "@/components/ds/toast";
 import { CreatorOnly } from "@/components/creator-only";
+import { api } from "@/lib/api";
+import { useLoader } from "@/lib/use-loader";
 import { MESSAGES } from "@/messages/pt-BR";
 
 const t = MESSAGES.creatorPanel.overview;
@@ -20,15 +22,19 @@ export function isProfileComplete(profile: OwnCreatorProfile): boolean {
  * Etapas do onboarding (§4.2). Entram só as que já têm tela; as próximas tarefas
  * acrescentam verificação de identidade e primeiro post.
  */
-export function onboardingSteps(profile: OwnCreatorProfile): Step[] {
-  return [
-    {
-      id: "profile",
-      label: t.steps.profile,
-      status: isProfileComplete(profile) ? "done" : "current",
-    },
-  ];
+export function onboardingSteps(profile: OwnCreatorProfile, hasPublished: boolean): Step[] {
+  const done = { profile: isProfileComplete(profile), firstPost: hasPublished };
+  const order = ["profile", "firstPost"] as const;
+  // A etapa atual é a primeira que falta; as seguintes ficam "a fazer".
+  const current = order.find((id) => !done[id]);
+  return order.map((id) => ({
+    id,
+    label: t.steps[id],
+    status: done[id] ? "done" : id === current ? "current" : "todo",
+  }));
 }
+
+const loadPublished = () => api<{ posts: OwnPost[] }>("/me/posts?status=PUBLISHED");
 
 const noSubscribe = () => () => {};
 
@@ -44,17 +50,36 @@ export function CreatorOverview() {
           {profile.status === "ONBOARDING" ? <Alert kind="info">{t.onboarding}</Alert> : null}
           <Card padding="lg" className="flex flex-col gap-4">
             <h2 className="font-display text-title-sm font-bold">{t.checklistTitle}</h2>
-            <Stepper label={t.checklistLabel} steps={onboardingSteps(profile)} />
-            <div>
-              <ButtonLink href="/criador/perfil" variant="secondary">
-                {t.editProfile}
-              </ButtonLink>
-            </div>
+            <Checklist profile={profile} />
           </Card>
           <ProfileLink handle={profile.handle} />
         </div>
       )}
     </CreatorOnly>
+  );
+}
+
+function Checklist({ profile }: { profile: OwnCreatorProfile }) {
+  const { data } = useLoader(loadPublished);
+  if (!data) {
+    return (
+      <LoadingRegion>
+        <Skeleton className="h-24 w-full" />
+      </LoadingRegion>
+    );
+  }
+  return (
+    <>
+      <Stepper label={t.checklistLabel} steps={onboardingSteps(profile, data.posts.length > 0)} />
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink href="/criador/perfil" variant="secondary">
+          {t.editProfile}
+        </ButtonLink>
+        <ButtonLink href="/criador/posts/novo" variant="secondary">
+          {t.newPost}
+        </ButtonLink>
+      </div>
+    </>
   );
 }
 

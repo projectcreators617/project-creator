@@ -2,7 +2,7 @@
  * Itens de menu de cada painel. Só entram destinos que já existem: cada fase acrescenta
  * os seus (ex.: Fase 2 traz posts e planos para o criador).
  */
-import { IconHome, IconInbox, IconShield, IconUser } from "@/components/ds/icons";
+import { IconHome, IconInbox, IconShield, IconUpload, IconUser } from "@/components/ds/icons";
 import { MESSAGES } from "@/messages/pt-BR";
 import type { NavItem } from "./panel-shell";
 
@@ -18,6 +18,7 @@ export const SUBSCRIBER_NAV: readonly NavItem[] = [
 /** Painel do criador (§4.2). */
 export const CREATOR_NAV: readonly NavItem[] = [
   { href: "/criador", label: MESSAGES.layout.creatorNav.overview, icon: <IconHome /> },
+  { href: "/criador/posts", label: MESSAGES.layout.creatorNav.posts, icon: <IconUpload /> },
   { href: "/criador/perfil", label: MESSAGES.layout.creatorNav.profile, icon: <IconUser /> },
 ];
 
