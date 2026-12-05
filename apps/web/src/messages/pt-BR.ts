@@ -75,6 +75,7 @@ export const MESSAGES = {
       display: "Exibição",
       overlays: "Sobreposições e retorno",
       data: "Dados",
+      layouts: "Layouts",
     },
     anchors: {
       foundations: "fundamentos",
@@ -83,6 +84,7 @@ export const MESSAGES = {
       display: "exibicao",
       overlays: "sobreposicoes",
       data: "dados",
+      layouts: "layouts",
     },
     examples: {
       palette: "Paleta",
@@ -215,6 +217,19 @@ export const MESSAGES = {
       confirmAction: "Excluir post",
       confirmDone: "Post excluído (exemplo)",
     },
+    layouts: {
+      intro:
+        "As quatro molduras da plataforma. A pública e a da conta já estão em uso; as do criador e da administração ganham páginas nas Fases 2 a 4. Os menus abaixo são exemplos.",
+      public: "Área pública",
+      subscriber: "Painel do assinante",
+      creator: "Painel do criador",
+      admin: "Administração (faixa escura, rota separada)",
+      content: "Conteúdo da página",
+      panelNote: "No celular, o menu abre numa gaveta pelo botão ao lado do título.",
+      subscriberNav: ["Conta e segurança"],
+      creatorNav: ["Visão geral", "Perfil", "Assinantes"],
+      adminNav: ["Operação", "Usuários", "Auditoria"],
+    },
     data: {
       tableCaption: "Assinantes (exemplo)",
       colName: "Nome",
@@ -233,6 +248,18 @@ export const MESSAGES = {
       ],
       uploadLabel: "Imagens do post",
       uploadHint: "JPG, PNG ou WebP, até 5 MB. Aqui o envio é simulado: nada sai do navegador.",
+    },
+  },
+  layout: {
+    accountNav: "Conta",
+    legalNav: "Documentos",
+    areas: {
+      subscriber: { title: "Minha conta", navLabel: "Menu da conta" },
+      creator: { title: "Painel do criador", navLabel: "Menu do criador" },
+      admin: { title: "Administração", navLabel: "Menu da administração" },
+    },
+    subscriberNav: {
+      account: "Conta e segurança",
     },
   },
   nav: {

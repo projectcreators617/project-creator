@@ -33,7 +33,17 @@ import {
   Switch,
   Textarea,
 } from "@/components/ds/form";
-import { IconMenu, IconMore, IconSearch } from "@/components/ds/icons";
+import {
+  IconHome,
+  IconInbox,
+  IconMenu,
+  IconMore,
+  IconSearch,
+  IconShield,
+  IconUser,
+} from "@/components/ds/icons";
+import { Footer, Navbar } from "@/components/layout/navbar";
+import { PanelShell } from "@/components/layout/panel-shell";
 import { DropdownMenu, Tabs, Tooltip } from "@/components/ds/menu";
 import { ToastProvider, useToast } from "@/components/ds/toast";
 import { formatBRL, formatDate, formatNumber } from "@/lib/format";
@@ -552,6 +562,62 @@ function DataSection() {
   );
 }
 
+function LayoutsSection() {
+  const preview = "overflow-hidden rounded-lg border border-border-strong bg-bg";
+  const exampleNav = (labels: readonly string[], icons: readonly ReactNode[]) =>
+    labels.map((label, index) => ({
+      // Endereços distintos para o exemplo marcar só o primeiro como página atual.
+      href: `/catalogo?exemplo=${index + 1}#layouts`,
+      label,
+      icon: icons[index],
+    }));
+  return (
+    <Section id="layouts" title={C.sections.layouts}>
+      <p className="max-w-2xl text-text-muted">{C.layouts.intro}</p>
+      <Example title={C.layouts.public} className="p-0">
+        <div className={preview}>
+          <Navbar />
+          <div className="px-4 py-8">
+            <p className="font-display text-title-sm font-bold">{C.layouts.content}</p>
+          </div>
+          <Footer />
+        </div>
+      </Example>
+      {(
+        [
+          ["subscriber", C.layouts.subscriber, C.layouts.subscriberNav, [<IconShield key="s" />]],
+          [
+            "creator",
+            C.layouts.creator,
+            C.layouts.creatorNav,
+            [<IconHome key="h" />, <IconUser key="u" />, <IconInbox key="i" />],
+          ],
+          [
+            "admin",
+            C.layouts.admin,
+            C.layouts.adminNav,
+            [<IconHome key="h" />, <IconUser key="u" />, <IconShield key="s" />],
+          ],
+        ] as const
+      ).map(([area, title, labels, icons]) => (
+        <Example key={area} title={title} className="p-0">
+          <div className={preview}>
+            <PanelShell
+              area={area}
+              nav={exampleNav(labels, icons)}
+              currentPath="/catalogo?exemplo=1#layouts"
+              contentAs="div"
+            >
+              <p className="font-display text-title-sm font-bold">{C.layouts.content}</p>
+              <p className="mt-2 text-text-muted">{C.layouts.panelNote}</p>
+            </PanelShell>
+          </div>
+        </Example>
+      ))}
+    </Section>
+  );
+}
+
 export function Catalog() {
   const [dark, setDark] = useState(false);
   return (
@@ -593,6 +659,7 @@ export function Catalog() {
           <Display />
           <Overlays />
           <DataSection />
+          <LayoutsSection />
         </div>
       </ToastProvider>
     </div>
