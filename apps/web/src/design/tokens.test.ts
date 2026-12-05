@@ -11,7 +11,7 @@ function readTokens(selector: string): Record<string, string> {
   if (start < 0) throw new Error(`Bloco ${selector} não encontrado em globals.css`);
   const block = css.slice(start, css.indexOf("\n}", start));
   const tokens: Record<string, string> = {};
-  for (const [, name, value] of block.matchAll(/--pc-([a-z-]+):\s*(#[0-9a-f]{6});/gi)) {
+  for (const [, name, value] of block.matchAll(/--pc-([a-z0-9-]+):\s*(#[0-9a-f]{6});/gi)) {
     if (name && value) tokens[name] = value.toLowerCase();
   }
   return tokens;
@@ -29,6 +29,7 @@ const PAIRS: ReadonlyArray<readonly [string, string, number]> = [
     ["brand", bg, TEXT] as const,
     ["border-strong", bg, UI] as const,
     ["focus", bg, UI] as const,
+    ["chart-1", bg, UI] as const,
   ]),
   ["on-brand", "brand", TEXT],
   ["on-brand", "brand-hover", TEXT],

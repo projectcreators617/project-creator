@@ -31,6 +31,33 @@ export const MESSAGES = {
       subscribe: "Assinar para ver",
       subscribePlan: (plan: string) => `Assinar ${plan} para ver`,
     },
+    pagination: {
+      label: "Paginação",
+      previous: "Página anterior",
+      next: "Próxima página",
+      page: (page: number) => `Página ${page}`,
+    },
+    chart: {
+      showTable: "Ver como tabela",
+      hideTable: "Esconder tabela",
+      period: "Período",
+      value: "Valor",
+    },
+    stepper: {
+      progress: (done: number, total: number) => `${done} de ${total} etapas concluídas`,
+      status: { done: "concluída", current: "etapa atual", todo: "pendente" },
+    },
+    uploader: {
+      drop: "Arraste arquivos para cá ou",
+      choose: "Escolher arquivo",
+      listLabel: "Arquivos enviados",
+      progress: (name: string) => `Enviando ${name}`,
+      cancel: (name: string) => `Cancelar envio de ${name}`,
+      wrongType: (name: string) => `"${name}" não é de um tipo aceito.`,
+      tooLarge: (name: string, max: string) => `"${name}" passa do limite de ${max}.`,
+      failed: "Não foi possível enviar. Tente de novo.",
+      status: { done: "Enviado", canceled: "Envio cancelado", uploading: "Enviando…" },
+    },
   },
   nav: {
     login: "Entrar",
