@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* Fase 1A: estilos neutros e provisórios. Tokens e identidade chegam na Fase 1B (§5). */
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+/* Foco sempre visível para quem navega pelo teclado. */
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}

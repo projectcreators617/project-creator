@@ -5,3 +5,5 @@ allowBuilds:
   "@prisma/engines": true
   esbuild: true
   prisma: true
+minimumReleaseAgeExclude:
+  - "@hookform/resolvers@7.0.12"

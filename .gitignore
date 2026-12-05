@@ -32,3 +32,6 @@ Thumbs.db
 
 # Código gerado (Prisma)
 **/src/generated/
+
+# Next.js (gerado por next dev/build/typegen)
+next-env.d.ts
