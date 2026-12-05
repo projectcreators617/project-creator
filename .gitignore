@@ -39,3 +39,6 @@ next-env.d.ts
 # Configuração local do Claude Code (prévia e permissões desta máquina)
 .claude/launch.json
 .claude/settings.local.json
+
+# Armazenamento local de arquivos (D63): mídia enviada em desenvolvimento
+.storage/

@@ -101,8 +101,15 @@ describe("loadConfig", () => {
 
   it("exige cookie Secure em staging e produção", () => {
     expect(
-      issuesOf({ ...base, APP_ENV: "staging", EMAIL_PROVIDER: "smtp", COOKIE_SECURE: "false" })[0],
-    ).toMatch(/^COOKIE_SECURE:/);
+      issuesOf({ ...base, APP_ENV: "staging", EMAIL_PROVIDER: "smtp", COOKIE_SECURE: "false" }),
+    ).toContainEqual(expect.stringMatching(/^COOKIE_SECURE:/));
+  });
+
+  it("recusa armazenamento local em staging e produção (R2 pendente, D63)", () => {
+    expect(
+      issuesOf({ ...base, APP_ENV: "staging", EMAIL_PROVIDER: "smtp", COOKIE_SECURE: "true" }),
+    ).toEqual([expect.stringMatching(/^STORAGE_DRIVER:/)]);
+    expect(loadConfig(base).STORAGE_DRIVER).toBe("local");
   });
 
   it("recusa segredo de CSRF curto e inatividade maior que o prazo absoluto", () => {
@@ -125,8 +132,9 @@ describe("loadConfig", () => {
       EMAIL_PROVIDER: "smtp",
       COOKIE_SECURE: "true",
     });
-    expect(issues).toHaveLength(1);
-    expect(issues[0]).toMatch(/^NODE_ENV:/);
+    expect(issues).toHaveLength(2);
+    expect(issues).toContainEqual(expect.stringMatching(/^NODE_ENV:/));
+    expect(issues).toContainEqual(expect.stringMatching(/^STORAGE_DRIVER:/));
   });
 
   it("não expõe o valor recebido na mensagem de erro", () => {

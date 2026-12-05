@@ -3,8 +3,12 @@
  * Uso local: pnpm --filter @pc/api dev:worker
  */
 import pino from "pino";
+import { createPrismaClient } from "@pc/db";
 import { loadConfig, ConfigError } from "./config/env.js";
 import { processEmailJob, type EmailJobData } from "./jobs/email.job.js";
+import { cleanupAbandonedUploads, processMediaJob } from "./modules/media/media.job.js";
+import { SandboxCsamScanProvider } from "./providers/csam/csam-scan-provider.js";
+import { createStorageProvider } from "./providers/storage/index.js";
 import { createQueue, ensureQueues, QUEUE } from "./jobs/queue.js";
 import { createEmailProvider } from "./providers/email/index.js";
 import { createEncryptor } from "./shared/security/index.js";
@@ -29,6 +33,10 @@ async function main(): Promise<void> {
   });
   const encryptor = createEncryptor(config);
   const provider = createEmailProvider(config);
+  const prisma = createPrismaClient(config.DATABASE_URL);
+  const storage = createStorageProvider(config);
+  // Provedor real de varredura por hash: Fase 6 (D67). Até lá, sandbox.
+  const csam = new SandboxCsamScanProvider();
   const boss = createQueue({
     connectionString: config.DATABASE_URL,
     role: "worker",
@@ -54,11 +62,35 @@ async function main(): Promise<void> {
     }
   });
 
-  log.info({ queues: [QUEUE.emailSend], emailProvider: provider.name }, "worker iniciado");
+  await boss.work(QUEUE.mediaProcess, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const jobLog = log.child({ jobId: job.id, queue: job.name, attempt: job.retryCount + 1 });
+    try {
+      const outcome = await processMediaJob({ prisma, storage, csam }, job.data);
+      jobLog.info({ outcome }, "mídia processada");
+    } catch (err) {
+      jobLog.warn({ err }, "falha ao processar mídia");
+      throw err;
+    }
+  });
+
+  // Uma vez por dia (madrugada de Brasília). O pg-boss garante uma execução por horário.
+  await boss.schedule(QUEUE.mediaCleanup, "30 3 * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.mediaCleanup, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const removed = await cleanupAbandonedUploads({ prisma, storage });
+    log.info({ jobId: job.id, removed }, "envios abandonados limpos");
+  });
+
+  log.info(
+    { queues: Object.values(QUEUE), emailProvider: provider.name, storage: storage.name },
+    "worker iniciado",
+  );
 
   const shutdown = async (signal: string) => {
     log.info({ signal }, "encerrando worker");
     await boss.stop({ graceful: true, timeout: 20_000 });
+    await prisma.$disconnect();
     process.exit(0);
   };
   process.once("SIGINT", () => void shutdown("SIGINT"));

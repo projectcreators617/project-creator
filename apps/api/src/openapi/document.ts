@@ -6,6 +6,7 @@ import { createPrismaClient } from "@pc/db";
 import { buildApp } from "../app.js";
 import { loadConfig } from "../config/env.js";
 import { createQueue } from "../jobs/queue.js";
+import { createStorageProvider } from "../providers/storage/index.js";
 import { createEncryptor } from "../shared/security/index.js";
 
 /** Configuração fictícia, só para montar as rotas. Nenhum valor é usado para conectar. */
@@ -41,7 +42,12 @@ export async function generateOpenApi(): Promise<OpenApiDocument> {
     logger: false,
     openapi: true,
     readinessChecks: { database: async () => undefined },
-    deps: { prisma, boss, encryptor: createEncryptor(config) },
+    deps: {
+      prisma,
+      boss,
+      encryptor: createEncryptor(config),
+      storage: createStorageProvider(config),
+    },
   });
   try {
     await app.ready();

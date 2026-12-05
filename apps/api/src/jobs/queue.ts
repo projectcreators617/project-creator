@@ -7,6 +7,10 @@ import { PgBoss } from "pg-boss";
  */
 export const QUEUE = Object.freeze({
   emailSend: "email-send",
+  /** Confere, processa e varre a mídia enviada (§7.2). */
+  mediaProcess: "media-process",
+  /** Limpeza diária de envios abandonados (§7.2). */
+  mediaCleanup: "media-cleanup",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -30,6 +34,27 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       expireInSeconds: 60,
       // Payload é cifrado, mas não há motivo para guardá-lo além do necessário.
       deleteAfterSeconds: DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.mediaProcess)) {
+    await boss.createQueue(QUEUE.mediaProcess, {
+      retryLimit: 5,
+      retryDelay: 30,
+      retryBackoff: true,
+      retryDelayMax: 1800,
+      // Vídeo de 1 GB: o hash em fluxo leva alguns minutos em disco lento.
+      expireInSeconds: 15 * 60,
+      deleteAfterSeconds: 7 * DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.mediaCleanup)) {
+    await boss.createQueue(QUEUE.mediaCleanup, {
+      retryLimit: 3,
+      retryDelay: 300,
+      expireInSeconds: 30 * 60,
+      deleteAfterSeconds: 7 * DAY,
       deadLetter: QUEUE.deadLetter,
     });
   }

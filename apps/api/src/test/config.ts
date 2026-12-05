@@ -1,8 +1,12 @@
 /** Configuração base para testes. Chave de criptografia gerada por execução (nunca reutilizada). */
 import { randomBytes } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { loadConfig, type Config } from "../config/env.js";
 
 const TEST_KEY = randomBytes(32).toString("base64");
+/** Pasta de armazenamento própria de cada execução de teste (nunca a do desenvolvimento). */
+export const TEST_STORAGE_DIR = join(tmpdir(), `pc-storage-test-${randomBytes(4).toString("hex")}`);
 
 export function testEnv(overrides: Record<string, string> = {}): Record<string, string> {
   return {
@@ -17,6 +21,7 @@ export function testEnv(overrides: Record<string, string> = {}): Record<string, 
     COOKIE_SECURE: "false",
     EMAIL_PROVIDER: "sandbox",
     EMAIL_FROM: "Teste <teste@exemplo.local>",
+    STORAGE_LOCAL_DIR: TEST_STORAGE_DIR,
     ...overrides,
   };
 }

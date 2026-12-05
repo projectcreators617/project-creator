@@ -82,5 +82,13 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/creator/application`                  | 201                    |
 | `POST`   | `/v1/me/creator/application/withdraw`         | 200                    |
 | `POST`   | `/v1/me/creator/invite/accept`                | 201                    |
+| `GET`    | `/v1/media/{id}`                              | 200                    |
+| `DELETE` | `/v1/media/{id}`                              | 200                    |
+| `POST`   | `/v1/media/{id}/complete`                     | 200                    |
+| `GET`    | `/v1/media/{id}/url`                          | 200                    |
+| `POST`   | `/v1/media/uploads`                           | 201                    |
+| `PUT`    | `/v1/storage/local/{token}`                   | 200                    |
+| `GET`    | `/v1/storage/local/{token}`                   | 200                    |
+| `GET`    | `/v1/storage/public/{*}`                      | 200                    |
 
 <!-- endpoints:fim -->

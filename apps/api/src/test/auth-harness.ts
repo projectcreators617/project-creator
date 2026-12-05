@@ -13,6 +13,7 @@ import type { AuthDeps } from "../modules/auth/auth.service.js";
 import { createQueue, ensureQueues, QUEUE } from "../jobs/queue.js";
 import { DecryptionError } from "../shared/security/encryption.js";
 import { createEncryptor } from "../shared/security/index.js";
+import { createStorageProvider } from "../providers/storage/index.js";
 import { totpAt } from "../modules/auth/two-factor/totp.js";
 import { testConfig } from "./config.js";
 
@@ -27,6 +28,7 @@ export let boss: PgBoss;
 export let app: App;
 export const config = testConfig();
 export const encryptor = createEncryptor(config);
+export const storage = createStorageProvider(config);
 const startedAt = new Date();
 
 export function setupAuthHarness(options: Pick<BuildAppOptions, "registerV1"> = {}): void {
@@ -46,7 +48,7 @@ export function setupAuthHarness(options: Pick<BuildAppOptions, "registerV1"> = 
     app = await buildApp(testConfig({ DATABASE_URL: url }), {
       logger: false,
       readinessChecks: {},
-      deps: { prisma, boss, encryptor },
+      deps: { prisma, boss, encryptor, storage },
       ...options,
     });
   });
@@ -206,4 +208,15 @@ export async function adminSession(role: "ADMIN" | "SUPER_ADMIN" = "ADMIN") {
   });
   expect(confirm.statusCode).toBe(200);
   return { email, token, csrf };
+}
+
+/** Criador pronto (perfil criado direto no banco de teste), já com sessão. */
+export async function creatorSession(email = uniqueEmail("criador")) {
+  const session = await verifiedSession(email);
+  const user = await prisma.user.update({ where: { email }, data: { role: "CREATOR" } });
+  const handle = `t_${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
+  const profile = await prisma.creatorProfile.create({
+    data: { userId: user.id, handle, publicName: "Criador Teste" },
+  });
+  return { ...session, userId: user.id, creatorId: profile.id, handle };
 }

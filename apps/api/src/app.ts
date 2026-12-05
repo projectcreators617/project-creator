@@ -18,6 +18,13 @@ import { healthRoutes, type ReadinessCheck } from "./modules/health/health.route
 import { registerAuth } from "./modules/auth/auth.plugin.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { creatorsRoutes } from "./modules/creators/creators.routes.js";
+import { localStorageRoutes } from "./modules/media/local-storage.routes.js";
+import { mediaRoutes } from "./modules/media/media.routes.js";
+import {
+  LocalStorageProvider,
+  storageSigningKey,
+  type StorageProvider,
+} from "./providers/storage/index.js";
 import type { AuthDeps } from "./modules/auth/auth.service.js";
 
 export const API_PREFIX = "/v1";
@@ -29,7 +36,7 @@ export interface BuildAppOptions {
    * Dependências de banco/fila/cifra. Ausentes só em testes do núcleo HTTP;
    * sem elas, autenticação e rotas de negócio não são registradas.
    */
-  deps?: Omit<AuthDeps, "config">;
+  deps?: Omit<AuthDeps, "config"> & { storage: StorageProvider };
   /** Permite desligar o logger nos testes. */
   logger?: boolean;
   /** Rotas extras registradas sob /v1 (usado por testes de integração do app). */
@@ -53,6 +60,8 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
     requestIdHeader: false,
     trustProxy: config.TRUST_PROXY,
     bodyLimit: 1_048_576, // 1 MB para JSON; uploads de mídia vão direto ao storage (§7.2).
+    // Tokens das URLs assinadas do armazenamento local passam de 100 caracteres (padrão).
+    routerOptions: { maxParamLength: 1000 },
   });
   registerErrorHandling(base);
 
@@ -123,6 +132,13 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
       if (deps) {
         await v1.register(authRoutes, { deps });
         await v1.register(creatorsRoutes, { deps });
+        await v1.register(mediaRoutes, { deps });
+        if (deps.storage instanceof LocalStorageProvider) {
+          await v1.register(localStorageRoutes, {
+            storage: deps.storage,
+            signingKey: storageSigningKey(config.CSRF_SECRET),
+          });
+        }
       }
       if (options.registerV1) await options.registerV1(v1);
     },

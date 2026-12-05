@@ -63,6 +63,7 @@ model User {
   reviewedApplications    CreatorApplication[]     @relation("ApplicationReviewer")
   createdInvites          CreatorInvite[]          @relation("InviteCreatedBy")
   usedInvites             CreatorInvite[]          @relation("InviteUsedBy")
+  mediaAssets             MediaAsset[]
 }
 
 model Session {
@@ -235,6 +236,12 @@ model CreatorProfile {
   createdAt           DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
 
+  /// Imagens do perfil (bucket público). Apagar a mídia só desliga a imagem.
+  avatar   MediaAsset? @relation("CreatorAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  avatarId String?     @unique @db.Uuid
+  cover    MediaAsset? @relation("CreatorCover", fields: [coverId], references: [id], onDelete: SetNull)
+  coverId  String?     @unique @db.Uuid
+
   categories       CreatorCategory[]
   kycVerifications KycVerification[]
 
@@ -349,6 +356,79 @@ model KycVerification {
 
   @@unique([provider, providerReference])
   @@index([creatorId, createdAt])
+}
+
+// ============================================================================
+// Mídia (Fase 2, §7.2)
+// ============================================================================
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+/// Para que o arquivo serve: define o bucket (público ou privado) e os limites.
+enum MediaPurpose {
+  AVATAR
+  COVER
+  /// Mídia de post: bucket privado, entregue só por URL assinada curta (§7.3).
+  POST
+  /// Prévia pública de post exclusivo, escolhida pelo criador (nunca o original borrado).
+  POST_PREVIEW
+}
+
+enum MediaStatus {
+  /// URL de envio emitida; o arquivo ainda não chegou.
+  PENDING_UPLOAD
+  PROCESSING
+  READY
+  REJECTED
+  /// Suspeita grave (ex.: correspondência na varredura de CSAM). Preservado com acesso restrito; nunca apagado (§15.1).
+  QUARANTINED
+  DELETED
+}
+
+enum StorageBucket {
+  PUBLIC
+  PRIVATE
+}
+
+/// Arquivo enviado ao armazenamento (R2; pasta local em desenvolvimento, D63).
+model MediaAsset {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  /// Quem enviou. Usuários nunca são apagados fisicamente.
+  owner         User          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  ownerId       String        @db.Uuid
+  kind          MediaKind
+  purpose       MediaPurpose
+  status        MediaStatus   @default(PENDING_UPLOAD)
+  /// Tipo declarado no pedido de envio; conferido pelos bytes reais antes de READY.
+  mimeType      String
+  /// Tamanho declarado (bytes). O envio é recusado acima dele.
+  declaredBytes BigInt
+  /// Tamanho real do original recebido.
+  sizeBytes     BigInt?
+  width         Int?
+  height        Int?
+  /// SHA-256 do original (varredura por hash).
+  sha256        String?
+  bucket        StorageBucket
+  /// Chave do original no armazenamento (gerada pelo servidor).
+  storageKey    String        @unique
+  /// Variantes geradas: { thumb: { key, width, height }, medium: {...}, full: {...} }.
+  variants      Json          @default("{}")
+  /// Motivo da recusa ou da quarentena (texto interno, sem dados pessoais).
+  statusReason  String?
+  processedAt   DateTime?     @db.Timestamptz(3)
+  deletedAt     DateTime?     @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  avatarOf CreatorProfile? @relation("CreatorAvatar")
+  coverOf  CreatorProfile? @relation("CreatorCover")
+
+  @@index([ownerId, createdAt])
+  @@index([status, createdAt])
 }
 
 // ============================================================================

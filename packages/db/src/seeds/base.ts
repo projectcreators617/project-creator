@@ -38,6 +38,21 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
     description:
       "Limites do perfil de criador: categorias por perfil, links externos e validade do convite em dias.",
   },
+  {
+    key: "media.limits",
+    value: {
+      imageMaxBytes: 20 * 1024 * 1024,
+      videoMaxBytes: 1024 * 1024 * 1024,
+      imagesPerPost: 20,
+      videosPerPost: 1,
+      creatorQuotaBytes: 50 * 1024 * 1024 * 1024,
+      uploadUrlTtlSeconds: 900,
+      readUrlTtlSeconds: 300,
+      pendingUploadMaxHours: 24,
+    },
+    description:
+      "Mídia (§7.2, D64): tamanhos máximos, itens por post, cota por criador, validade das URLs assinadas (envio e leitura, em segundos) e prazo para limpar envios abandonados.",
+  },
 ];
 
 /** Categorias de lançamento (D05), na ordem de exibição. */

@@ -99,6 +99,14 @@ const envSchema = z
     SMTP_SECURE: booleanFromString.default(false),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
+
+    /**
+     * Armazenamento de arquivos (D63). "local" (pasta no disco) só em local/test; o adaptador
+     * do Cloudflare R2 entra quando o fundador criar a conta.
+     */
+    STORAGE_DRIVER: z.enum(["local"]).default("local"),
+    /** Pasta do armazenamento local. Caminho relativo parte da raiz do monorepo. */
+    STORAGE_LOCAL_DIR: z.string().min(1).default(".storage"),
   })
   .superRefine((env, ctx) => {
     // Regra inegociável 6 (PROMPT.md) e PRODUCT_SPEC §10.3: "live" exige credenciais de produção
@@ -130,6 +138,17 @@ const envSchema = z
         code: "custom",
         path: ["EMAIL_PROVIDER"],
         message: "EMAIL_PROVIDER=sandbox só é permitido nos ambientes local e test.",
+      });
+    }
+    if (
+      env.STORAGE_DRIVER === "local" &&
+      (env.APP_ENV === "production" || env.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["STORAGE_DRIVER"],
+        message:
+          "STORAGE_DRIVER=local só é permitido nos ambientes local e test. O Cloudflare R2 (D63) precisa ser configurado antes.",
       });
     }
     if (!env.COOKIE_SECURE && (env.APP_ENV === "production" || env.APP_ENV === "staging")) {
