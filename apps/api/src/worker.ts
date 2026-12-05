@@ -7,6 +7,7 @@ import { createPrismaClient } from "@pc/db";
 import { loadConfig, ConfigError } from "./config/env.js";
 import { processEmailJob, type EmailJobData } from "./jobs/email.job.js";
 import { cleanupAbandonedUploads, processMediaJob } from "./modules/media/media.job.js";
+import { publishDuePosts } from "./modules/posts/posts.service.js";
 import { SandboxCsamScanProvider } from "./providers/csam/csam-scan-provider.js";
 import { createStorageProvider } from "./providers/storage/index.js";
 import { createQueue, ensureQueues, QUEUE } from "./jobs/queue.js";
@@ -80,6 +81,14 @@ async function main(): Promise<void> {
     if (!job) return;
     const removed = await cleanupAbandonedUploads({ prisma, storage });
     log.info({ jobId: job.id, removed }, "envios abandonados limpos");
+  });
+
+  // Posts agendados: confere a cada minuto. O pg-boss garante uma execução por horário.
+  await boss.schedule(QUEUE.postPublishDue, "* * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.postPublishDue, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const published = await publishDuePosts(prisma);
+    if (published > 0) log.info({ jobId: job.id, published }, "posts agendados publicados");
   });
 
   log.info(

@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
   authed,
@@ -9,8 +8,7 @@ import {
   storage,
   verifiedSession,
 } from "../../test/auth-harness.js";
-import { SandboxCsamScanProvider } from "../../providers/csam/csam-scan-provider.js";
-import { processMediaJob } from "../media/media.job.js";
+import { readyImage } from "../../test/media-helpers.js";
 
 setupAuthHarness();
 
@@ -23,38 +21,6 @@ function patchProfile(session: Session, payload: Record<string, unknown>) {
     headers: authed(session.token, session.csrf),
     payload,
   });
-}
-
-/** Envia e processa uma imagem do criador; devolve o id pronto para usar. */
-async function readyImage(session: Session, purpose: "AVATAR" | "COVER" | "POST") {
-  const file = await sharp({
-    create: { width: 40, height: 40, channels: 3, background: "#0f766e" },
-  })
-    .png()
-    .toBuffer();
-  const res = await send({
-    method: "POST",
-    url: "/v1/media/uploads",
-    headers: authed(session.token, session.csrf),
-    payload: { purpose, mimeType: "image/png", sizeBytes: file.length },
-  });
-  const { assetId, upload } = res.json();
-  await send({
-    method: "PUT",
-    url: upload.url.replace(/^\/api/, ""),
-    headers: { "content-type": "image/png", origin: "http://localhost:3000" },
-    payload: file,
-  });
-  await send({
-    method: "POST",
-    url: `/v1/media/${assetId}/complete`,
-    headers: authed(session.token, session.csrf),
-  });
-  await processMediaJob(
-    { prisma, storage, csam: new SandboxCsamScanProvider() },
-    { assetId: assetId as string },
-  );
-  return assetId as string;
 }
 
 describe("perfil do próprio criador", () => {

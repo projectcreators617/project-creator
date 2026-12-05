@@ -20,6 +20,7 @@ import { authRoutes } from "./modules/auth/auth.routes.js";
 import { creatorsRoutes } from "./modules/creators/creators.routes.js";
 import { localStorageRoutes } from "./modules/media/local-storage.routes.js";
 import { mediaRoutes } from "./modules/media/media.routes.js";
+import { postsRoutes } from "./modules/posts/posts.routes.js";
 import {
   LocalStorageProvider,
   storageSigningKey,
@@ -133,6 +134,7 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
         await v1.register(authRoutes, { deps });
         await v1.register(creatorsRoutes, { deps });
         await v1.register(mediaRoutes, { deps });
+        await v1.register(postsRoutes, { deps });
         if (deps.storage instanceof LocalStorageProvider) {
           await v1.register(localStorageRoutes, {
             storage: deps.storage,

@@ -4,6 +4,7 @@ import type { Db } from "../../shared/db.js";
 const legalVersionsSchema = z.object({
   termsOfUse: z.string().min(1),
   privacyPolicy: z.string().min(1),
+  contentPolicy: z.string().min(1),
 });
 export type LegalVersions = z.infer<typeof legalVersionsSchema>;
 

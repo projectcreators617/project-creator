@@ -41,6 +41,9 @@ export const ERROR_TITLES = {
   two_factor_required: "Ative a verificação em duas etapas para acessar esta área.",
   two_factor_mandatory: "A verificação em duas etapas é obrigatória para o seu tipo de conta.",
   email_not_verified: "Confirme seu e-mail antes de continuar.",
+  content_policy_required: "Aceite a Política de Conteúdo antes de publicar.",
+  kyc_required: "Conclua a verificação de identidade para publicar conteúdo exclusivo.",
+  content_locked: "Este conteúdo é exclusivo para assinantes.",
   csrf_failed:
     "Não foi possível confirmar a origem da requisição. Recarregue a página e tente de novo.",
   internal_error: "Ocorreu um erro inesperado. Tente novamente em instantes.",
@@ -98,7 +101,10 @@ export class ForbiddenError extends DomainError {
       | "account_unavailable"
       | "two_factor_required"
       | "two_factor_mandatory"
-      | "email_not_verified" = "forbidden",
+      | "email_not_verified"
+      | "content_policy_required"
+      | "kyc_required"
+      | "content_locked" = "forbidden",
   ) {
     super(403, code);
   }

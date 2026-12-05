@@ -251,13 +251,15 @@ export async function mediaUrl(
   deps: Pick<MediaDeps, "prisma" | "storage">,
   asset: MediaAsset,
   variant: MediaVariant,
+  /** Limites já carregados (evita uma consulta por arquivo em listas). */
+  preloadedLimits?: MediaLimits,
 ): Promise<MediaUrlResponse> {
   if (asset.status !== "READY") throw new ConflictError(MEDIA_MESSAGES.notReady);
   // Vídeo não tem variantes (D64): entrega o original.
   const key = asset.kind === "VIDEO" ? asset.storageKey : variantsOf(asset)[variant]?.key;
   if (!key) throw new NotFoundError();
   if (asset.bucket === "PUBLIC") return { url: deps.storage.publicUrl(key), expiresAt: null };
-  const limits = await getMediaLimits(deps.prisma);
+  const limits = preloadedLimits ?? (await getMediaLimits(deps.prisma));
   const url = await deps.storage.createReadUrl({
     bucket: "PRIVATE",
     key,
@@ -291,6 +293,10 @@ export async function deleteMedia(
   const asset = await ownAsset(deps.prisma, auth, assetId);
   // Evidência preservada (§15.1): quem enviou não apaga.
   if (asset.status === "QUARANTINED") throw new ForbiddenError();
+  // Arquivo de um post: sai pela edição do post, para o post não ficar com mídia quebrada.
+  const attached = await deps.prisma.postMedia.findUnique({ where: { mediaId: asset.id } });
+  if (attached)
+    throw new ConflictError("Este arquivo está em um post. Tire-o pelo editor do post.");
   await deps.prisma.$transaction(async (tx) => {
     await tx.mediaAsset.update({
       where: { id: asset.id },

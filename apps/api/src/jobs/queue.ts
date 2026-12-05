@@ -11,6 +11,8 @@ export const QUEUE = Object.freeze({
   mediaProcess: "media-process",
   /** Limpeza diária de envios abandonados (§7.2). */
   mediaCleanup: "media-cleanup",
+  /** Publica os posts agendados que chegaram na hora (a cada minuto, §7.1). */
+  postPublishDue: "post-publish-due",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -55,6 +57,15 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       retryDelay: 300,
       expireInSeconds: 30 * 60,
       deleteAfterSeconds: 7 * DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.postPublishDue)) {
+    await boss.createQueue(QUEUE.postPublishDue, {
+      retryLimit: 2,
+      retryDelay: 20,
+      expireInSeconds: 5 * 60,
+      deleteAfterSeconds: DAY,
       deadLetter: QUEUE.deadLetter,
     });
   }
