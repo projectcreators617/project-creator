@@ -1,0 +1,43 @@
+# Privacidade e dados pessoais (LGPD)
+
+Mapa inicial dos dados pessoais tratados na Fase 1A (PRODUCT_SPEC §14). Ele cresce a cada fase.
+
+> **Status: rascunho técnico.** As bases legais e os prazos são propostas da engenharia e precisam ser validados pelo jurídico. O encarregado de dados e o e-mail de contato ainda não foram definidos (DECISIONS D71), nem os prazos de retenção (D72). As páginas de Termos e Privacidade do site são rascunhos marcados como não válidos juridicamente.
+
+## Mapa de dados
+
+| Dado                                                              | Finalidade                                                                      | Base legal proposta (LGPD art. 7º)                              | Onde fica                                                                      | Quem acessa                                                        | Retenção                                                       |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------------------- |
+| E-mail                                                            | Login, confirmação de conta, alertas de segurança                               | Execução de contrato (V)                                        | `User.email`                                                                   | O próprio usuário; admins (Fase 4)                                 | Enquanto a conta existir; anonimizado na exclusão (D72)        |
+| Senha                                                             | Autenticação                                                                    | Execução de contrato (V)                                        | `User.passwordHash`, só o hash argon2id                                        | Ninguém: a senha não pode ser recuperada                           | Enquanto a conta existir                                       |
+| Nome de exibição                                                  | Identificar o usuário na plataforma                                             | Execução de contrato (V)                                        | `User.displayName`                                                             | O próprio usuário; outros usuários verão o nome nas próximas fases | Enquanto a conta existir; anonimizado na exclusão              |
+| Data de nascimento                                                | Garantir que só maiores de 18 anos usam a plataforma                            | Obrigação legal (II), proteção de menores (ECA Digital)         | `User.birthDate`                                                               | O próprio usuário; admins (Fase 4)                                 | Enquanto a conta existir                                       |
+| Aceite de termos, privacidade e maioridade                        | Provar o aceite, com versão e data                                              | Obrigação legal (II) e exercício regular de direitos (VI)       | `ConsentRecord`, com IP e navegador                                            | Admins (Fase 4)                                                    | Mantido mesmo após a exclusão da conta, pelo prazo legal (D72) |
+| Sessões: IP, navegador, último acesso                             | Manter o usuário conectado; permitir que ele veja e encerre as próprias sessões | Execução de contrato (V) e legítimo interesse em segurança (IX) | `Session`                                                                      | O próprio usuário (lista de sessões)                               | Até expirar ou ser encerrada; limpeza automática pendente      |
+| Segredo de 2FA e códigos de recuperação                           | Segunda etapa de login                                                          | Execução de contrato (V)                                        | `TwoFactorSecret`, cifrado com AES-256-GCM; `RecoveryCode`, só o hash          | Ninguém em texto: o segredo só é mostrado ao usuário na ativação   | Até a 2FA ser desativada                                       |
+| Tokens de link (confirmar e-mail, redefinir senha, trocar e-mail) | Comprovar acesso ao e-mail                                                      | Execução de contrato (V)                                        | Tabelas `*Token`, só o hash. O novo e-mail fica em `EmailChangeToken.newEmail` | Ninguém                                                            | Válidos por 1 a 48 h; limpeza automática pendente              |
+| Registros de auditoria: ator, ação, IP, navegador                 | Segurança, investigação de incidentes, prova de ações                           | Legítimo interesse (IX) e exercício regular de direitos (VI)    | `AuditLog`, só inserção e sem senhas ou tokens                                 | Admins com permissão de auditoria (Fase 4)                         | A definir com o jurídico (D72); nunca apagado por usuário      |
+| Contadores de bloqueio                                            | Impedir força bruta                                                             | Legítimo interesse em segurança (IX)                            | `AuthThrottle`, com HMAC no lugar do e-mail e do IP                            | Ninguém                                                            | Zera em 1 a 24 h; limpeza automática pendente                  |
+| IP e navegador nos logs da aplicação                              | Diagnóstico e segurança                                                         | Legítimo interesse (IX)                                         | Saída de log do servidor. E-mails, tokens, cookies e senhas são removidos      | Equipe técnica                                                     | Conforme a hospedagem (Fase 6)                                 |
+| Conteúdo dos e-mails na fila                                      | Entregar e-mails transacionais                                                  | Execução de contrato (V)                                        | Fila `pgboss`, cifrado com AES-256-GCM                                         | Ninguém em texto                                                   | Removido 1 dia após o envio; falhas ficam 30 dias              |
+
+## Cookies
+
+| Cookie                                               | Tipo      | Para quê        | Duração                        |
+| ---------------------------------------------------- | --------- | --------------- | ------------------------------ |
+| `__Host-pc_session` (`pc_session` no ambiente local) | Essencial | Manter a sessão | Até 30 dias, ou 7 dias sem uso |
+
+Não há cookies de análise, publicidade ou terceiros. Por isso não há banner de cookies (PRODUCT_SPEC §14).
+
+## Minimização
+
+- O cadastro pede só e-mail, senha, nome de exibição e data de nascimento.
+- CPF, dados bancários e documentos só serão pedidos a criadores, quando forem necessários (KYC e repasses, Fases 2 e 3). Ficarão cifrados no nível da aplicação.
+- Assinantes vão aparecer para o criador apenas pelo nome de exibição.
+
+## Ainda não implementado
+
+- **Direitos do titular pelo painel:** exportação, correção e exclusão com anonimização. Hoje o usuário já consegue trocar o e-mail e a senha e encerrar sessões.
+- **Limpeza automática** de sessões expiradas, tokens vencidos e contadores de bloqueio.
+- **Encarregado de dados e canal de contato** (D71), exibidos na Política de Privacidade.
+- **Textos legais finais**, revisados pelo jurídico (Fase 6).
