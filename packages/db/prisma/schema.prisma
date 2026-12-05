@@ -58,6 +58,11 @@ model User {
   recoveryCodes           RecoveryCode[]
   consentRecords          ConsentRecord[]
   auditLogs               AuditLog[]
+  creatorProfile          CreatorProfile?
+  creatorApplications     CreatorApplication[]     @relation("ApplicationApplicant")
+  reviewedApplications    CreatorApplication[]     @relation("ApplicationReviewer")
+  createdInvites          CreatorInvite[]          @relation("InviteCreatedBy")
+  usedInvites             CreatorInvite[]          @relation("InviteUsedBy")
 }
 
 model Session {
@@ -161,6 +166,8 @@ enum ConsentKind {
   TERMS_OF_USE
   PRIVACY_POLICY
   AGE_DECLARATION_18
+  /// Política de Conteúdo, aceita pelo criador antes da primeira publicação (§15.3).
+  CONTENT_POLICY
 }
 
 /// Aceite de termos com versão e data (§14). Prova legal: não é apagado junto com o usuário.
@@ -193,6 +200,155 @@ model AuthThrottle {
 
   @@unique([scope, key])
   @@index([updatedAt])
+}
+
+// ============================================================================
+// Criadores (Fase 2)
+// ============================================================================
+
+enum CreatorStatus {
+  /// Aprovado, ainda completando o onboarding (perfil, KYC, primeiro post).
+  ONBOARDING
+  ACTIVE
+  SUSPENDED
+  /// Criador encerrou a conta de criador (D53).
+  CLOSED
+}
+
+/// Perfil público do criador (`/@handle`). Um por usuário.
+model CreatorProfile {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  /// Usuários nunca são apagados fisicamente; Restrict protege o histórico do criador.
+  user                User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId              String        @unique @db.Uuid
+  /// Sempre minúsculo (CHECK no banco): unicidade sem diferenciar maiúsculas (§16.2).
+  handle              String        @unique
+  publicName          String
+  bio                 String?
+  /// Links externos: [{ label, url }], validados na API (só https).
+  links               Json          @default("[]")
+  /// Mostrar o número de assinantes no perfil e na ordenação (§4.1). Escolha do criador.
+  showSubscriberCount Boolean       @default(false)
+  status              CreatorStatus @default(ONBOARDING)
+  /// Quando a última verificação de identidade foi aprovada (cópia para filtros de descoberta).
+  kycApprovedAt       DateTime?     @db.Timestamptz(3)
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+
+  categories       CreatorCategory[]
+  kycVerifications KycVerification[]
+
+  @@index([status])
+}
+
+/// Categorias de descoberta (D05). Criadas pelo seed:base; o admin pode desativar.
+model Category {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Endereço da página da categoria (`/categorias/<slug>`).
+  slug      String   @unique
+  name      String
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  creators CreatorCategory[]
+}
+
+model CreatorCategory {
+  /// A ligação não existe sem o criador.
+  creator    CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creatorId  String         @db.Uuid
+  /// Categoria em uso não pode ser apagada (desative-a).
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  categoryId String         @db.Uuid
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@id([creatorId, categoryId])
+  @@index([categoryId])
+}
+
+enum CreatorApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// Candidatura para virar criador (D07). No máximo uma PENDING por usuário (índice parcial).
+model CreatorApplication {
+  id             String                   @id @default(uuid(7)) @db.Uuid
+  user           User                     @relation("ApplicationApplicant", fields: [userId], references: [id], onDelete: Restrict)
+  userId         String                   @db.Uuid
+  /// @handle pretendido (minúsculo). Reservado só quando a candidatura é aprovada.
+  desiredHandle  String
+  /// O que a pessoa pretende publicar.
+  pitch          String
+  /// Links de trabalhos anteriores: [{ label, url }].
+  links          Json                     @default("[]")
+  /// Slugs das categorias pretendidas.
+  categorySlugs  String[]                 @default([])
+  status         CreatorApplicationStatus @default(PENDING)
+  reviewedBy     User?                    @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  reviewedById   String?                  @db.Uuid
+  reviewedAt     DateTime?                @db.Timestamptz(3)
+  /// Motivo mostrado ao candidato quando recusada.
+  decisionReason String?
+  createdAt      DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                 @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+/// Convite para virar criador sem passar pela fila (D07). O token só existe no link enviado.
+model CreatorInvite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tokenHash   String    @unique
+  /// E-mail convidado (normalizado). O convite só vale para a conta com esse e-mail.
+  email       String
+  createdBy   User      @relation("InviteCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdById String    @db.Uuid
+  expiresAt   DateTime  @db.Timestamptz(3)
+  usedAt      DateTime? @db.Timestamptz(3)
+  usedBy      User?     @relation("InviteUsedBy", fields: [usedById], references: [id], onDelete: Restrict)
+  usedById    String?   @db.Uuid
+  revokedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
+enum KycStatus {
+  /// Enviado ao provedor, aguardando resultado.
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Verificação de identidade e idade do criador (§15.1, D66). Documentos ficam no provedor,
+/// nunca aqui: guardamos só a referência e o resultado.
+model KycVerification {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  /// Histórico de verificação é prova: não some com o perfil.
+  creator           CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId         String         @db.Uuid
+  /// Ex.: "sandbox". O provedor real entra na Fase 6.
+  provider          String
+  /// Identificador da verificação no provedor.
+  providerReference String
+  status            KycStatus      @default(PENDING)
+  /// Motivo da recusa, em texto para o criador (sem dados do documento).
+  rejectionReason   String?
+  decidedAt         DateTime?      @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@unique([provider, providerReference])
+  @@index([creatorId, createdAt])
 }
 
 // ============================================================================

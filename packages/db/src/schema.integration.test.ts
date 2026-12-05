@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "./client.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
-import { BASE_FEATURE_FLAGS, BASE_SETTINGS, seedBase } from "./seeds/base.js";
+import { BASE_CATEGORIES, BASE_FEATURE_FLAGS, BASE_SETTINGS, seedBase } from "./seeds/base.js";
 import { prepareTestDatabase, uniqueEmail } from "./testing.js";
 
 let prisma: PrismaClient;
@@ -63,6 +63,102 @@ describe("User", () => {
       data: { userId: user.id, kind: "TERMS_OF_USE", version: "0-rascunho" },
     });
     await expect(prisma.user.delete({ where: { id: user.id } })).rejects.toThrow();
+  });
+});
+
+function uniqueHandle(prefix = "c"): string {
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+describe("CreatorProfile", () => {
+  it("aceita @handle minúsculo e recusa maiúsculas, espaços ou tamanho fora de 3 a 30", async () => {
+    const ok = await newUser();
+    const handle = uniqueHandle();
+    await prisma.creatorProfile.create({
+      data: { userId: ok.id, handle, publicName: "Criadora" },
+    });
+    for (const bad of ["Maiuscula", "com espaco", "ab", "a".repeat(31), "acentuação"]) {
+      const user = await newUser();
+      await expect(
+        prisma.creatorProfile.create({ data: { userId: user.id, handle: bad, publicName: "X" } }),
+      ).rejects.toThrow();
+    }
+  });
+
+  it("recusa @handle repetido e mais de um perfil por usuário", async () => {
+    const handle = uniqueHandle();
+    const first = await newUser();
+    await prisma.creatorProfile.create({ data: { userId: first.id, handle, publicName: "A" } });
+    const second = await newUser();
+    await expect(
+      prisma.creatorProfile.create({ data: { userId: second.id, handle, publicName: "B" } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.creatorProfile.create({
+        data: { userId: first.id, handle: uniqueHandle(), publicName: "A" },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("links precisam ser uma lista", async () => {
+    const user = await newUser();
+    await expect(
+      prisma.creatorProfile.create({
+        data: { userId: user.id, handle: uniqueHandle(), publicName: "A", links: { url: "x" } },
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("CreatorApplication", () => {
+  it("permite só uma candidatura em análise por pessoa", async () => {
+    const user = await newUser();
+    const data = { userId: user.id, desiredHandle: uniqueHandle(), pitch: "Aulas de violão" };
+    await prisma.creatorApplication.create({ data });
+    await expect(prisma.creatorApplication.create({ data })).rejects.toThrow();
+  });
+
+  it("aprovação exige quem revisou e quando", async () => {
+    const user = await newUser();
+    await expect(
+      prisma.creatorApplication.create({
+        data: {
+          userId: user.id,
+          desiredHandle: uniqueHandle(),
+          pitch: "Receitas",
+          status: "APPROVED",
+        },
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("KycVerification", () => {
+  it("decidida exige data da decisão; pendente não pode ter", async () => {
+    const user = await newUser();
+    const creator = await prisma.creatorProfile.create({
+      data: { userId: user.id, handle: uniqueHandle(), publicName: "K" },
+    });
+    await expect(
+      prisma.kycVerification.create({
+        data: {
+          creatorId: creator.id,
+          provider: "sandbox",
+          providerReference: uniqueHandle("ref"),
+          status: "APPROVED",
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.kycVerification.create({
+        data: {
+          creatorId: creator.id,
+          provider: "sandbox",
+          providerReference: uniqueHandle("ref"),
+          decidedAt: new Date(),
+        },
+      }),
+    ).rejects.toThrow();
   });
 });
 
@@ -143,6 +239,14 @@ describe("seed:base", () => {
         data: { enabled: false },
       });
     }
+  });
+
+  it("cria as 12 categorias de lançamento (D05)", async () => {
+    await seedBase(prisma);
+    const categories = await prisma.category.findMany({
+      where: { slug: { in: BASE_CATEGORIES.map((c) => c.slug) } },
+    });
+    expect(categories).toHaveLength(12);
   });
 
   it("conteúdo adulto nasce desligado (D06)", async () => {

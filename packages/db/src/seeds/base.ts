@@ -1,7 +1,7 @@
 /**
  * seed:base — dados mínimos de configuração, válidos em QUALQUER ambiente (PRODUCT_SPEC §16.2).
  * Idempotente: cria o que falta e NUNCA sobrescreve valores já existentes (podem ter sido
- * alterados pelo admin). Categorias (Fase 2) e comissão (Fase 3) entram nas suas fases.
+ * alterados pelo admin). A comissão (Fase 3) entra na sua fase.
  */
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 
@@ -32,7 +32,29 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
     description:
       "Versões vigentes dos documentos legais aceitos no cadastro (ConsentRecord). Rascunhos até o jurídico entregar (D70).",
   },
+  {
+    key: "creator.limits",
+    value: { maxCategories: 3, maxLinks: 5, inviteTtlDays: 14 },
+    description:
+      "Limites do perfil de criador: categorias por perfil, links externos e validade do convite em dias.",
+  },
 ];
+
+/** Categorias de lançamento (D05), na ordem de exibição. */
+export const BASE_CATEGORIES = [
+  { slug: "arte-e-ilustracao", name: "Arte e ilustração" },
+  { slug: "musica", name: "Música" },
+  { slug: "educacao-e-cursos", name: "Educação e cursos" },
+  { slug: "fitness-e-bem-estar", name: "Fitness e bem-estar" },
+  { slug: "culinaria", name: "Culinária" },
+  { slug: "games", name: "Games" },
+  { slug: "tecnologia", name: "Tecnologia" },
+  { slug: "fotografia", name: "Fotografia" },
+  { slug: "humor", name: "Humor" },
+  { slug: "podcasts", name: "Podcasts" },
+  { slug: "escrita", name: "Escrita" },
+  { slug: "moda-e-beleza", name: "Moda e beleza" },
+] as const;
 
 /** Cria flags e configurações que faltam. Devolve quantos registros foram criados. */
 export async function seedBase(prisma: PrismaClient): Promise<number> {
@@ -48,5 +70,10 @@ export async function seedBase(prisma: PrismaClient): Promise<number> {
     });
     created += result.count;
   }
+  const categories = await prisma.category.createMany({
+    data: BASE_CATEGORIES.map((category, index) => ({ ...category, sortOrder: (index + 1) * 10 })),
+    skipDuplicates: true,
+  });
+  created += categories.count;
   return created;
 }
