@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
+    "test:e2e": "pnpm --filter @pc/web test:e2e",
     "services:start": "node scripts/services.mjs start",
     "services:stop": "node scripts/services.mjs stop",
     "services:status": "node scripts/services.mjs status",
@@ -22,6 +23,7 @@
     "db:migrate:dev": "pnpm --filter @pc/db migrate",
     "db:migrate:status": "pnpm --filter @pc/db migrate:status",
     "db:seed": "pnpm --filter @pc/db seed:base",
+    "db:seed:demo": "pnpm --filter @pc/api seed:demo",
     "setup:env": "node scripts/setup-env.mjs"
   },
   "devDependencies": {

@@ -35,7 +35,10 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "next.config.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    "e2e",
+    "playwright.config.ts",
+    "vitest.config.ts"
   ],
   "exclude": ["node_modules"]
 }
