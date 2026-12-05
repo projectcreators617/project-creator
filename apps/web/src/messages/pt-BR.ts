@@ -20,6 +20,18 @@ export const MESSAGES = {
     cancel: "Cancelar",
     backToLogin: "Voltar para o login",
   },
+  /** Textos internos dos componentes do design system. */
+  ds: {
+    close: "Fechar",
+    openMenu: "Abrir menu",
+    moreActions: "Mais ações",
+    locked: {
+      badge: "Exclusivo",
+      forSubscribers: "Para assinantes",
+      subscribe: "Assinar para ver",
+      subscribePlan: (plan: string) => `Assinar ${plan} para ver`,
+    },
+  },
   nav: {
     login: "Entrar",
     register: "Criar conta",
