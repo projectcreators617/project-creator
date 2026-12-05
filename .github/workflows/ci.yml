@@ -1,0 +1,99 @@
+# CI (PRODUCT_SPEC §21, Fase 1A): os mesmos comandos usados localmente.
+# PostgreSQL e Mailpit rodam como "service containers" do GitHub (só no CI; localmente o
+# projeto não usa Docker — ADR 0004). Versões das ações conferidas na documentação oficial
+# em 2026-12-05 (ver docs/adr/0014).
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, tipos, testes e E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Credenciais descartáveis, iguais às do .env.example (só existem dentro do CI).
+          POSTGRES_USER: pc
+          POSTGRES_PASSWORD: pc_local_only
+          POSTGRES_DB: project_creator_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+      mailpit:
+        image: axllent/mailpit:v1.34.1
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Versão do pnpm lida do campo "packageManager" do package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      # .env descartável a partir do .env.example, com segredos aleatórios gerados na hora.
+      - name: Preparar .env do CI
+        run: pnpm setup:env
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Formatação
+        run: pnpm format:check
+
+      - name: Tipos
+        run: pnpm typecheck
+
+      - name: Testes de unidade e integração
+        run: pnpm test
+
+      - name: Build da API
+        run: pnpm --filter @pc/api build
+
+      - name: Navegador dos testes E2E
+        run: pnpm --filter @pc/web exec playwright install --with-deps --only-shell chromium
+
+      - name: Testes E2E
+        run: pnpm test:e2e
+        env:
+          CI: "true"
+
+      - name: Relatório dos E2E (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
