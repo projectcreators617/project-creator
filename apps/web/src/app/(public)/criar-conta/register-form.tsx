@@ -42,7 +42,7 @@ export function RegisterForm() {
   if (doneMessage) {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">{t.doneTitle}</h2>
+        <h2 className="font-display text-title-sm font-bold">{t.doneTitle}</h2>
         <Alert kind="success">{doneMessage}</Alert>
         <TextLink href="/entrar">{MESSAGES.nav.login}</TextLink>
       </div>

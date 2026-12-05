@@ -7,7 +7,15 @@ import { formatBRL } from "@/lib/format";
 import { MESSAGES } from "@/messages/pt-BR";
 import { ButtonLink } from "./button";
 import { cx } from "./cx";
-import { IconAlert, IconArrowDown, IconArrowUp, IconInbox, IconLock } from "./icons";
+import {
+  IconAlert,
+  IconArrowDown,
+  IconArrowUp,
+  IconCheckCircle,
+  IconInbox,
+  IconInfo,
+  IconLock,
+} from "./icons";
 
 /* Card ------------------------------------------------------------------ */
 
@@ -313,5 +321,64 @@ export function LockedContent({
         </ButtonLink>
       </div>
     </article>
+  );
+}
+
+/* Alert ----------------------------------------------------------------- */
+
+const ALERT_TONES = {
+  error: {
+    classes: "border-error bg-error-soft",
+    icon: <IconAlert size={18} />,
+    iconClass: "text-error",
+  },
+  success: {
+    classes: "border-success bg-success-soft",
+    icon: <IconCheckCircle size={18} />,
+    iconClass: "text-success",
+  },
+  warning: {
+    classes: "border-warning bg-warning-soft",
+    icon: <IconAlert size={18} />,
+    iconClass: "text-warning",
+  },
+  info: {
+    classes: "border-info bg-info-soft",
+    icon: <IconInfo size={18} />,
+    iconClass: "text-info",
+  },
+} as const;
+
+/**
+ * Mensagem de resultado dentro da página. Erro usa role="alert" (anunciado na hora);
+ * os demais, role="status". O tom é dito pelo ícone e pelo texto, não só pela cor.
+ */
+export function Alert({
+  kind,
+  title,
+  children,
+  className,
+}: {
+  kind: keyof typeof ALERT_TONES;
+  title?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const tone = ALERT_TONES[kind];
+  return (
+    <div
+      role={kind === "error" ? "alert" : "status"}
+      className={cx(
+        "flex gap-3 rounded-md border-l-4 px-4 py-3 text-[0.9375rem] text-text",
+        tone.classes,
+        className,
+      )}
+    >
+      <span className={cx("mt-0.5 shrink-0", tone.iconClass)}>{tone.icon}</span>
+      <div className="flex flex-col gap-0.5">
+        {title ? <p className="font-semibold">{title}</p> : null}
+        <div>{children}</div>
+      </div>
+    </div>
   );
 }

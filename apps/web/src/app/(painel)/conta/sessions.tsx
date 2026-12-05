@@ -86,7 +86,7 @@ export function SessionsSection() {
 
   return (
     <Section title={t.sessions}>
-      <p className="text-sm text-neutral-700">{t.sessionsLead}</p>
+      <p className="text-sm text-text-muted">{t.sessionsLead}</p>
       {message ? <Alert kind={message.kind}>{message.text}</Alert> : null}
       {sessions === null ? (
         <p>{MESSAGES.common.loading}</p>
@@ -95,17 +95,17 @@ export function SessionsSection() {
           {sessions.map((session) => (
             <li
               key={session.id}
-              className="flex flex-col gap-2 rounded-md border border-neutral-300 p-3"
+              className="flex flex-col gap-2 rounded-md border border-border p-3"
             >
               <p className="font-medium">
                 {session.device ?? t.sessionUnknownDevice}
                 {session.current ? (
-                  <span className="ml-2 text-sm font-normal text-green-800">
+                  <span className="ml-2 text-sm font-normal text-success">
                     ({t.sessionCurrent})
                   </span>
                 ) : null}
               </p>
-              <p className="text-sm text-neutral-700">
+              <p className="text-sm text-text-muted">
                 {t.sessionStarted} {dateTime.format(new Date(session.createdAt))} ·{" "}
                 {t.sessionLastSeen} {dateTime.format(new Date(session.lastSeenAt))}
               </p>

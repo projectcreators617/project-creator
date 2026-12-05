@@ -91,6 +91,17 @@ test.describe("catálogo do design system", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("gaveta: abre como diálogo, fecha com Esc e devolve o foco @mobile", async ({ page }) => {
+    await page.goto("/catalogo");
+    const opener = page.getByRole("button", { name: "Abrir gaveta" });
+    await opener.click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
   test("tabela: ordena pelo cabeçalho e pagina", async ({ page }) => {
     await page.goto("/catalogo");
     const table = page.getByRole("table", { name: "Assinantes (exemplo)" });

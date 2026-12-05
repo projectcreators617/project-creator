@@ -96,7 +96,7 @@ test.describe("área logada", () => {
       await linkFromEmail(newEmail, "Confirme seu novo e-mail", "/confirmar-novo-email"),
     );
     await page.getByRole("button", { name: "Confirmar novo e-mail" }).click();
-    await expect(page.getByRole("status")).toHaveText("E-mail alterado.");
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("E-mail alterado.");
 
     await page.goto("/conta");
     await expect(page.getByText(newEmail, { exact: false })).toBeVisible();
@@ -120,11 +120,11 @@ test.describe("área logada", () => {
     await expect(otherPage).toHaveURL(/\/conta$/);
 
     await page.reload();
-    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
     await page.getByRole("button", { name: "Sair de todos os outros dispositivos" }).click();
     await page.getByRole("button", { name: "Confirmar", exact: true }).click();
     await expect(page.getByText("As outras sessões foram encerradas.")).toBeVisible();
-    await expect(page.getByRole("listitem")).toHaveCount(1);
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
 
     const check = await otherPage.request.get("/api/v1/auth/session");
     expect(check.status()).toBe(401);
@@ -138,7 +138,7 @@ test.describe("área logada", () => {
     await page.goto("/esqueci-a-senha");
     await page.getByLabel("E-mail").fill(email);
     await page.getByRole("button", { name: "Enviar link" }).click();
-    await expect(page.getByRole("status")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("status")).toBeVisible();
 
     const link = await linkFromEmail(email, "Redefinição de senha", "/redefinir-senha");
     await page.goto(link);

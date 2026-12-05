@@ -105,7 +105,7 @@ export async function confirmEmail(page: Page, email: string): Promise<void> {
   const link = await linkFromEmail(email, "Confirme seu e-mail", "/verificar-email");
   await page.goto(link);
   await page.getByRole("button", { name: "Confirmar e-mail" }).click();
-  await expect(page.getByRole("status")).toHaveText("E-mail confirmado.");
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("E-mail confirmado.");
 }
 
 /** Conta pronta (cadastrada e confirmada), sem sessão aberta. */
@@ -155,9 +155,9 @@ export function watchBrowserErrors(page: Page): string[] {
 }
 
 /**
- * Alerta de erro da tela. O anunciador de rotas do Next.js também usa role="alert"
- * (vazio, para leitores de tela), por isso fica de fora.
+ * Alerta de erro da tela, procurado só no conteúdo da página (<main>): o anunciador de
+ * rotas do Next.js e a região dos avisos globais (toasts) também usam role="alert".
  */
 export function errorAlert(page: Page) {
-  return page.locator('[role="alert"]:not(#__next-route-announcer__)');
+  return page.getByRole("main").locator('[role="alert"]');
 }

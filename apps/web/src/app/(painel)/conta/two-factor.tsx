@@ -173,7 +173,7 @@ function ConfirmSetup(props: {
       <img src={props.qrDataUrl} alt={t.twoFactorQrAlt} width={224} height={224} />
       <p className="text-sm">
         {t.twoFactorSecret}:{" "}
-        <code className="break-all rounded bg-neutral-100 px-1 font-mono">{props.secret}</code>
+        <code className="break-all rounded bg-surface-muted px-1 font-mono">{props.secret}</code>
       </p>
       {formError ? <Alert kind="error">{formError}</Alert> : null}
       <Field
@@ -203,7 +203,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       <Alert kind="info">{t.recoveryLead}</Alert>
       <ul className="grid grid-cols-2 gap-2 font-mono">
         {codes.map((code) => (
-          <li key={code} className="rounded bg-neutral-100 px-2 py-1">
+          <li key={code} className="rounded bg-surface-muted px-2 py-1">
             {code}
           </li>
         ))}

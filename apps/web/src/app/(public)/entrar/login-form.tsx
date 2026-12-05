@@ -141,8 +141,8 @@ function SecondFactorStep(props: {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t.twoFactorTitle}</h2>
-      <p className="text-sm text-neutral-700">{t.twoFactorLead}</p>
+      <h2 className="font-display text-title-sm font-bold">{t.twoFactorTitle}</h2>
+      <p className="text-sm text-text-muted">{t.twoFactorLead}</p>
       {formError ? <Alert kind="error">{formError}</Alert> : null}
       <Field
         id="code"

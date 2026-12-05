@@ -121,6 +121,8 @@
 }
 
 @theme inline {
+  /* Só as cores do design system: a paleta padrão do Tailwind (red-700, neutral-200...) deixa de existir. */
+  --color-*: initial;
   --color-bg: var(--pc-bg);
   --color-surface: var(--pc-surface);
   --color-surface-muted: var(--pc-surface-muted);

@@ -11,7 +11,7 @@ export default function PrivacyPage() {
         Este é um texto provisório. A Política de Privacidade definitiva, conforme a LGPD, será
         escrita e revisada pelo jurídico antes do lançamento.
       </p>
-      <h2 className="text-lg font-semibold text-neutral-900">O que guardamos hoje</h2>
+      <h2 className="font-display text-title-sm font-bold text-text">O que guardamos hoje</h2>
       <ul className="list-disc pl-6">
         <li>Nome e e-mail, para identificar a conta e enviar avisos.</li>
         <li>Data de nascimento, para confirmar que você tem 18 anos ou mais.</li>

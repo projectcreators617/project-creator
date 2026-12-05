@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Card, LoadingRegion, Skeleton } from "@/components/ds/display";
 import { Alert, Button } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth, type CurrentUser } from "@/lib/auth-context";
@@ -21,10 +22,18 @@ export function AccountView() {
     if (state.status === "anonymous") router.replace("/entrar");
   }, [state.status, router]);
 
-  if (state.status !== "authenticated") return <p>{MESSAGES.common.loading}</p>;
+  if (state.status !== "authenticated") {
+    return (
+      <LoadingRegion className="flex max-w-3xl flex-col gap-6">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+      </LoadingRegion>
+    );
+  }
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-10">
-      <h1 className="text-2xl font-semibold">{t.title}</h1>
+    <div className="flex w-full max-w-3xl flex-col gap-6">
+      <h1 className="font-display text-title-md font-bold">{t.title}</h1>
       <ProfileSection user={state.user} />
       <ChangePasswordSection />
       <ChangeEmailSection />
@@ -67,15 +76,15 @@ function ProfileSection({ user }: { user: CurrentUser }) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <Card padding="lg" className="flex flex-col gap-4">
       {user.twoFactorSetupRequired ? <Alert kind="info">{t.adminTwoFactorNotice}</Alert> : null}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt className="font-medium">{t.name}</dt>
+        <dt className="font-medium text-text-muted">{t.name}</dt>
         <dd>{user.displayName}</dd>
-        <dt className="font-medium">{t.email}</dt>
+        <dt className="font-medium text-text-muted">{t.email}</dt>
         <dd>
           {user.email}{" "}
-          <span className="text-sm text-neutral-600">
+          <span className="text-sm text-text-muted">
             ({user.emailVerified ? t.emailVerified : t.emailNotVerified})
           </span>
         </dd>
@@ -94,6 +103,6 @@ function ProfileSection({ user }: { user: CurrentUser }) {
           {t.logout}
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }
