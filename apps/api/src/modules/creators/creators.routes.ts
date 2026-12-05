@@ -8,12 +8,16 @@ import {
   creatorApplicationSchema,
   creatorProfileCreatedResponseSchema,
   creatorStatusResponseSchema,
+  handleSchema,
   messageResponseSchema,
+  ownCreatorProfileSchema,
+  publicCreatorSchema,
   rejectApplicationRequestSchema,
+  updateCreatorProfileRequestSchema,
 } from "@pc/contracts";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { UnauthorizedError } from "../../shared/errors.js";
+import { NotFoundError, UnauthorizedError } from "../../shared/errors.js";
 import { requestMeta, requireAdmin, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
 import {
   acceptInvite,
@@ -27,6 +31,7 @@ import {
   withdrawApplication,
   type CreatorDeps,
 } from "./creators.service.js";
+import { getOwnProfile, getPublicCreator, updateOwnProfile } from "./profile.service.js";
 
 function authOf(request: { auth: AuthContext | null }): AuthContext {
   if (!request.auth) throw new UnauthorizedError();
@@ -97,6 +102,43 @@ export const creatorsRoutes: FastifyPluginAsyncZod<{ deps: CreatorDeps }> = asyn
     async (request, reply) => {
       const result = await acceptInvite(deps, authOf(request), request.body, requestMeta(request));
       return reply.code(201).send(result);
+    },
+  );
+
+  // --- Perfil do criador -------------------------------------------------------------
+
+  app.get(
+    "/me/creator/profile",
+    { preHandler: requireAuth, schema: { response: { 200: ownCreatorProfileSchema } } },
+    async (request) => getOwnProfile(deps, authOf(request)),
+  );
+
+  app.patch(
+    "/me/creator/profile",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 60, timeWindow: "1 hour" } },
+      schema: {
+        body: updateCreatorProfileRequestSchema,
+        response: { 200: ownCreatorProfileSchema },
+      },
+    },
+    async (request) => updateOwnProfile(deps, authOf(request), request.body, requestMeta(request)),
+  );
+
+  /** Página pública `/@handle`. Sem sessão; @ inexistente, suspenso ou encerrado: 404. */
+  app.get(
+    "/creators/:handle",
+    {
+      schema: {
+        params: z.object({ handle: z.string().max(40) }),
+        response: { 200: publicCreatorSchema },
+      },
+    },
+    async (request) => {
+      const handle = handleSchema.safeParse(request.params.handle);
+      if (!handle.success) throw new NotFoundError();
+      return getPublicCreator(deps, handle.data);
     },
   );
 

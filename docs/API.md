@@ -78,10 +78,13 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/auth/two-factor/setup`                   | 200                    |
 | `POST`   | `/v1/auth/verify-email`                       | 200                    |
 | `GET`    | `/v1/categories`                              | 200                    |
+| `GET`    | `/v1/creators/{handle}`                       | 200                    |
 | `GET`    | `/v1/me/creator`                              | 200                    |
 | `POST`   | `/v1/me/creator/application`                  | 201                    |
 | `POST`   | `/v1/me/creator/application/withdraw`         | 200                    |
 | `POST`   | `/v1/me/creator/invite/accept`                | 201                    |
+| `GET`    | `/v1/me/creator/profile`                      | 200                    |
+| `PATCH`  | `/v1/me/creator/profile`                      | 200                    |
 | `GET`    | `/v1/media/{id}`                              | 200                    |
 | `DELETE` | `/v1/media/{id}`                              | 200                    |
 | `POST`   | `/v1/media/{id}/complete`                     | 200                    |

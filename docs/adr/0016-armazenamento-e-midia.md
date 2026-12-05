@@ -16,6 +16,7 @@ A Fase 2 recebe fotos e vídeos dos criadores (PRODUCT_SPEC §7.2 e §7.3). O fu
 **Uma interface de armazenamento (`StorageProvider`) com o mesmo contrato do R2.**
 
 - O navegador nunca recebe uma chave escolhida por ele. A API gera a chave e devolve uma URL de envio assinada e curta (15 minutos). A URL vale para um tipo e um tamanho máximo.
+- A chave é aleatória (`originals/<uuid>.<ext>`, variantes em `variants/<uuid>/<tamanho>.webp`) e não contém o id de quem enviou: endereços públicos de avatar e capa não revelam dados internos. O dono fica só no banco.
 - A leitura de mídia privada usa uma URL assinada de 5 minutos (§7.3). Avatar, capa e prévia ficam no bucket público, com endereço estável e cache longo.
 - **Driver local** (`STORAGE_DRIVER=local`, só nos ambientes local e test):
   - os arquivos ficam em `.storage/`, fora do git;

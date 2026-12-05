@@ -180,3 +180,67 @@ export const acceptInviteRequestSchema = z.object({
 export type AcceptInviteRequest = z.infer<typeof acceptInviteRequestSchema>;
 
 export const creatorProfileCreatedResponseSchema = z.object({ handle: z.string() });
+
+// --- Perfil do criador ---------------------------------------------------------------
+
+export const creatorStatusSchema = z.enum(["ONBOARDING", "ACTIVE", "SUSPENDED", "CLOSED"]);
+export type CreatorStatus = z.infer<typeof creatorStatusSchema>;
+
+export const publicNameSchema = z
+  .string()
+  .trim()
+  .min(1, CREATOR_MESSAGES.publicNameRequired)
+  .max(80, CREATOR_MESSAGES.publicNameTooLong);
+
+export const bioSchema = z.string().trim().max(1000, CREATOR_MESSAGES.bioTooLong);
+
+/** Imagem do perfil já pronta, com o endereço público estável. */
+export const profileImageSchema = z.object({ id: z.uuid(), url: z.string() });
+export type ProfileImage = z.infer<typeof profileImageSchema>;
+
+/** Perfil visto pelo próprio criador (painel). */
+export const ownCreatorProfileSchema = z.object({
+  handle: z.string(),
+  publicName: z.string(),
+  bio: z.string().nullable(),
+  links: z.array(externalLinkSchema),
+  categorySlugs: z.array(z.string()),
+  showSubscriberCount: z.boolean(),
+  status: creatorStatusSchema,
+  kycApproved: z.boolean(),
+  avatar: profileImageSchema.nullable(),
+  cover: profileImageSchema.nullable(),
+});
+export type OwnCreatorProfile = z.infer<typeof ownCreatorProfileSchema>;
+
+/**
+ * Alteração do perfil: só os campos enviados mudam. Avatar e capa recebem o id de uma
+ * imagem já processada (POST /media/uploads com purpose AVATAR ou COVER) ou null para tirar.
+ */
+export const updateCreatorProfileRequestSchema = z
+  .object({
+    publicName: publicNameSchema,
+    // Bio vazia vira null: o perfil fica sem bio.
+    bio: bioSchema.transform((value) => value || null).nullable(),
+    links: externalLinksSchema,
+    categorySlugs: creatorCategorySlugsSchema,
+    showSubscriberCount: z.boolean(),
+    avatarId: z.uuid().nullable(),
+    coverId: z.uuid().nullable(),
+  })
+  .partial();
+export type UpdateCreatorProfileRequest = z.infer<typeof updateCreatorProfileRequestSchema>;
+
+/** Página pública `/@handle`: nada além do que o criador escolheu mostrar. */
+export const publicCreatorSchema = z.object({
+  handle: z.string(),
+  publicName: z.string(),
+  bio: z.string().nullable(),
+  links: z.array(externalLinkSchema),
+  categories: z.array(categorySchema),
+  avatarUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  /** Perfil ainda em configuração: a página existe, mas não entra em buscadores. */
+  onboarding: z.boolean(),
+});
+export type PublicCreator = z.infer<typeof publicCreatorSchema>;

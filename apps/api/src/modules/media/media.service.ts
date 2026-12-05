@@ -154,7 +154,9 @@ export async function requestUpload(
   }
 
   const bucket = bucketFor(input.purpose);
-  const key = `originals/${auth.userId}/${randomUUID()}.${EXTENSIONS[input.mimeType]}`;
+  // Chave aleatória sem o id de quem enviou: endereços públicos (avatar, capa) não revelam
+  // dados internos. O dono fica registrado só no banco.
+  const key = `originals/${randomUUID()}.${EXTENSIONS[input.mimeType]}`;
   const asset = await prisma.mediaAsset.create({
     data: {
       ownerId: auth.userId,

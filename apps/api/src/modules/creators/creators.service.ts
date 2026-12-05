@@ -24,6 +24,7 @@ import {
   creatorInviteMessage,
 } from "../../emails/templates.js";
 import { enqueueEmail } from "../../jobs/email.job.js";
+import type { StorageProvider } from "../../providers/storage/index.js";
 import { addHours } from "../../shared/dates.js";
 import type { Db, RequestMeta } from "../../shared/db.js";
 import {
@@ -44,6 +45,7 @@ export interface CreatorDeps {
   prisma: PrismaClient;
   boss: PgBoss;
   encryptor: DataEncryptor;
+  storage: StorageProvider;
 }
 
 const HANDLE_TAKEN = "Este @ já está em uso. Escolha outro.";
@@ -71,7 +73,7 @@ export async function listActiveCategories(db: Db) {
 }
 
 /** Confere as categorias contra as ativas e o limite. Devolve os ids na ordem pedida. */
-async function resolveCategoryIds(db: Db, slugs: string[], limits: CreatorLimits) {
+export async function resolveCategoryIds(db: Db, slugs: string[], limits: CreatorLimits) {
   if (slugs.length > limits.maxCategories) {
     throw new ValidationError([
       { field: "body.categorySlugs", message: CREATOR_MESSAGES.categoriesTooMany },
@@ -88,7 +90,7 @@ async function resolveCategoryIds(db: Db, slugs: string[], limits: CreatorLimits
   return ids as string[];
 }
 
-function assertLinksWithinLimit(links: unknown[], limits: CreatorLimits, field: string) {
+export function assertLinksWithinLimit(links: unknown[], limits: CreatorLimits, field: string) {
   if (links.length > limits.maxLinks) {
     throw new ValidationError([{ field, message: CREATOR_MESSAGES.linksTooMany }]);
   }
