@@ -28,7 +28,7 @@ export const BASE_FEATURE_FLAGS = [
 export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; description: string }[] = [
   {
     key: "legal.document_versions",
-    value: { termsOfUse: "0-rascunho", privacyPolicy: "0-rascunho" },
+    value: { termsOfUse: "0-rascunho", privacyPolicy: "0-rascunho", contentPolicy: "0-rascunho" },
     description:
       "Versões vigentes dos documentos legais aceitos no cadastro (ConsentRecord). Rascunhos até o jurídico entregar (D70).",
   },

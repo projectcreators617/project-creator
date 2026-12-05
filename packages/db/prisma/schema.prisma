@@ -244,6 +244,8 @@ model CreatorProfile {
 
   categories       CreatorCategory[]
   kycVerifications KycVerification[]
+  posts            Post[]
+  participants     ParticipantConsent[]
 
   @@index([status])
 }
@@ -424,11 +426,97 @@ model MediaAsset {
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
 
-  avatarOf CreatorProfile? @relation("CreatorAvatar")
-  coverOf  CreatorProfile? @relation("CreatorCover")
+  avatarOf  CreatorProfile? @relation("CreatorAvatar")
+  coverOf   CreatorProfile? @relation("CreatorCover")
+  postMedia PostMedia?
+  previewOf Post?           @relation("PostPreviewImage")
 
   @@index([ownerId, createdAt])
   @@index([status, createdAt])
+}
+
+// ============================================================================
+// Posts (§7.1, §7.3)
+// ============================================================================
+
+enum PostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+  REMOVED_BY_MODERATION
+}
+
+/// Quem vê o post. Planos específicos entram com os planos (Fase 3).
+enum PostVisibility {
+  PUBLIC
+  ALL_SUBSCRIBERS
+}
+
+/// Classificação (§7.1). ADULT fica de fora enquanto D06 estiver desligada.
+enum PostRating {
+  GENERAL
+  SENSITIVE
+}
+
+model Post {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  creator        CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId      String         @db.Uuid
+  status         PostStatus     @default(DRAFT)
+  visibility     PostVisibility @default(PUBLIC)
+  rating         PostRating     @default(GENERAL)
+  title          String?
+  /// Texto como o criador escreveu (marcação simples: parágrafos, **negrito**, _itálico_, listas).
+  bodySource     String         @default("")
+  /// HTML gerado no servidor a partir de bodySource e sanitizado por lista de permissão.
+  bodyHtml       String         @default("")
+  /// Prévia de post exclusivo, escolhida pelo criador (§7.1): nunca a mídia do post.
+  previewTitle   String?
+  previewText    String?
+  previewImage   MediaAsset?    @relation("PostPreviewImage", fields: [previewImageId], references: [id], onDelete: SetNull)
+  previewImageId String?        @unique @db.Uuid
+  scheduledAt    DateTime?      @db.Timestamptz(3)
+  publishedAt    DateTime?      @db.Timestamptz(3)
+  /// Exclusão lógica (§7.1).
+  deletedAt      DateTime?      @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
+
+  media PostMedia[]
+
+  @@index([creatorId, status, publishedAt])
+  @@index([status, scheduledAt])
+}
+
+/// Mídia de um post, em ordem. Cada arquivo pertence a um único post.
+model PostMedia {
+  post     Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId   String     @db.Uuid
+  media    MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  mediaId  String     @unique @db.Uuid
+  position Int
+
+  @@id([postId, mediaId])
+  @@unique([postId, position])
+}
+
+/// Autorização de uso de imagem de cada pessoa identificável no conteúdo (§15.1). Modelada
+/// desde já; o fluxo completo é obrigatório antes de abrir conteúdo sensível com terceiros.
+model ParticipantConsent {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  creator           CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId         String         @db.Uuid
+  participantName   String
+  /// O criador declarou que a pessoa é maior de 18 anos e autorizou o uso da imagem.
+  adultDeclaredAt   DateTime       @db.Timestamptz(3)
+  /// Referência ao documento de autorização no provedor de verificação (sem o documento aqui).
+  documentReference String?
+  revokedAt         DateTime?      @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@index([creatorId])
 }
 
 // ============================================================================
