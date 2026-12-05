@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | D01 | Nome da marca | "PROJECT CREATOR" (nome provisório, centralizado em uma única constante/config) | PROVISÓRIA | Fase 6 |
 | D02 | Domínio | A definir | ABERTA | Fase 6 |
-| D03 | Direção visual | Escolher entre as 2 propostas da Fase 1B | ABERTA | Fase 1B |
+| D03 | Direção visual | Direção A, "Estúdio claro": fundo claro, verde-petróleo #0F766E como cor da marca, âmbar #B45309 para "exclusivo", Manrope nos títulos e Inter nos textos, cantos arredondados (escolhida em 05/12/2026) | CONFIRMADA | — |
 | D04 | Público | Exclusivo para maiores de 18 anos (criadores e assinantes) | CONFIRMADA | — |
 | D05 | Categorias no lançamento | Arte e ilustração, Música, Educação e cursos, Fitness e bem-estar, Culinária, Games, Tecnologia, Fotografia, Humor, Podcasts, Escrita, Moda e beleza | PROVISÓRIA | Fase 2 |
 | D06 | Conteúdo adulto/explícito | PROIBIDO no MVP. Arquitetura preparada, recurso desligado por feature flag | CONFIRMADA | — |
