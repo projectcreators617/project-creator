@@ -11,11 +11,13 @@ import type { Config } from "./config/env.js";
 import { RateLimitedError } from "./shared/errors.js";
 import { registerErrorHandling } from "./shared/error-handler.js";
 import { generateRequestId, loggerOptions, REQUEST_ID_HEADER } from "./shared/logger.js";
-import { healthRoutes } from "./modules/health/health.routes.js";
+import { healthRoutes, type ReadinessCheck } from "./modules/health/health.routes.js";
 
 export const API_PREFIX = "/v1";
 
 export interface BuildAppOptions {
+  /** Checagens do /ready (banco, fila...). Obrigatório: sem elas o /ready não teria significado. */
+  readinessChecks: Record<string, ReadinessCheck>;
   /** Permite desligar o logger nos testes. */
   logger?: boolean;
   /** Rotas extras registradas sob /v1 (usado por testes de integração do app). */
@@ -25,7 +27,7 @@ export interface BuildAppOptions {
 /**
  * Monta a aplicação sem abrir porta (testável via `app.inject`).
  */
-export async function buildApp(config: Config, options: BuildAppOptions = {}) {
+export async function buildApp(config: Config, options: BuildAppOptions) {
   const base = Fastify({
     logger: options.logger === false ? false : loggerOptions(config),
     logController: new LogController({
@@ -82,7 +84,7 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}) {
       new RateLimitedError(Math.max(1, Math.ceil(context.ttl / 1000))),
   });
 
-  await app.register(healthRoutes);
+  await app.register(healthRoutes, { readinessChecks: options.readinessChecks });
 
   await app.register(
     async (v1) => {

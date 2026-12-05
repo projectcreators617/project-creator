@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { buildApp, type App } from "./app.js";
+import type { ReadinessCheck } from "./modules/health/health.routes.js";
 import { loadConfig } from "./config/env.js";
 import { NotFoundError } from "./shared/errors.js";
 
@@ -23,10 +24,19 @@ const testRoutes: FastifyPluginAsyncZod = async (app) => {
 
 let app: App | undefined;
 
-async function makeApp(env: Record<string, string> = {}) {
-  const config = loadConfig({ APP_ENV: "test", CORS_ORIGINS: ORIGIN, ...env });
+async function makeApp(
+  env: Record<string, string> = {},
+  readinessChecks: Record<string, ReadinessCheck> = { database: async () => {} },
+) {
+  const config = loadConfig({
+    APP_ENV: "test",
+    CORS_ORIGINS: ORIGIN,
+    DATABASE_URL: "postgresql://u:p@localhost:5432/nao_usado_test",
+    ...env,
+  });
   app = await buildApp(config, {
     logger: false,
+    readinessChecks,
     registerV1: async (v1) => {
       await v1.register(testRoutes);
     },
@@ -67,6 +77,44 @@ describe("GET /health", () => {
       headers: { "x-request-id": "abc\ninjetado" },
     });
     expect(res.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("GET /ready", () => {
+  it("200 quando todas as checagens passam", async () => {
+    const res = await (
+      await makeApp({}, { database: async () => {}, queue: async () => {} })
+    ).inject({
+      method: "GET",
+      url: "/ready",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: "ready", checks: { database: "ok", queue: "ok" } });
+  });
+
+  it("503 quando uma checagem falha, sem expor o motivo", async () => {
+    const res = await (
+      await makeApp(
+        {},
+        {
+          database: async () => {
+            throw new Error("senha incorreta para o usuário pc");
+          },
+        },
+      )
+    ).inject({ method: "GET", url: "/ready" });
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toEqual({ status: "not_ready", checks: { database: "fail" } });
+    expect(res.body).not.toContain("senha");
+  });
+
+  it("503 quando uma checagem não responde a tempo", async () => {
+    const hanging: ReadinessCheck = () => new Promise(() => {});
+    const a = await makeApp({}, { database: hanging });
+    const started = Date.now();
+    const res = await a.inject({ method: "GET", url: "/ready" });
+    expect(res.statusCode).toBe(503);
+    expect(Date.now() - started).toBeLessThan(5000);
   });
 });
 

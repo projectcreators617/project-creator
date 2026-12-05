@@ -1,3 +1,4 @@
+import { createPrismaClient } from "@pc/db";
 import { buildApp } from "./app.js";
 import { ConfigError, loadConfig } from "./config/env.js";
 
@@ -14,7 +15,17 @@ async function main(): Promise<void> {
     throw error;
   }
 
-  const app = await buildApp(config);
+  const prisma = createPrismaClient(config.DATABASE_URL);
+  const app = await buildApp(config, {
+    readinessChecks: {
+      database: async () => {
+        await prisma.$queryRaw`SELECT 1`;
+      },
+    },
+  });
+  app.addHook("onClose", async () => {
+    await prisma.$disconnect();
+  });
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, "encerrando");

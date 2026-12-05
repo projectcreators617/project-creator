@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "./env.js";
 
-const base = { APP_ENV: "test", CORS_ORIGINS: "http://localhost:3000" };
+const base = {
+  APP_ENV: "test",
+  CORS_ORIGINS: "http://localhost:3000",
+  DATABASE_URL: "postgresql://u:p@localhost:5432/db_test",
+};
 
 function issuesOf(env: Record<string, string | undefined>): string[] {
   try {
@@ -41,8 +45,9 @@ describe("loadConfig", () => {
     expect(issuesOf({ ...base, PAYMENTS_MODE: "prod" })[0]).toMatch(/^PAYMENTS_MODE:/);
   });
 
-  it("exige APP_ENV e CORS_ORIGINS", () => {
+  it("exige APP_ENV, CORS_ORIGINS e DATABASE_URL", () => {
     const issues = issuesOf({});
+    expect(issues.some((issue) => issue.startsWith("DATABASE_URL:"))).toBe(true);
     expect(issues.some((issue) => issue.startsWith("APP_ENV:"))).toBe(true);
     expect(issues.some((issue) => issue.startsWith("CORS_ORIGINS:"))).toBe(true);
   });
@@ -50,6 +55,12 @@ describe("loadConfig", () => {
   it("recusa origem de CORS que não é URL http(s)", () => {
     expect(issuesOf({ ...base, CORS_ORIGINS: "javascript:alert(1)" })[0]).toMatch(/^CORS_ORIGINS/);
     expect(issuesOf({ ...base, CORS_ORIGINS: "*" })[0]).toMatch(/^CORS_ORIGINS/);
+  });
+
+  it("recusa DATABASE_URL que não é PostgreSQL", () => {
+    expect(issuesOf({ ...base, DATABASE_URL: "mysql://u:p@localhost/db" })[0]).toMatch(
+      /^DATABASE_URL:/,
+    );
   });
 
   it("recusa porta inválida", () => {
@@ -65,7 +76,12 @@ describe("loadConfig", () => {
 
   it("não expõe o valor recebido na mensagem de erro", () => {
     const secretLike = "s3cr3t-valor-que-nao-pode-vazar";
-    const issues = issuesOf({ ...base, LOG_LEVEL: secretLike, API_PORT: secretLike });
+    const issues = issuesOf({
+      ...base,
+      LOG_LEVEL: secretLike,
+      API_PORT: secretLike,
+      DATABASE_URL: `postgresql://u:${secretLike}@`,
+    });
     expect(issues.join("\n")).not.toContain(secretLike);
   });
 });
