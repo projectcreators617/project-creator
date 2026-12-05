@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { z } from "zod";
 import { parseKeyring } from "../shared/security/encryption.js";
 
@@ -18,6 +19,41 @@ const corsOrigins = z
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1));
 
+/**
+ * Proxies confiáveis: "false" ou lista de IPs/CIDRs (ex.: "127.0.0.1,::1,10.0.0.0/8").
+ * "true" e contagem de saltos são recusados: com eles, qualquer cliente forjaria o próprio IP
+ * no X-Forwarded-For e escaparia do rate limit e do bloqueio (alerta da doc do Fastify).
+ */
+function isAddressOrCidr(value: string): boolean {
+  const [address = "", prefix, ...rest] = value.split("/");
+  const family = isIP(address);
+  if (family === 0 || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  if (!/^\d{1,3}$/.test(prefix)) return false;
+  return Number(prefix) <= (family === 4 ? 32 : 128);
+}
+
+const trustProxy = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    if (value === "false" || value === "") return false as const;
+    const entries = value
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+    const invalid = entries.filter((entry) => !isAddressOrCidr(entry));
+    if (entries.length === 0 || invalid.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          'use "false" ou uma lista de IPs/CIDRs separados por vírgula (ex.: "127.0.0.1,::1"); "true" não é aceito.',
+      });
+      return z.NEVER;
+    }
+    return entries;
+  });
+
 const envSchema = z
   .object({
     APP_ENV: z.enum(["local", "test", "staging", "production"]),
@@ -31,8 +67,8 @@ const envSchema = z
       .default("info"),
     /** Lista separada por vírgula das origens do frontend autorizadas (CORS). */
     CORS_ORIGINS: corsOrigins,
-    /** Só "true" quando a API estiver atrás de um proxy confiável (afeta o IP usado no rate limit). */
-    TRUST_PROXY: booleanFromString.default(false),
+    /** Endereços dos proxies confiáveis (o site Next.js). Afeta o IP do rate limit e dos bloqueios. */
+    TRUST_PROXY: trustProxy.default(false),
     /** Limite global de requisições por IP por minuto. Endpoints sensíveis terão limites próprios. */
     RATE_LIMIT_GLOBAL_PER_MINUTE: z.coerce.number().int().min(1).default(300),
 

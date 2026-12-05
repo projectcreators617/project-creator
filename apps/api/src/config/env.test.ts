@@ -32,6 +32,19 @@ describe("loadConfig", () => {
     expect(config.CORS_ORIGINS).toEqual(["http://localhost:3000", "https://app.exemplo.com.br"]);
   });
 
+  it("aceita TRUST_PROXY com IPs e CIDRs explícitos", () => {
+    const config = loadConfig({ ...base, TRUST_PROXY: "127.0.0.1, ::1,10.0.0.0/8,fd00::/8" });
+    expect(config.TRUST_PROXY).toEqual(["127.0.0.1", "::1", "10.0.0.0/8", "fd00::/8"]);
+    expect(loadConfig({ ...base, TRUST_PROXY: "false" }).TRUST_PROXY).toBe(false);
+  });
+
+  it.each(["true", "1", "2", "localhost", "10.0.0.0/33", "::1/129", "127.0.0.1,lixo"])(
+    "recusa TRUST_PROXY=%s (confiar em qualquer cliente permitiria forjar o IP)",
+    (value) => {
+      expect(issuesOf({ ...base, TRUST_PROXY: value }).join()).toMatch(/^TRUST_PROXY: /);
+    },
+  );
+
   it("recusa PAYMENTS_MODE=live", () => {
     expect(issuesOf({ ...base, PAYMENTS_MODE: "live" }).join()).toMatch(
       /^PAYMENTS_MODE: .*não é permitido/,

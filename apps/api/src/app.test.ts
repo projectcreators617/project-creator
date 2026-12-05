@@ -17,6 +17,7 @@ const testRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get("/missing", async () => {
     throw new NotFoundError("Criador não encontrado.");
   });
+  app.get("/ip", async (request) => ({ ip: request.ip }));
   app.get("/boom", async () => {
     throw new Error("detalhe interno: senha=123 em /srv/app.ts:42");
   });
@@ -243,5 +244,35 @@ describe("rate limit global", () => {
     for (let i = 0; i < 3; i += 1) {
       expect((await a.inject({ method: "GET", url: "/health" })).statusCode).toBe(200);
     }
+  });
+});
+
+describe("TRUST_PROXY", () => {
+  const forged = { "x-forwarded-for": "203.0.113.9" };
+
+  it("ignora X-Forwarded-For por padrão (cliente não escolhe o próprio IP)", async () => {
+    const res = await (
+      await makeApp()
+    ).inject({ method: "GET", url: "/v1/ip", headers: forged, remoteAddress: "198.51.100.7" });
+    expect(res.json()).toEqual({ ip: "198.51.100.7" });
+  });
+
+  it("só aceita X-Forwarded-For vindo de um proxy da lista", async () => {
+    const trusted = await makeApp({ TRUST_PROXY: "127.0.0.1,::1" });
+    const viaProxy = await trusted.inject({
+      method: "GET",
+      url: "/v1/ip",
+      headers: forged,
+      remoteAddress: "127.0.0.1",
+    });
+    expect(viaProxy.json()).toEqual({ ip: "203.0.113.9" });
+
+    const direct = await trusted.inject({
+      method: "GET",
+      url: "/v1/ip",
+      headers: forged,
+      remoteAddress: "198.51.100.7",
+    });
+    expect(direct.json()).toEqual({ ip: "198.51.100.7" });
   });
 });
