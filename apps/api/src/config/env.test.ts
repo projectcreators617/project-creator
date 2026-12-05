@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "./env.js";
+import { testEnv } from "../test/config.js";
 
-const base = {
-  APP_ENV: "test",
-  CORS_ORIGINS: "http://localhost:3000",
-  DATABASE_URL: "postgresql://u:p@localhost:5432/db_test",
-};
+const base = testEnv();
 
 function issuesOf(env: Record<string, string | undefined>): string[] {
   try {
@@ -47,6 +44,8 @@ describe("loadConfig", () => {
 
   it("exige APP_ENV, CORS_ORIGINS e DATABASE_URL", () => {
     const issues = issuesOf({});
+    expect(issues.some((issue) => issue.startsWith("DATA_ENCRYPTION_KEYS:"))).toBe(true);
+    expect(issues.some((issue) => issue.startsWith("EMAIL_FROM:"))).toBe(true);
     expect(issues.some((issue) => issue.startsWith("DATABASE_URL:"))).toBe(true);
     expect(issues.some((issue) => issue.startsWith("APP_ENV:"))).toBe(true);
     expect(issues.some((issue) => issue.startsWith("CORS_ORIGINS:"))).toBe(true);
@@ -63,15 +62,44 @@ describe("loadConfig", () => {
     );
   });
 
+  it("recusa chave de criptografia inválida sem expor o valor", () => {
+    const shortKey = Buffer.from("curta").toString("base64");
+    const issues = issuesOf({ ...base, DATA_ENCRYPTION_KEYS: `1:${shortKey}` });
+    expect(issues[0]).toMatch(/^DATA_ENCRYPTION_KEYS: .*32 bytes/);
+    expect(issues.join()).not.toContain(shortKey);
+    expect(issuesOf({ ...base, DATA_ENCRYPTION_ACTIVE_KEY_VERSION: "9" })[0]).toMatch(
+      /^DATA_ENCRYPTION_KEYS: .*ativa/,
+    );
+  });
+
+  it("recusa e-mail sandbox em staging e produção", () => {
+    expect(issuesOf({ ...base, APP_ENV: "staging", EMAIL_PROVIDER: "sandbox" })[0]).toMatch(
+      /^EMAIL_PROVIDER:/,
+    );
+    expect(
+      issuesOf({
+        ...base,
+        APP_ENV: "production",
+        NODE_ENV: "production",
+        EMAIL_PROVIDER: "sandbox",
+      })[0],
+    ).toMatch(/^EMAIL_PROVIDER:/);
+  });
+
   it("recusa porta inválida", () => {
     expect(issuesOf({ ...base, API_PORT: "70000" })[0]).toMatch(/^API_PORT:/);
     expect(issuesOf({ ...base, API_PORT: "abc" })[0]).toMatch(/^API_PORT:/);
   });
 
   it("exige NODE_ENV=production quando APP_ENV=production", () => {
-    expect(issuesOf({ ...base, APP_ENV: "production", NODE_ENV: "development" })[0]).toMatch(
-      /^NODE_ENV:/,
-    );
+    const issues = issuesOf({
+      ...base,
+      APP_ENV: "production",
+      NODE_ENV: "development",
+      EMAIL_PROVIDER: "smtp",
+    });
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatch(/^NODE_ENV:/);
   });
 
   it("não expõe o valor recebido na mensagem de erro", () => {

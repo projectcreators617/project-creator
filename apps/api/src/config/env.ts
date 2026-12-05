@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseKeyring } from "../shared/security/encryption.js";
 
 /**
  * Variáveis de ambiente da API, validadas na inicialização (PRODUCT_SPEC §3.3).
@@ -34,6 +35,18 @@ const envSchema = z
     TRUST_PROXY: booleanFromString.default(false),
     /** Limite global de requisições por IP por minuto. Endpoints sensíveis terão limites próprios. */
     RATE_LIMIT_GLOBAL_PER_MINUTE: z.coerce.number().int().min(1).default(300),
+
+    /** Chaves AES-256 em base64: "1:<chave>,2:<chave>". Gere com `pnpm setup:env`. */
+    DATA_ENCRYPTION_KEYS: z.string().min(1),
+    DATA_ENCRYPTION_ACTIVE_KEY_VERSION: z.coerce.number().int().min(1),
+
+    EMAIL_PROVIDER: z.enum(["smtp", "sandbox"]).default("smtp"),
+    EMAIL_FROM: z.string().min(3),
+    SMTP_HOST: z.string().min(1).default("localhost"),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+    SMTP_SECURE: booleanFromString.default(false),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     // Regra inegociável 6 (PROMPT.md) e PRODUCT_SPEC §10.3: "live" exige credenciais de produção
@@ -45,6 +58,26 @@ const envSchema = z
         path: ["PAYMENTS_MODE"],
         message:
           "PAYMENTS_MODE=live não é permitido: nenhum provedor de pagamento real está configurado e não há aprovação do fundador.",
+      });
+    }
+    try {
+      parseKeyring(env.DATA_ENCRYPTION_KEYS, env.DATA_ENCRYPTION_ACTIVE_KEY_VERSION);
+    } catch (error) {
+      // A mensagem de parseKeyring nunca contém o valor das chaves.
+      ctx.addIssue({
+        code: "custom",
+        path: ["DATA_ENCRYPTION_KEYS"],
+        message: error instanceof Error ? error.message : "chaves inválidas.",
+      });
+    }
+    if (
+      env.EMAIL_PROVIDER === "sandbox" &&
+      (env.APP_ENV === "production" || env.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "EMAIL_PROVIDER=sandbox só é permitido nos ambientes local e test.",
       });
     }
     if (env.APP_ENV === "production" && env.NODE_ENV !== "production") {

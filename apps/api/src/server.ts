@@ -1,6 +1,7 @@
 import { createPrismaClient } from "@pc/db";
 import { buildApp } from "./app.js";
 import { ConfigError, loadConfig } from "./config/env.js";
+import { createQueue, ensureQueues, QUEUE } from "./jobs/queue.js";
 
 async function main(): Promise<void> {
   let config;
@@ -16,16 +17,29 @@ async function main(): Promise<void> {
   }
 
   const prisma = createPrismaClient(config.DATABASE_URL);
+  // A API só ENFILEIRA jobs (dentro das transações); quem processa é o worker.
+  const boss = createQueue({
+    connectionString: config.DATABASE_URL,
+    role: "api",
+    onError: (err) => app.log.error({ err }, "erro na fila"),
+  });
   const app = await buildApp(config, {
     readinessChecks: {
       database: async () => {
         await prisma.$queryRaw`SELECT 1`;
       },
+      queue: async () => {
+        if (!(await boss.getQueue(QUEUE.emailSend))) throw new Error("fila de e-mail ausente");
+      },
     },
   });
   app.addHook("onClose", async () => {
+    await boss.stop({ graceful: false });
     await prisma.$disconnect();
   });
+
+  await boss.start();
+  await ensureQueues(boss);
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, "encerrando");

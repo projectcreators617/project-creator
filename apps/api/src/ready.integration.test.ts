@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient, type PrismaClient } from "@pc/db";
 import { prepareTestDatabase } from "@pc/db/testing";
 import { buildApp, type App } from "./app.js";
-import { loadConfig } from "./config/env.js";
+import { testConfig } from "./test/config.js";
 
 let prisma: PrismaClient;
 let app: App;
@@ -10,17 +10,14 @@ let app: App;
 beforeAll(async () => {
   const url = prepareTestDatabase();
   prisma = createPrismaClient(url);
-  app = await buildApp(
-    loadConfig({ APP_ENV: "test", CORS_ORIGINS: "http://localhost:3000", DATABASE_URL: url }),
-    {
-      logger: false,
-      readinessChecks: {
-        database: async () => {
-          await prisma.$queryRaw`SELECT 1`;
-        },
+  app = await buildApp(testConfig({ DATABASE_URL: url }), {
+    logger: false,
+    readinessChecks: {
+      database: async () => {
+        await prisma.$queryRaw`SELECT 1`;
       },
     },
-  );
+  });
 });
 
 afterAll(async () => {
@@ -39,11 +36,7 @@ describe("/ready com PostgreSQL real", () => {
     // Porta onde nada escuta: simula banco fora do ar sem derrubar o PostgreSQL local.
     const offline = createPrismaClient("postgresql://pc:x@127.0.0.1:1/project_creator_test");
     const offlineApp = await buildApp(
-      loadConfig({
-        APP_ENV: "test",
-        CORS_ORIGINS: "http://localhost:3000",
-        DATABASE_URL: "postgresql://pc:x@127.0.0.1:1/project_creator_test",
-      }),
+      testConfig({ DATABASE_URL: "postgresql://pc:x@127.0.0.1:1/project_creator_test" }),
       {
         logger: false,
         readinessChecks: {

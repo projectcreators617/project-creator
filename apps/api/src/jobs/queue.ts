@@ -1,0 +1,54 @@
+import { PgBoss } from "pg-boss";
+
+/**
+ * Fila de jobs no próprio PostgreSQL (pg-boss) — PRODUCT_SPEC §2.2, §17, ADR 0007.
+ * Jobs criados dentro da transação do Prisma (`fromPrisma(tx)`) funcionam como outbox:
+ * só existem se a transação confirmar.
+ */
+export const QUEUE = Object.freeze({
+  emailSend: "email-send",
+  /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
+  deadLetter: "dead-letter",
+});
+
+const DAY = 86_400;
+
+export async function ensureQueues(boss: PgBoss): Promise<void> {
+  const existing = new Set<string>();
+  for (const name of Object.values(QUEUE)) {
+    if (await boss.getQueue(name)) existing.add(name);
+  }
+  if (!existing.has(QUEUE.deadLetter)) {
+    await boss.createQueue(QUEUE.deadLetter, { retentionSeconds: 30 * DAY });
+  }
+  if (!existing.has(QUEUE.emailSend)) {
+    await boss.createQueue(QUEUE.emailSend, {
+      retryLimit: 6,
+      retryDelay: 30,
+      retryBackoff: true,
+      retryDelayMax: 3600,
+      expireInSeconds: 60,
+      // Payload é cifrado, mas não há motivo para guardá-lo além do necessário.
+      deleteAfterSeconds: DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+}
+
+export interface CreateQueueOptions {
+  connectionString: string;
+  /** Identifica o processo nas conexões do PostgreSQL. */
+  role: "api" | "worker";
+  onError: (error: Error) => void;
+}
+
+export function createQueue({ connectionString, role, onError }: CreateQueueOptions): PgBoss {
+  const boss = new PgBoss({
+    connectionString,
+    schema: "pgboss",
+    application_name: `pc-${role}`,
+    max: role === "api" ? 3 : 5,
+  });
+  boss.on("error", onError);
+  return boss;
+}

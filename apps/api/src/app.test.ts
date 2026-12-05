@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { buildApp, type App } from "./app.js";
 import type { ReadinessCheck } from "./modules/health/health.routes.js";
-import { loadConfig } from "./config/env.js";
+import { testConfig } from "./test/config.js";
 import { NotFoundError } from "./shared/errors.js";
 
 const ORIGIN = "http://localhost:3000";
@@ -28,12 +28,7 @@ async function makeApp(
   env: Record<string, string> = {},
   readinessChecks: Record<string, ReadinessCheck> = { database: async () => {} },
 ) {
-  const config = loadConfig({
-    APP_ENV: "test",
-    CORS_ORIGINS: ORIGIN,
-    DATABASE_URL: "postgresql://u:p@localhost:5432/nao_usado_test",
-    ...env,
-  });
+  const config = testConfig({ CORS_ORIGINS: ORIGIN, ...env });
   app = await buildApp(config, {
     logger: false,
     readinessChecks,
