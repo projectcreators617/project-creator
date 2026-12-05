@@ -59,20 +59,24 @@ model User {
 }
 
 model Session {
-  id            String    @id @default(uuid(7)) @db.Uuid
+  id                String    @id @default(uuid(7)) @db.Uuid
   /// SHA-256 do token do cookie. O token em si só existe no navegador.
-  tokenHash     String    @unique
+  tokenHash         String    @unique
   /// Sessão pertence ao usuário: apagar o usuário (nunca ocorre fisicamente) apaga as sessões.
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId        String    @db.Uuid
-  expiresAt     DateTime  @db.Timestamptz(3)
-  lastSeenAt    DateTime  @default(now()) @db.Timestamptz(3)
-  revokedAt     DateTime? @db.Timestamptz(3)
-  revokedReason String?
-  ipAddress     String?
-  userAgent     String?
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String    @db.Uuid
+  expiresAt         DateTime  @db.Timestamptz(3)
+  lastSeenAt        DateTime  @default(now()) @db.Timestamptz(3)
+  /// Quando o token do cookie foi trocado pela última vez (rotação periódica, §6.2).
+  tokenRotatedAt    DateTime  @default(now()) @db.Timestamptz(3)
+  /// Hash do token anterior, aceito por um curto período após a rotação (requisições simultâneas).
+  previousTokenHash String?   @unique
+  revokedAt         DateTime? @db.Timestamptz(3)
+  revokedReason     String?
+  ipAddress         String?
+  userAgent         String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
 
   @@index([userId, revokedAt])
   @@index([expiresAt])

@@ -86,6 +86,19 @@ describe("loadConfig", () => {
     ).toMatch(/^EMAIL_PROVIDER:/);
   });
 
+  it("exige cookie Secure em staging e produção", () => {
+    expect(
+      issuesOf({ ...base, APP_ENV: "staging", EMAIL_PROVIDER: "smtp", COOKIE_SECURE: "false" })[0],
+    ).toMatch(/^COOKIE_SECURE:/);
+  });
+
+  it("recusa segredo de CSRF curto e inatividade maior que o prazo absoluto", () => {
+    expect(issuesOf({ ...base, CSRF_SECRET: "curto" })[0]).toMatch(/^CSRF_SECRET:/);
+    expect(
+      issuesOf({ ...base, SESSION_ABSOLUTE_TTL_HOURS: "24", SESSION_IDLE_TTL_HOURS: "48" })[0],
+    ).toMatch(/^SESSION_IDLE_TTL_HOURS:/);
+  });
+
   it("recusa porta inválida", () => {
     expect(issuesOf({ ...base, API_PORT: "70000" })[0]).toMatch(/^API_PORT:/);
     expect(issuesOf({ ...base, API_PORT: "abc" })[0]).toMatch(/^API_PORT:/);
@@ -97,6 +110,7 @@ describe("loadConfig", () => {
       APP_ENV: "production",
       NODE_ENV: "development",
       EMAIL_PROVIDER: "smtp",
+      COOKIE_SECURE: "true",
     });
     expect(issues).toHaveLength(1);
     expect(issues[0]).toMatch(/^NODE_ENV:/);

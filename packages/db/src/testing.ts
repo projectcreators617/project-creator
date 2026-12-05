@@ -38,3 +38,6 @@ export function prepareTestDatabase(): string {
 export function uniqueEmail(prefix = "teste"): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}@teste.local`;
 }
+
+/** Configurações e flags base (idempotente), necessárias para fluxos como o cadastro. */
+export { seedBase } from "./seeds/base.js";

@@ -12,12 +12,20 @@ import { RateLimitedError } from "./shared/errors.js";
 import { registerErrorHandling } from "./shared/error-handler.js";
 import { generateRequestId, loggerOptions, REQUEST_ID_HEADER } from "./shared/logger.js";
 import { healthRoutes, type ReadinessCheck } from "./modules/health/health.routes.js";
+import { registerAuth } from "./modules/auth/auth.plugin.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
+import type { AuthDeps } from "./modules/auth/auth.service.js";
 
 export const API_PREFIX = "/v1";
 
 export interface BuildAppOptions {
   /** Checagens do /ready (banco, fila...). Obrigatório: sem elas o /ready não teria significado. */
   readinessChecks: Record<string, ReadinessCheck>;
+  /**
+   * Dependências de banco/fila/cifra. Ausentes só em testes do núcleo HTTP;
+   * sem elas, autenticação e rotas de negócio não são registradas.
+   */
+  deps?: Omit<AuthDeps, "config">;
   /** Permite desligar o logger nos testes. */
   logger?: boolean;
   /** Rotas extras registradas sob /v1 (usado por testes de integração do app). */
@@ -86,8 +94,12 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
 
   await app.register(healthRoutes, { readinessChecks: options.readinessChecks });
 
+  const deps = options.deps ? { ...options.deps, config } : undefined;
+  if (deps) await registerAuth(app, deps);
+
   await app.register(
     async (v1) => {
+      if (deps) await v1.register(authRoutes, { deps });
       if (options.registerV1) await options.registerV1(v1);
     },
     { prefix: API_PREFIX },

@@ -2,6 +2,7 @@ import { createPrismaClient } from "@pc/db";
 import { buildApp } from "./app.js";
 import { ConfigError, loadConfig } from "./config/env.js";
 import { createQueue, ensureQueues, QUEUE } from "./jobs/queue.js";
+import { createEncryptor } from "./shared/security/index.js";
 
 async function main(): Promise<void> {
   let config;
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
     onError: (err) => app.log.error({ err }, "erro na fila"),
   });
   const app = await buildApp(config, {
+    deps: { prisma, boss, encryptor: createEncryptor(config) },
     readinessChecks: {
       database: async () => {
         await prisma.$queryRaw`SELECT 1`;

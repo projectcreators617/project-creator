@@ -40,6 +40,17 @@ const envSchema = z
     DATA_ENCRYPTION_KEYS: z.string().min(1),
     DATA_ENCRYPTION_ACTIVE_KEY_VERSION: z.coerce.number().int().min(1),
 
+    /** Endereço público do frontend (links nos e-mails). */
+    APP_WEB_URL: z.url({ protocol: /^https?$/ }),
+    /** Segredo do token CSRF (mín. 32 caracteres). Gere com `pnpm setup:env`. */
+    CSRF_SECRET: z.string().min(32),
+    /** Cookie de sessão só por HTTPS. Obrigatório fora do ambiente local/test. */
+    COOKIE_SECURE: booleanFromString.default(true),
+    SESSION_ABSOLUTE_TTL_HOURS: z.coerce.number().int().min(1).max(8760).default(720),
+    SESSION_IDLE_TTL_HOURS: z.coerce.number().int().min(1).max(8760).default(168),
+    SESSION_ROTATION_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+    EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(48),
+
     EMAIL_PROVIDER: z.enum(["smtp", "sandbox"]).default("smtp"),
     EMAIL_FROM: z.string().min(3),
     SMTP_HOST: z.string().min(1).default("localhost"),
@@ -78,6 +89,20 @@ const envSchema = z
         code: "custom",
         path: ["EMAIL_PROVIDER"],
         message: "EMAIL_PROVIDER=sandbox só é permitido nos ambientes local e test.",
+      });
+    }
+    if (!env.COOKIE_SECURE && (env.APP_ENV === "production" || env.APP_ENV === "staging")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["COOKIE_SECURE"],
+        message: "COOKIE_SECURE=false só é permitido nos ambientes local e test.",
+      });
+    }
+    if (env.SESSION_IDLE_TTL_HOURS > env.SESSION_ABSOLUTE_TTL_HOURS) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SESSION_IDLE_TTL_HOURS"],
+        message: "SESSION_IDLE_TTL_HOURS não pode ser maior que SESSION_ABSOLUTE_TTL_HOURS.",
       });
     }
     if (env.APP_ENV === "production" && env.NODE_ENV !== "production") {

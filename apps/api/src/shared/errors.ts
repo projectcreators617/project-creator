@@ -34,6 +34,11 @@ export const ERROR_TITLES = {
   payload_too_large: "O conteúdo enviado é grande demais.",
   unsupported_media_type: "Formato de conteúdo não suportado.",
   bad_request: "Requisição inválida.",
+  invalid_credentials: "E-mail ou senha incorretos.",
+  invalid_token: "Este link é inválido ou expirou. Peça um novo.",
+  account_unavailable: "Esta conta está indisponível. Fale com o suporte.",
+  csrf_failed:
+    "Não foi possível confirmar a origem da requisição. Recarregue a página e tente de novo.",
   internal_error: "Ocorreu um erro inesperado. Tente novamente em instantes.",
 } as const;
 
@@ -82,8 +87,20 @@ export class UnauthorizedError extends DomainError {
 }
 
 export class ForbiddenError extends DomainError {
+  constructor(code: "forbidden" | "csrf_failed" | "account_unavailable" = "forbidden") {
+    super(403, code);
+  }
+}
+
+export class InvalidCredentialsError extends DomainError {
   constructor() {
-    super(403, "forbidden");
+    super(401, "invalid_credentials");
+  }
+}
+
+export class InvalidTokenError extends DomainError {
+  constructor() {
+    super(400, "invalid_token");
   }
 }
 
