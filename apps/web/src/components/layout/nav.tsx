@@ -25,6 +25,11 @@ export const SUBSCRIBER_NAV: readonly NavItem[] = [
     label: MESSAGES.layout.subscriberNav.notifications,
     icon: <IconBell />,
   },
+  {
+    href: "/conta/assinaturas",
+    label: MESSAGES.layout.subscriberNav.subscriptions,
+    icon: <IconTag />,
+  },
   { href: "/conta/denuncias", label: MESSAGES.layout.subscriberNav.reports, icon: <IconFlag /> },
   {
     href: "/conta/criador",

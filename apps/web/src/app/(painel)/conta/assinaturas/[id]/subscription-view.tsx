@@ -11,7 +11,6 @@ import {
   LoadingRegion,
   MoneyDisplay,
   Skeleton,
-  type BadgeTone,
 } from "@/components/ds/display";
 import { FormField, Textarea } from "@/components/ds/form";
 import { useToast } from "@/components/ds/toast";
@@ -20,26 +19,18 @@ import { api, ApiError, errorMessage } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useLoader } from "@/lib/use-loader";
 import { MESSAGES } from "@/messages/pt-BR";
+import { SubscriptionActions } from "../subscription-actions";
+import { STATUS_TONE } from "../subscription-status";
 
 const t = MESSAGES.subscription;
 
 /** Enquanto a cobrança está pendente, pergunta de novo à API neste intervalo. */
 const POLL_MS = 3_000;
 
-const STATUS_TONE: Record<SubscriptionDetail["status"], BadgeTone> = {
-  PENDING_PAYMENT: "warning",
-  ACTIVE: "success",
-  PAST_DUE: "warning",
-  CANCELED_AT_PERIOD_END: "info",
-  EXPIRED: "neutral",
-  REFUNDED: "neutral",
-  CHARGEBACK: "error",
-};
-
 type Loaded = { kind: "ok"; subscription: SubscriptionDetail } | { kind: "notFound" };
 
 /**
- * Acompanhamento da assinatura logo depois do checkout. O estado vem sempre da API, que
+ * Acompanhamento da assinatura: checkout, renovação, atraso e cancelamento. O estado vem sempre da API, que
  * só muda com a confirmação do provedor: a tela nunca "ativa" nada sozinha.
  */
 export function SubscriptionView({ id }: { id: string }) {
@@ -70,7 +61,8 @@ function SubscriptionLoader({ id }: { id: string }) {
     [id],
   );
   const { data, failed, reload } = useLoader(load);
-  const pending = data?.kind === "ok" && data.subscription.status === "PENDING_PAYMENT";
+  // Enquanto há cobrança pendente com a página aberta, a confirmação aparece sozinha.
+  const pending = data?.kind === "ok" && data.subscription.payment?.status === "PENDING";
 
   useEffect(() => {
     if (!pending) return;
@@ -109,8 +101,9 @@ function Subscription({
   onChanged: () => void;
 }) {
   const { payment, creator, plan } = subscription;
-  const pendingPayment =
-    subscription.status === "PENDING_PAYMENT" && payment?.status === "PENDING" ? payment : null;
+  // Primeira cobrança, renovação antecipada (Pix) ou cobrança do atraso: todas pagáveis aqui.
+  const pendingPayment = payment?.status === "PENDING" ? payment : null;
+  const end = subscription.currentPeriodEnd ? formatDate(subscription.currentPeriodEnd) : null;
   return (
     <div className="flex flex-col gap-6">
       <Card padding="lg" className="flex flex-col gap-3">
@@ -125,14 +118,38 @@ function Subscription({
           {MESSAGES.checkout.methods[subscription.method]}
           {payment ? ` · ${t.paymentStatus[payment.status]}` : null}
         </p>
+        <div className="flex flex-wrap gap-2">
+          <SubscriptionActions subscription={subscription} onChanged={onChanged} />
+        </div>
       </Card>
 
       {/* Mudanças de estado são anunciadas (role="status" do Alert). */}
-      {subscription.status === "ACTIVE" && subscription.currentPeriodEnd ? (
+      {subscription.status === "ACTIVE" && end ? (
         <Alert kind="success" title={t.activeTitle}>
-          {t.activeBody(formatDate(subscription.currentPeriodEnd))}{" "}
+          {pendingPayment ? t.renewalPixBody : t.activeBody(end)}{" "}
           <ButtonLink href={`/@${creator.handle}`} variant="ghost" size="sm">
             {t.seePosts(creator.handle)}
+          </ButtonLink>
+        </Alert>
+      ) : null}
+
+      {subscription.status === "PAST_DUE" && subscription.graceEndsAt ? (
+        <Alert kind="warning" title={t.pastDueTitle}>
+          {t.pastDueBody(formatDate(subscription.graceEndsAt))}
+        </Alert>
+      ) : null}
+
+      {subscription.status === "CANCELED_AT_PERIOD_END" && end ? (
+        <Alert kind="info" title={t.canceledTitle}>
+          {t.canceledBody(end)}
+        </Alert>
+      ) : null}
+
+      {subscription.status === "EXPIRED" && end ? (
+        <Alert kind="info" title={t.expiredTitle}>
+          {t.expiredBody(end)}{" "}
+          <ButtonLink href={`/assinar/${plan.id}`} variant="ghost" size="sm">
+            {t.subscribeAgain}
           </ButtonLink>
         </Alert>
       ) : null}
