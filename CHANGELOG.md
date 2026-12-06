@@ -2,6 +2,19 @@
 
 Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Ainda não há versões publicadas.
 
+## [Não publicado] — Fase 3: monetização (em andamento)
+
+O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, sem adaptador real.
+
+### Adicionado
+
+- **Base financeira:** utilitários de dinheiro em centavos (soma, porcentagem com arredondamento para baixo, divisão bruto/taxa/comissão/líquido, formato e leitura de valores em reais), validação de CPF, CNPJ (inclusive alfanumérico), telefone e chave Pix.
+- **Parâmetros financeiros configuráveis** (`finance.parameters`): faixa de preço dos planos, prazos de liberação de saldo e de saque, carência de inadimplência e reembolso, entre outros, com valores provisórios marcados como tal.
+- **Planos de assinatura:** o criador cria, edita, desativa e reativa planos mensais com nome, descrição, benefícios e preço dentro da faixa configurada; limite de planos ativos configurável (`plan.limits`). Mudar o preço vale para novas assinaturas. Tudo auditado.
+- **Planos no perfil público** `/@handle`, só para criador ativo com identidade verificada. O botão de assinar chega com o checkout.
+- **Painel do criador:** item "Planos" no menu e "Criar o primeiro plano de assinatura" nos primeiros passos.
+- **Dados de demonstração:** os 10 criadores fictícios ganharam dois planos cada.
+
 ## [Não publicado] — Fase 2: núcleo da plataforma
 
 ### Adicionado
