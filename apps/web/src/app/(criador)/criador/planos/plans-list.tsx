@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { OwnCreatorProfile, OwnPlan, OwnPlansResponse } from "@pc/contracts";
-import { formatBRL } from "@pc/contracts";
+import { formatBasisPoints, formatBRL, percentOfCents, subtractCents } from "@pc/contracts";
 import { Button, ButtonLink } from "@/components/ds/button";
 import { ConfirmDialog } from "@/components/ds/dialog";
 import {
@@ -86,7 +86,7 @@ function Plans({ profile }: { profile: OwnCreatorProfile }) {
     );
   }
 
-  const { plans, limits } = data;
+  const { plans, limits, commission } = data;
   const active = plans.filter((plan) => plan.status === "ACTIVE").length;
   const sellable = profile.status === "ACTIVE" && profile.kycApproved;
 
@@ -110,6 +110,9 @@ function Plans({ profile }: { profile: OwnCreatorProfile }) {
           formatBRL(limits.priceMaxCents),
         )}
       </p>
+      <p className="text-sm text-text-muted">
+        {t.commissionNote(formatBasisPoints(commission.basisPoints))}
+      </p>
       {plans.length === 0 ? (
         <EmptyState
           title={t.empty}
@@ -128,6 +131,16 @@ function Plans({ profile }: { profile: OwnCreatorProfile }) {
                   </Badge>
                 </div>
                 <MoneyDisplay cents={plan.price.amountCents} suffix={t.perMonth} size="lg" />
+                <p className="text-sm text-text-muted">
+                  {t.netBeforeFee(
+                    formatBRL(
+                      subtractCents(
+                        plan.price.amountCents,
+                        percentOfCents(plan.price.amountCents, commission.basisPoints),
+                      ),
+                    ),
+                  )}
+                </p>
                 {plan.description ? <p className="text-text-muted">{plan.description}</p> : null}
                 {plan.benefits.length > 0 ? (
                   <ul aria-label={t.benefitsLabel(plan.name)} className="flex flex-col gap-1.5">

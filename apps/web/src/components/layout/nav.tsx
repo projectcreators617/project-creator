@@ -5,6 +5,7 @@
 import {
   IconBell,
   IconFlag,
+  IconPercent,
   IconHeart,
   IconHome,
   IconInbox,
@@ -50,4 +51,5 @@ export const ADMIN_NAV: readonly NavItem[] = [
   },
   { href: "/admin/convites", label: MESSAGES.layout.adminNav.invites, icon: <IconUser /> },
   { href: "/admin/denuncias", label: MESSAGES.layout.adminNav.reports, icon: <IconFlag /> },
+  { href: "/admin/comissao", label: MESSAGES.layout.adminNav.commission, icon: <IconPercent /> },
 ];

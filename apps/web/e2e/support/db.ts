@@ -16,8 +16,11 @@ export function testDb(): PrismaClient {
   return client;
 }
 
-export async function promoteToAdmin(email: string): Promise<void> {
-  await testDb().user.update({ where: { email }, data: { role: "ADMIN" } });
+export async function promoteToAdmin(
+  email: string,
+  role: "ADMIN" | "SUPER_ADMIN" = "ADMIN",
+): Promise<void> {
+  await testDb().user.update({ where: { email }, data: { role } });
 }
 
 /** Torna a conta criadora direto no banco (a aprovação pela tela já tem o próprio teste). */
