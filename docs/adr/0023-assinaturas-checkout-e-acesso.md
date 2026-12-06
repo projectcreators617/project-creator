@@ -33,7 +33,7 @@ A §9.2 define a máquina de estados da assinatura e diz que o estado só muda p
 - Primeira cobrança recusada, expirada ou cancelada → `EXPIRED`. O usuário pode assinar de novo.
 - Job a cada 5 minutos: assinatura pendente além de `firstPaymentExpiryHours` é conferida no provedor; se continua pendente, a cobrança é cancelada lá e a resposta aplicada.
 - Dinheiro que chega depois de a assinatura terminar não reabre a assinatura (transição inexistente): fica na auditoria (`subscription.payment_after_end`) para reembolso na conciliação (T7).
-- Renovação, atraso, cancelamento e reativação usam a mesma tabela e entram na T6.
+- Renovação, atraso, cancelamento e reativação usam a mesma tabela: ver [ADR 0024](0024-renovacao-atraso-e-cancelamento.md).
 
 **Acesso** (§9.2): calculado no servidor a cada leitura, a partir do estado e do período (`subscriptionGrantsAccess`). `PAST_DUE` dá acesso só durante a carência e se `pastDueKeepsAccess`. Post `ALL_SUBSCRIBERS`: qualquer plano com acesso. Post `PLANS`: um dos planos ligados. O criador vê tudo do próprio perfil. Uma consulta por criador por página, não por post.
 
@@ -49,4 +49,4 @@ A §9.2 define a máquina de estados da assinatura e diz que o estado só muda p
 
 - Nenhuma tela ou chamada do navegador ativa assinatura; o teste de ponta a ponta confirma que o post só libera depois do aviso processado pela fila.
 - O QR Code do Pix ainda não aparece: exige uma biblioteca de geração de QR (download a autorizar). Por ora, só o "copia e cola".
-- A tela "Minhas assinaturas" do assinante, cancelamento e reativação ficam para a T6/T9.
+- A tela "Minhas assinaturas" do assinante, cancelamento e reativação: feitos na T6 ([ADR 0024](0024-renovacao-atraso-e-cancelamento.md)).

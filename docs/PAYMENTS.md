@@ -69,6 +69,18 @@ Detalhes em [ADR 0023](adr/0023-assinaturas-checkout-e-acesso.md). O estado só 
 
 **Acesso:** ativa ou cancelada no fim até o fim do período; atrasada só na carência, se a configuração permitir. Calculado no servidor a cada leitura.
 
+**Renovação e atraso** ([ADR 0024](adr/0024-renovacao-atraso-e-cancelamento.md)), pelo job `subscription-billing` a cada 15 minutos:
+
+- Pix: cobrança gerada `pixRenewalLeadDays` antes do vencimento, válida até o fim da carência.
+- Cartão: cobrado no vencimento com o token do provedor guardado na assinatura.
+- Sem pagamento no vencimento: atrasada. Sem cobrança pendente (cartão recusado, Pix expirado), um novo Pix até o fim da carência.
+- Carência (`pastDueGraceDays`) esgotada: cobranças pendentes canceladas no provedor; se nada foi pago, encerrada.
+- Cada cobrança de renovação guarda o período que paga (`periodStart`); pagamento para um período já pago é duplicidade e vai para a auditoria (T7 reembolsa).
+
+**Cancelar e reativar:** pelo assinante, em dois cliques (botão e confirmação). Vale para o fim do período pago, cancela a renovação pendente no provedor e pode ser desfeito até lá. Tela em **Conta → Assinaturas**.
+
+**Avisos:** ativação, cobrança da renovação, atraso, cancelamento e encerramento avisam no app na hora e por e-mail pelo job `subscription-notify` (outbox `SubscriptionNotice`, um envio por aviso).
+
 **Checkout:** resumo, próxima cobrança, política vinda da configuração, Pix ("copia e cola") ou cartão por token. No sandbox, a tela da assinatura tem um simulador para aprovar, expirar ou recusar a cobrança. Ninguém assina o próprio perfil, e há só uma assinatura em aberto por pessoa e criador.
 
 ## Ledger (§10.5)

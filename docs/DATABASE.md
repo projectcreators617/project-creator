@@ -414,6 +414,7 @@ erDiagram
   PlanPrice ||--o{ Subscription : "preço contratado"
   Subscription ||--o{ SubscriptionEvent : "histórico"
   Subscription ||--o{ Payment : "cobranças"
+  Subscription ||--o{ SubscriptionNotice : "avisos"
   Post ||--o{ PostPlan : "liberado para"
   Plan ||--o{ PostPlan : "libera"
   Subscription {
@@ -427,6 +428,13 @@ erDiagram
     timestamptz activatedAt
     timestamptz canceledAt
     timestamptz endedAt
+    string providerPaymentToken "só cartão"
+  }
+  SubscriptionNotice {
+    uuid id PK
+    SubscriptionNoticeKind kind
+    uuid paymentId "nulo se não há cobrança"
+    timestamptz emailSentAt "outbox"
   }
   SubscriptionEvent {
     uuid id PK
@@ -449,6 +457,8 @@ erDiagram
 - **`pc_payment_subscription_guard`**: cobrança da assinatura com o mesmo pagador e criador; não troca de assinatura.
 - **`pc_post_plan_guard`**: post só liga a plano do próprio criador. Visibilidade `PLANS` ganhou valor no enum `PostVisibility`.
 - Assinatura e histórico nunca são apagados; o histórico também não muda.
+- **Renovação:** `Payment.periodStart` diz qual período a cobrança paga (só em cobrança de assinatura, CHECK; não muda depois). `Subscription.providerPaymentToken` é o token do cartão no provedor, nunca o número (CHECK: só em assinatura de cartão).
+- **`SubscriptionNotice`** é o outbox dos e-mails de assinatura: nunca apagado; `pc_subscription_notice_guard` só deixa marcar `emailSentAt` uma vez.
 
 ## Bancos
 

@@ -27,6 +27,11 @@ O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, se
 - **Posts por plano:** o criador escolhe os planos que liberam cada post; quem assina outro plano vê só a prévia, com o botão para assinar o plano certo.
 - **Acesso aos posts exclusivos** calculado no servidor pela assinatura válida (estado e período).
 - Ninguém assina o próprio perfil, e só há uma assinatura em aberto por pessoa e criador (regras na API e no banco).
+- **Renovação mensal** (ADR 0024): Pix gerado alguns dias antes do vencimento e cartão cobrado no vencimento com o token do provedor, por um job a cada 15 minutos. Sem pagamento, a assinatura fica atrasada, recebe um Pix para quitar durante a carência e é encerrada quando a carência acaba.
+- **Cancelar e desfazer:** o assinante cancela em dois cliques (vale até o fim do período pago, sem nova cobrança) e pode desfazer até lá. Assinatura cancelada termina sozinha no fim do período.
+- **Minhas assinaturas** (Conta → Assinaturas): lista com estado, próxima cobrança ou fim do acesso; a tela da assinatura mostra o Pix da renovação e o prazo da carência.
+- **Avisos de assinatura** no app e por e-mail: ativação, Pix da renovação, atraso, cancelamento e encerramento, e para o criador novo assinante, cancelamento e encerramento. Cada e-mail sai uma vez só.
+- Pagamento em duplicidade para o mesmo período fica registrado na auditoria para reembolso.
 
 ### Alterado
 

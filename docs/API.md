@@ -124,7 +124,10 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/posts/{id}/unarchive`                 | 200                    |
 | `POST`   | `/v1/me/posts/{id}/unschedule`                | 200                    |
 | `GET`    | `/v1/me/reports`                              | 200                    |
+| `GET`    | `/v1/me/subscriptions`                        | 200                    |
 | `GET`    | `/v1/me/subscriptions/{id}`                   | 200                    |
+| `POST`   | `/v1/me/subscriptions/{id}/cancel`            | 200                    |
+| `POST`   | `/v1/me/subscriptions/{id}/reactivate`        | 200                    |
 | `GET`    | `/v1/media/{id}`                              | 200                    |
 | `DELETE` | `/v1/media/{id}`                              | 200                    |
 | `POST`   | `/v1/media/{id}/complete`                     | 200                    |
