@@ -15,6 +15,7 @@ import {
   POST_MESSAGES,
   type ContentPolicyStatus,
   type MediaUrlResponse,
+  type OwnPlansResponse,
   type OwnPost,
   type PostInput,
 } from "@pc/contracts";
@@ -22,13 +23,22 @@ import { Button, ButtonLink } from "@/components/ds/button";
 import { Modal } from "@/components/ds/dialog";
 import { Alert, Badge, Card } from "@/components/ds/display";
 import { Uploader, type UploadController } from "@/components/ds/data";
-import { Checkbox, FormField, Input, RadioGroup, Textarea } from "@/components/ds/form";
+import {
+  Checkbox,
+  FieldError,
+  FieldHint,
+  FormField,
+  Input,
+  RadioGroup,
+  Textarea,
+} from "@/components/ds/form";
 import { useToast } from "@/components/ds/toast";
 import { api, ApiError } from "@/lib/api";
 import { brasiliaInputToIso } from "@/lib/brasilia-time";
 import { formatDateTime } from "@/lib/format";
 import { applyApiError } from "@/lib/forms";
 import { uploadMedia } from "@/lib/upload";
+import { useLoader } from "@/lib/use-loader";
 import { MESSAGES } from "@/messages/pt-BR";
 import { STATUS_TONE } from "./posts-list";
 
@@ -44,7 +54,8 @@ const VIDEO_MAX_BYTES = 1024 * 1024 * 1024;
 const formSchema = z.object({
   title: z.string().trim().max(120, POST_MESSAGES.titleTooLong),
   body: z.string().max(POST_BODY_MAX, POST_MESSAGES.bodyTooLong),
-  visibility: z.enum(["PUBLIC", "ALL_SUBSCRIBERS"]),
+  visibility: z.enum(["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]),
+  planIds: z.array(z.string()),
   rating: z.enum(["GENERAL", "SENSITIVE"]),
   previewTitle: z.string().trim().max(120, POST_MESSAGES.previewTitleTooLong),
   previewText: z.string().trim().max(280, POST_MESSAGES.previewTextTooLong),
@@ -82,6 +93,7 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
       title: initial?.title ?? "",
       body: initial?.body ?? "",
       visibility: initial?.visibility ?? "PUBLIC",
+      planIds: initial?.planIds ?? [],
       rating: initial?.rating ?? "GENERAL",
       previewTitle: initial?.previewTitle ?? "",
       previewText: initial?.previewText ?? "",
@@ -102,6 +114,7 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
       title: values.title.trim() || null,
       body: values.body,
       visibility: values.visibility,
+      planIds: values.visibility === "PLANS" ? values.planIds : [],
       rating: values.rating,
       previewTitle: values.previewTitle.trim() || null,
       previewText: values.previewText.trim() || null,
@@ -162,7 +175,7 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
       router.push("/criador/posts");
     } catch (error) {
       setKycHint(error instanceof ApiError && error.code === "kyc_required");
-      setFormError(applyApiError(error, setError, [...FORM_FIELDS, "scheduleAt"]));
+      setFormError(applyApiError(error, setError, [...FORM_FIELDS, "scheduleAt", "planIds"]));
     } finally {
       setBusy(null);
     }
@@ -391,10 +404,24 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
                   label: t.visibilitySubscribers,
                   hint: t.visibilitySubscribersHint,
                 },
+                { value: "PLANS", label: t.visibilityPlans, hint: t.visibilityPlansHint },
               ]}
             />
           )}
         />
+        {visibility === "PLANS" ? (
+          <Controller
+            control={control}
+            name="planIds"
+            render={({ field }) => (
+              <PlanPicker
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.planIds?.message}
+              />
+            )}
+          />
+        ) : null}
         <Controller
           control={control}
           name="rating"
@@ -413,7 +440,7 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
         />
       </Card>
 
-      {visibility === "ALL_SUBSCRIBERS" ? (
+      {visibility !== "PUBLIC" ? (
         <Card padding="lg" className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <h2 className="font-display text-title-sm font-bold">{t.previewTitle}</h2>
@@ -583,5 +610,64 @@ function PolicyDialog({
         />
       </div>
     </Modal>
+  );
+}
+
+const loadOwnPlans = () => api<OwnPlansResponse>("/me/plans");
+
+/** Planos que liberam o post. Inativos aparecem: quem já assina continua com acesso. */
+function PlanPicker({
+  value,
+  onChange,
+  error,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+  error: string | undefined;
+}) {
+  const { data, failed, reload } = useLoader(loadOwnPlans);
+  const hintId = "post-plans-hint";
+  const errorId = "post-plans-error";
+  return (
+    <fieldset
+      className="flex flex-col gap-2.5"
+      aria-describedby={`${hintId}${error ? ` ${errorId}` : ""}`}
+      aria-invalid={error ? true : undefined}
+    >
+      <legend className="mb-1 text-sm font-semibold text-text">{t.plansLegend}</legend>
+      <FieldHint id={hintId}>{t.plansHint}</FieldHint>
+      {failed ? (
+        <Alert kind="error">
+          {t.plansLoadError}{" "}
+          <Button variant="ghost" size="sm" onClick={reload}>
+            {MESSAGES.common.retry}
+          </Button>
+        </Alert>
+      ) : !data ? (
+        <p className="text-sm text-text-muted">{t.plansLoading}</p>
+      ) : data.plans.length === 0 ? (
+        <Alert kind="info">
+          {t.plansEmpty}{" "}
+          <Link href="/criador/planos/novo" className="font-semibold text-brand underline">
+            {t.plansCreate}
+          </Link>
+        </Alert>
+      ) : (
+        data.plans.map((plan) => (
+          <Checkbox
+            key={plan.id}
+            id={`post-plan-${plan.id}`}
+            label={plan.status === "ACTIVE" ? plan.name : `${plan.name} (${t.planInactive})`}
+            checked={value.includes(plan.id)}
+            onChange={(event) =>
+              onChange(
+                event.target.checked ? [...value, plan.id] : value.filter((id) => id !== plan.id),
+              )
+            }
+          />
+        ))
+      )}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+    </fieldset>
   );
 }

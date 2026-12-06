@@ -147,7 +147,11 @@ export default async function PublicCreatorPage({ params }: Props) {
         <h2 id="perfil-posts" className="font-display text-title-sm font-bold">
           {t.postsTitle}
         </h2>
-        <CreatorPosts handle={creator.handle} initial={posts ?? { posts: [], nextBefore: null }} />
+        <CreatorPosts
+          handle={creator.handle}
+          initial={posts ?? { posts: [], nextBefore: null }}
+          plans={plans?.plans ?? []}
+        />
       </section>
     </article>
   );

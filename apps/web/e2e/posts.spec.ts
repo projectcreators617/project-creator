@@ -67,7 +67,7 @@ test("critério de saída: post público e exclusivo, exclusivo bloqueado inclus
   await page.getByRole("link", { name: "Novo post" }).first().click();
   await page.getByLabel("Título (opcional)").fill(secretTitle);
   await page.getByLabel("Texto", { exact: true }).fill(secretText);
-  await page.getByLabel("Só assinantes").check();
+  await page.getByLabel("Só assinantes", { exact: true }).check();
   await page.getByLabel("Título da prévia").fill("Prévia dos bastidores");
   await page.getByLabel("Trecho da prévia").fill("Um gostinho do processo.");
   await attachImage(page, "post-media", "segredo.png");

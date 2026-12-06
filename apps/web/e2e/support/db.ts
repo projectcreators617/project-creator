@@ -88,3 +88,36 @@ export async function createPublicPost(handle: string, title: string): Promise<s
   });
   return post.id;
 }
+
+/** Plano com preço, direto no banco (a criação pela tela tem o próprio teste). */
+export async function createPlan(handle: string, name: string, amountCents: number) {
+  const db = testDb();
+  const creator = await db.creatorProfile.findUniqueOrThrow({ where: { handle } });
+  return db.plan.create({
+    data: {
+      creatorId: creator.id,
+      name,
+      benefits: ["Posts exclusivos"],
+      prices: { create: { amountCents } },
+    },
+  });
+}
+
+/** Post exclusivo de um plano, publicado direto no banco, com prévia. */
+export async function createPlanPost(handle: string, planId: string, title: string) {
+  const db = testDb();
+  const creator = await db.creatorProfile.findUniqueOrThrow({ where: { handle } });
+  return db.post.create({
+    data: {
+      creatorId: creator.id,
+      title,
+      bodySource: "Texto exclusivo do plano.",
+      bodyHtml: "<p>Texto exclusivo do plano.</p>",
+      previewTitle: `Prévia: ${title}`,
+      status: "PUBLISHED",
+      visibility: "PLANS",
+      publishedAt: new Date(),
+      plans: { create: [{ planId }] },
+    },
+  });
+}

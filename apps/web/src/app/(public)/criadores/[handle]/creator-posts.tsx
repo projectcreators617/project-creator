@@ -22,22 +22,39 @@ const t = MESSAGES.publicProfile;
 /**
  * Posts do perfil. A primeira página chega do servidor como visitante (para buscadores);
  * com sessão aberta, é buscada de novo com o cookie, e a API libera o que a pessoa pode
- * ver (o próprio criador; assinantes a partir da Fase 3).
+ * ver (o próprio criador e quem assina um plano que libera o post).
  */
 export function CreatorPosts({
   handle,
   initial,
+  plans,
 }: {
   handle: string;
   initial: CreatorPostsResponse;
+  /** Planos à venda: o post bloqueado oferece o caminho para assinar. */
+  plans: SellingPlan[];
 }) {
   const { state } = useAuth();
-  if (state.status === "loading") return <Feed key="anon" handle={handle} initial={initial} />;
+  if (state.status === "loading") {
+    return <Feed key="anon" handle={handle} initial={initial} plans={plans} />;
+  }
   const viewer = state.status === "authenticated" ? state.user.id : "anon";
-  return <Feed key={viewer} handle={handle} initial={viewer === "anon" ? initial : null} />;
+  return (
+    <Feed key={viewer} handle={handle} initial={viewer === "anon" ? initial : null} plans={plans} />
+  );
 }
 
-function Feed({ handle, initial }: { handle: string; initial: CreatorPostsResponse | null }) {
+type SellingPlan = { id: string; name: string };
+
+function Feed({
+  handle,
+  initial,
+  plans,
+}: {
+  handle: string;
+  initial: CreatorPostsResponse | null;
+  plans: SellingPlan[];
+}) {
   const path = `/creators/${encodeURIComponent(handle)}/posts`;
   const fetcher = useCallback(
     () => (initial ? Promise.resolve(initial) : api<CreatorPostsResponse>(path)),
@@ -109,7 +126,11 @@ function Feed({ handle, initial }: { handle: string; initial: CreatorPostsRespon
       <ul className="flex flex-col gap-4">
         {posts.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} onMediaError={() => void refresh(post)} />
+            <PostCard
+              post={post}
+              onMediaError={() => void refresh(post)}
+              subscribe={subscribeLink(post, plans)}
+            />
           </li>
         ))}
       </ul>
@@ -125,7 +146,28 @@ function Feed({ handle, initial }: { handle: string; initial: CreatorPostsRespon
   );
 }
 
-export function PostCard({ post, onMediaError }: { post: PublicPost; onMediaError: () => void }) {
+/** Caminho para liberar o post: o plano certo (posts por plano) ou a lista de planos. */
+function subscribeLink(
+  post: PublicPost,
+  plans: SellingPlan[],
+): { href: string; planName?: string } | null {
+  if (!post.locked || plans.length === 0) return null;
+  if (post.visibility === "PLANS") {
+    const plan = plans.find((item) => post.plans.some((allowed) => allowed.id === item.id));
+    return plan ? { href: `/assinar/${plan.id}`, planName: plan.name } : null;
+  }
+  return { href: "#perfil-planos" };
+}
+
+export function PostCard({
+  post,
+  onMediaError,
+  subscribe = null,
+}: {
+  post: PublicPost;
+  onMediaError: () => void;
+  subscribe?: { href: string; planName?: string } | null;
+}) {
   const [revealed, setRevealed] = useState(false);
   const date = <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>;
 
@@ -144,6 +186,8 @@ export function PostCard({ post, onMediaError }: { post: PublicPost; onMediaErro
           {...(post.preview?.text ? { teaser: post.preview.text } : {})}
           imageUrl={post.preview?.imageUrl ?? null}
           meta={date}
+          {...(subscribe ? { subscribeHref: subscribe.href } : {})}
+          {...(subscribe?.planName ? { planName: subscribe.planName } : {})}
         />
         {report}
       </div>

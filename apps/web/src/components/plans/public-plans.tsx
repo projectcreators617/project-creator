@@ -1,8 +1,9 @@
 /**
  * Planos à venda no perfil público (§4.1). Só chegam planos ativos de criador verificado;
- * a API decide. Preço em centavos, mostrado em reais.
+ * a API decide. Preço em centavos, mostrado em reais. "Assinar" leva ao checkout (login antes).
  */
 import type { PublicPlan } from "@pc/contracts";
+import { ButtonLink } from "@/components/ds/button";
 import { Card, MoneyDisplay } from "@/components/ds/display";
 import { IconCheck } from "@/components/ds/icons";
 import { MESSAGES } from "@/messages/pt-BR";
@@ -30,6 +31,13 @@ export function PublicPlans({ plans }: { plans: PublicPlan[] }) {
                 ))}
               </ul>
             ) : null}
+            <ButtonLink
+              href={`/assinar/${plan.id}`}
+              className="mt-auto self-start"
+              aria-label={t.subscribe(plan.name)}
+            >
+              {t.subscribeShort}
+            </ButtonLink>
           </Card>
         </li>
       ))}
