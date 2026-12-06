@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import type { CreatorPostsResponse, PublicCreator } from "@pc/contracts";
+import type { CreatorPostsResponse, PublicCreator, PublicPlan } from "@pc/contracts";
 import { Avatar, Badge } from "@/components/ds/display";
 import { fetchPublic } from "@/lib/server-api";
 import { serverConfig } from "@/lib/server-config";
@@ -9,6 +9,7 @@ import { publicRobots } from "@/lib/seo";
 import { MESSAGES } from "@/messages/pt-BR";
 import { FavoriteButton } from "@/components/engagement/favorite-button";
 import { ReportButton } from "@/components/engagement/report-button";
+import { PublicPlans } from "@/components/plans/public-plans";
 import { CreatorPosts } from "./creator-posts";
 
 const t = MESSAGES.publicProfile;
@@ -56,9 +57,11 @@ export default async function PublicCreatorPage({ params }: Props) {
   const creator = await loadCreator((await params).handle);
   if (!creator) notFound();
   // Primeira página como visitante; a sessão (se houver) é aplicada no navegador.
-  const posts = (await fetchPublic<CreatorPostsResponse>(
-    `/creators/${encodeURIComponent(creator.handle)}/posts`,
-  )) ?? { posts: [], nextBefore: null };
+  const path = `/creators/${encodeURIComponent(creator.handle)}`;
+  const [posts, plans] = await Promise.all([
+    fetchPublic<CreatorPostsResponse>(`${path}/posts`),
+    fetchPublic<{ plans: PublicPlan[] }>(`${path}/plans`),
+  ]);
 
   return (
     <article className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -132,11 +135,19 @@ export default async function PublicCreatorPage({ params }: Props) {
           </ul>
         </section>
       ) : null}
+      {plans && plans.plans.length > 0 ? (
+        <section className="flex flex-col gap-4 px-2" aria-labelledby="perfil-planos">
+          <h2 id="perfil-planos" className="font-display text-title-sm font-bold">
+            {t.plansTitle}
+          </h2>
+          <PublicPlans plans={plans.plans} />
+        </section>
+      ) : null}
       <section className="flex flex-col gap-4 px-2" aria-labelledby="perfil-posts">
         <h2 id="perfil-posts" className="font-display text-title-sm font-bold">
           {t.postsTitle}
         </h2>
-        <CreatorPosts handle={creator.handle} initial={posts} />
+        <CreatorPosts handle={creator.handle} initial={posts ?? { posts: [], nextBefore: null }} />
       </section>
     </article>
   );

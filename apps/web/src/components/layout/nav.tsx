@@ -9,6 +9,7 @@ import {
   IconHome,
   IconInbox,
   IconShield,
+  IconTag,
   IconUpload,
   IconUser,
 } from "@/components/ds/icons";
@@ -35,6 +36,7 @@ export const SUBSCRIBER_NAV: readonly NavItem[] = [
 export const CREATOR_NAV: readonly NavItem[] = [
   { href: "/criador", label: MESSAGES.layout.creatorNav.overview, icon: <IconHome /> },
   { href: "/criador/posts", label: MESSAGES.layout.creatorNav.posts, icon: <IconUpload /> },
+  { href: "/criador/planos", label: MESSAGES.layout.creatorNav.plans, icon: <IconTag /> },
   { href: "/criador/perfil", label: MESSAGES.layout.creatorNav.profile, icon: <IconUser /> },
   { href: "/criador/verificacao", label: MESSAGES.layout.creatorNav.kyc, icon: <IconShield /> },
 ];

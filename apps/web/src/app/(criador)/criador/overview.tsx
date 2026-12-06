@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { OwnCreatorProfile, OwnPost } from "@pc/contracts";
+import type { OwnCreatorProfile, OwnPlansResponse, OwnPost } from "@pc/contracts";
 import { Button, ButtonLink } from "@/components/ds/button";
 import { Alert, Card, LoadingRegion, Skeleton } from "@/components/ds/display";
 import { Stepper, type Step } from "@/components/ds/data";
@@ -19,16 +19,20 @@ export function isProfileComplete(profile: OwnCreatorProfile): boolean {
 }
 
 /**
- * Etapas do onboarding (§4.2). Entram só as que já têm tela; recebimento e planos chegam
- * na Fase 3.
+ * Etapas do onboarding (§4.2). Entram só as que já têm tela; os dados de recebimento
+ * entram com os repasses.
  */
-export function onboardingSteps(profile: OwnCreatorProfile, hasPublished: boolean): Step[] {
+export function onboardingSteps(
+  profile: OwnCreatorProfile,
+  progress: { hasPlan: boolean; hasPublished: boolean },
+): Step[] {
   const done = {
     profile: isProfileComplete(profile),
     identity: profile.kycApproved,
-    firstPost: hasPublished,
+    firstPlan: progress.hasPlan,
+    firstPost: progress.hasPublished,
   };
-  const order = ["profile", "identity", "firstPost"] as const;
+  const order = ["profile", "identity", "firstPlan", "firstPost"] as const;
   // A etapa atual é a primeira que falta; as seguintes ficam "a fazer".
   const current = order.find((id) => !done[id]);
   return order.map((id) => ({
@@ -38,7 +42,13 @@ export function onboardingSteps(profile: OwnCreatorProfile, hasPublished: boolea
   }));
 }
 
-const loadPublished = () => api<{ posts: OwnPost[] }>("/me/posts?status=PUBLISHED");
+const loadProgress = async () => {
+  const [published, plans] = await Promise.all([
+    api<{ posts: OwnPost[] }>("/me/posts?status=PUBLISHED"),
+    api<OwnPlansResponse>("/me/plans"),
+  ]);
+  return { hasPublished: published.posts.length > 0, hasPlan: plans.plans.length > 0 };
+};
 
 const noSubscribe = () => () => {};
 
@@ -64,7 +74,7 @@ export function CreatorOverview() {
 }
 
 function Checklist({ profile }: { profile: OwnCreatorProfile }) {
-  const { data } = useLoader(loadPublished);
+  const { data } = useLoader(loadProgress);
   if (!data) {
     return (
       <LoadingRegion>
@@ -74,7 +84,7 @@ function Checklist({ profile }: { profile: OwnCreatorProfile }) {
   }
   return (
     <>
-      <Stepper label={t.checklistLabel} steps={onboardingSteps(profile, data.posts.length > 0)} />
+      <Stepper label={t.checklistLabel} steps={onboardingSteps(profile, data)} />
       <div className="flex flex-wrap gap-3">
         <ButtonLink href="/criador/perfil" variant="secondary">
           {t.editProfile}
@@ -84,6 +94,9 @@ function Checklist({ profile }: { profile: OwnCreatorProfile }) {
             {t.verifyIdentity}
           </ButtonLink>
         )}
+        <ButtonLink href="/criador/planos/novo" variant="secondary">
+          {t.newPlan}
+        </ButtonLink>
         <ButtonLink href="/criador/posts/novo" variant="secondary">
           {t.newPost}
         </ButtonLink>

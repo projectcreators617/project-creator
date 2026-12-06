@@ -49,7 +49,7 @@ test("criador verifica a identidade no simulador: recusa, nova tentativa e aprov
 
   // Verificada: o perfil sai de "em configuração" e a etapa aparece concluída.
   await page.goto("/criador");
-  await expect(main.getByText("1 de 3")).toBeVisible();
+  await expect(main.getByText("1 de 4")).toBeVisible();
   await expect(main.getByText("Seu perfil está em configuração", { exact: false })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Verificar identidade" })).toHaveCount(0);
   expect(errors).toEqual([]);

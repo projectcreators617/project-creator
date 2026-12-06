@@ -26,11 +26,22 @@ describe("onboarding do criador", () => {
       avatar: { id: "01a24842-e479-752a-ab9d-7c7cd5cbad7d", url: "/x.webp" },
     };
     expect(isProfileComplete(complete)).toBe(true);
-    const steps = (profile: OwnCreatorProfile, published: boolean) =>
-      onboardingSteps(profile, published).map((step) => step.status);
-    expect(steps(complete, false)).toEqual(["done", "current", "todo"]);
-    expect(steps({ ...complete, kycApproved: true }, false)).toEqual(["done", "done", "current"]);
-    expect(steps(base, false)).toEqual(["current", "todo", "todo"]);
-    expect(steps(base, true)).toEqual(["current", "todo", "done"]);
+    const steps = (profile: OwnCreatorProfile, hasPlan: boolean, hasPublished: boolean) =>
+      onboardingSteps(profile, { hasPlan, hasPublished }).map((step) => step.status);
+    expect(steps(complete, false, false)).toEqual(["done", "current", "todo", "todo"]);
+    expect(steps({ ...complete, kycApproved: true }, false, false)).toEqual([
+      "done",
+      "done",
+      "current",
+      "todo",
+    ]);
+    expect(steps({ ...complete, kycApproved: true }, true, false)).toEqual([
+      "done",
+      "done",
+      "done",
+      "current",
+    ]);
+    expect(steps(base, false, false)).toEqual(["current", "todo", "todo", "todo"]);
+    expect(steps(base, false, true)).toEqual(["current", "todo", "todo", "done"]);
   });
 });
