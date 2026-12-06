@@ -9,7 +9,7 @@ A §10.2 pede uma interface `PaymentProvider` e primeiro um simulador com cenár
 
 ## Decisão
 
-**Interface** (`apps/api/src/providers/payments`): criar cobrança Pix e de cartão, cancelar, consultar, listar para conciliação, validar e traduzir aviso. Ficam para quando forem usadas: reembolso e chargeback (T7), repasse (T8) e cobrança recorrente de cartão (T6). Cartão só chega como token gerado no navegador pelo SDK do provedor; nenhum dado de cartão passa ou fica na plataforma.
+**Interface** (`apps/api/src/providers/payments`): criar cobrança Pix e de cartão, cancelar, consultar, listar para conciliação, validar e traduzir aviso. Ficam para quando forem usadas: reembolso e chargeback (T7, feitos: [ADR 0025](0025-reembolso-contestacao-e-conciliacao.md)), repasse (T8) e cobrança recorrente de cartão (T6). Cartão só chega como token gerado no navegador pelo SDK do provedor; nenhum dado de cartão passa ou fica na plataforma.
 
 **Simulador (`SandboxPaymentProvider`).**
 

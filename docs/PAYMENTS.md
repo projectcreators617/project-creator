@@ -75,7 +75,7 @@ Detalhes em [ADR 0023](adr/0023-assinaturas-checkout-e-acesso.md). O estado só 
 - Cartão: cobrado no vencimento com o token do provedor guardado na assinatura.
 - Sem pagamento no vencimento: atrasada. Sem cobrança pendente (cartão recusado, Pix expirado), um novo Pix até o fim da carência.
 - Carência (`pastDueGraceDays`) esgotada: cobranças pendentes canceladas no provedor; se nada foi pago, encerrada.
-- Cada cobrança de renovação guarda o período que paga (`periodStart`); pagamento para um período já pago é duplicidade e vai para a auditoria (T7 reembolsa).
+- Cada cobrança de renovação guarda o período que paga (`periodStart`); pagamento para um período já pago é excedente (ver Reembolso abaixo).
 
 **Cancelar e reativar:** pelo assinante, em dois cliques (botão e confirmação). Vale para o fim do período pago, cancela a renovação pendente no provedor e pode ser desfeito até lá. Tela em **Conta → Assinaturas**.
 
@@ -83,14 +83,26 @@ Detalhes em [ADR 0023](adr/0023-assinaturas-checkout-e-acesso.md). O estado só 
 
 **Checkout:** resumo, próxima cobrança, política vinda da configuração, Pix ("copia e cola") ou cartão por token. No sandbox, a tela da assinatura tem um simulador para aprovar, expirar ou recusar a cobrança. Ninguém assina o próprio perfil, e há só uma assinatura em aberto por pessoa e criador.
 
+## Reembolso, contestação e conciliação (§10.8, §10.9)
+
+Detalhes em [ADR 0025](adr/0025-reembolso-contestacao-e-conciliacao.md).
+
+- **Assinante** (D51): reembolso integral da primeira cobrança em até `firstChargeRefundDays` da confirmação, ainda no primeiro período; uma vez por plano. Botão "Pedir reembolso" na tela da assinatura.
+- **Administração** (D52): qualquer cobrança confirmada, com motivo, só super administrador, em **Administração → Financeiro**.
+- O pedido é gravado antes de ir ao provedor (`Refund`); recusado, fica como falha e abre divergência; o job `refund-process` (a cada 5 minutos) envia o que ficou para trás.
+- Reembolso ou contestação da cobrança que paga o período atual encerra a assinatura e revoga o acesso. De outra cobrança, a assinatura continua e o assinante é avisado.
+- **Excedente** (pagamento em duplicidade ou depois do fim): marcado `surplus`; `duplicatePaymentAction` decide entre reembolso automático (`REFUND`) e divergência para a administração (`ALERT`, padrão).
+- **Contestação no cartão:** no sandbox, cenário "contestação" do simulador. Resultado da disputa e tarifa ficam para o provedor real.
+- **Conciliação** (`reconciliation-run`, todo dia às 4h15, ou "Conferir agora"): cobranças das últimas 48 horas comparadas com o provedor. Aviso perdido é aplicado; estado ou valor que não bate, cobrança desconhecida e ledger desequilibrado viram divergência, sem duplicar.
+
 ## Ledger (§10.5)
 
 Contas: `provider_clearing`, `provider_fees`, `platform_revenue`, `refunds`, `chargebacks` e, por criador, `creator_pending`, `creator_available` e `creator_paid_out`. Positivo = débito, negativo = crédito; cada transação soma zero, o que o banco confere no COMMIT. Código em `apps/api/src/modules/ledger`.
 
-| Operação               | Situação                                |
-| ---------------------- | --------------------------------------- |
-| Pagamento confirmado   | Pronto (T3), aguardando o checkout (T5) |
-| Estorno de lançamento  | Pronto (T3)                             |
-| Liberação de saldo     | T8                                      |
-| Reembolso e chargeback | T7                                      |
-| Repasse simulado       | T8                                      |
+| Operação               | Situação                      |
+| ---------------------- | ----------------------------- |
+| Pagamento confirmado   | Pronto (T3, usado desde a T5) |
+| Estorno de lançamento  | Pronto (T3)                   |
+| Liberação de saldo     | T8                            |
+| Reembolso e chargeback | Pronto (T7)                   |
+| Repasse simulado       | T8                            |

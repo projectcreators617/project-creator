@@ -62,6 +62,11 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/admin/creator-applications/{id}/approve` | 200                    |
 | `POST`   | `/v1/admin/creator-applications/{id}/reject`  | 200                    |
 | `POST`   | `/v1/admin/creator-invites`                   | 202                    |
+| `GET`    | `/v1/admin/payments`                          | 200                    |
+| `POST`   | `/v1/admin/payments/{id}/refund`              | 200                    |
+| `GET`    | `/v1/admin/reconciliation`                    | 200                    |
+| `POST`   | `/v1/admin/reconciliation/{id}/resolve`       | 204                    |
+| `POST`   | `/v1/admin/reconciliation/run`                | 200                    |
 | `GET`    | `/v1/admin/reports`                           | 200                    |
 | `POST`   | `/v1/auth/email/change`                       | 202                    |
 | `POST`   | `/v1/auth/email/confirm`                      | 200                    |
@@ -128,6 +133,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `GET`    | `/v1/me/subscriptions/{id}`                   | 200                    |
 | `POST`   | `/v1/me/subscriptions/{id}/cancel`            | 200                    |
 | `POST`   | `/v1/me/subscriptions/{id}/reactivate`        | 200                    |
+| `POST`   | `/v1/me/subscriptions/{id}/refund`            | 200                    |
 | `GET`    | `/v1/media/{id}`                              | 200                    |
 | `DELETE` | `/v1/media/{id}`                              | 200                    |
 | `POST`   | `/v1/media/{id}/complete`                     | 200                    |

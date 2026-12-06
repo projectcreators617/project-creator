@@ -32,7 +32,7 @@ A §9.2 define a máquina de estados da assinatura e diz que o estado só muda p
 - Primeira cobrança confirmada (resposta, aviso ou consulta ao provedor) → `ACTIVE`, com período de um mês (mesmo dia do mês seguinte, ou o último dia se o mês for mais curto).
 - Primeira cobrança recusada, expirada ou cancelada → `EXPIRED`. O usuário pode assinar de novo.
 - Job a cada 5 minutos: assinatura pendente além de `firstPaymentExpiryHours` é conferida no provedor; se continua pendente, a cobrança é cancelada lá e a resposta aplicada.
-- Dinheiro que chega depois de a assinatura terminar não reabre a assinatura (transição inexistente): fica na auditoria (`subscription.payment_after_end`) para reembolso na conciliação (T7).
+- Dinheiro que chega depois de a assinatura terminar não reabre a assinatura (transição inexistente): fica na auditoria (`subscription.payment_after_end`) para reembolso na conciliação (T7, feito: [ADR 0025](0025-reembolso-contestacao-e-conciliacao.md)).
 - Renovação, atraso, cancelamento e reativação usam a mesma tabela: ver [ADR 0024](0024-renovacao-atraso-e-cancelamento.md).
 
 **Acesso** (§9.2): calculado no servidor a cada leitura, a partir do estado e do período (`subscriptionGrantsAccess`). `PAST_DUE` dá acesso só durante a carência e se `pastDueKeepsAccess`. Post `ALL_SUBSCRIBERS`: qualquer plano com acesso. Post `PLANS`: um dos planos ligados. O criador vê tudo do próprio perfil. Uma consulta por criador por página, não por post.

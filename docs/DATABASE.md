@@ -460,6 +460,47 @@ erDiagram
 - **Renovação:** `Payment.periodStart` diz qual período a cobrança paga (só em cobrança de assinatura, CHECK; não muda depois). `Subscription.providerPaymentToken` é o token do cartão no provedor, nunca o número (CHECK: só em assinatura de cartão).
 - **`SubscriptionNotice`** é o outbox dos e-mails de assinatura: nunca apagado; `pc_subscription_notice_guard` só deixa marcar `emailSentAt` uma vez.
 
+### Reembolso, contestação e conciliação
+
+```mermaid
+erDiagram
+  Payment ||--o| Refund : "reembolso"
+  Payment ||--o| Chargeback : "contestação"
+  Payment ||--o{ ReconciliationIssue : "divergências"
+  LedgerTransaction ||--o| Refund : "estorno"
+  LedgerTransaction ||--o| Chargeback : "estorno"
+  Refund {
+    uuid id PK
+    uuid paymentId UK
+    RefundReason reason "FIRST_CHARGE_WINDOW, ADMIN_GRANTED, DUPLICATE_PAYMENT"
+    RefundStatus status "REQUESTED, SUCCEEDED, FAILED"
+    int amountCents "igual ao pagamento"
+    int attempts
+    string note "motivo da administração"
+    uuid ledgerTransactionId UK "só quando concluído"
+  }
+  Chargeback {
+    uuid id PK
+    uuid paymentId UK
+    int amountCents
+    uuid ledgerTransactionId UK
+    timestamptz occurredAt
+  }
+  ReconciliationIssue {
+    uuid id PK
+    ReconciliationIssueKind kind
+    ReconciliationIssueStatus status "OPEN, RESOLVED"
+    string dedupeKey UK
+    json details
+    string resolutionNote
+  }
+```
+
+- **`Payment`** ganhou os estados `REFUNDED` e `CHARGED_BACK` (CHECK: só com `refundedAt`/`chargedBackAt` e depois de confirmado), e `surplus` (pagamento excedente, só em cobrança confirmada ou devolvida).
+- **`pc_refund_guard`**: valor e marca de teste iguais aos do pagamento, que precisa estar confirmado; dados centrais não mudam; estados só `REQUESTED → SUCCEEDED`, `REQUESTED → FAILED` e `FAILED → REQUESTED`. CHECK: concluído tem data e lançamento; falha tem motivo; reembolso da administração tem quem pediu e nota. Nunca apagado.
+- **`Chargeback`** não muda nem é apagado.
+- **`ReconciliationIssue`**: uma por `dedupeKey`; o que foi encontrado não muda; depois de resolvida, nada muda (`pc_reconciliation_issue_guard`); resolvida exige data, quem resolveu e nota. Nunca apagada.
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

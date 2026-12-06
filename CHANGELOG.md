@@ -32,6 +32,11 @@ O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, se
 - **Minhas assinaturas** (Conta → Assinaturas): lista com estado, próxima cobrança ou fim do acesso; a tela da assinatura mostra o Pix da renovação e o prazo da carência.
 - **Avisos de assinatura** no app e por e-mail: ativação, Pix da renovação, atraso, cancelamento e encerramento, e para o criador novo assinante, cancelamento e encerramento. Cada e-mail sai uma vez só.
 - Pagamento em duplicidade para o mesmo período fica registrado na auditoria para reembolso.
+- **Reembolso da primeira cobrança** (ADR 0025): o assinante pede na tela da assinatura, dentro do prazo configurado e uma vez por plano; a assinatura é encerrada e o acesso termina quando o provedor confirma.
+- **Reembolso pela administração**, com motivo, e **contestação no cartão** (cenário novo no simulador). Ambos desfazem a divisão do pagamento no ledger e avisam assinante e criador.
+- **Pagamento excedente** (em duplicidade ou depois do fim da assinatura): reembolso automático ou alerta, conforme a configuração.
+- **Conciliação diária** com o provedor: aviso perdido é aplicado sozinho; estado ou valor diferente, cobrança desconhecida e ledger desequilibrado viram divergência.
+- **Administração → Financeiro:** divergências da conciliação (resolver com nota, conferir agora) e lista de pagamentos com filtro e reembolso. Consultar é de toda a administração; agir, só do super administrador.
 
 ### Alterado
 

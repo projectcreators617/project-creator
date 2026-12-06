@@ -36,4 +36,4 @@ A T5 criou a assinatura, a primeira cobrança e a máquina de estados. Falta o c
 
 - Aviso de "cartão vai vencer" não é possível no simulador (não há data de validade no token). Fica para o adaptador real, se o provedor informar.
 - A primeira cobrança no cartão grava o token do teste; trocar o cartão da assinatura fica para quando houver SDK de cartão do provedor.
-- Reembolso de pagamento em duplicidade e conciliação: T7.
+- Reembolso de pagamento em duplicidade e conciliação: feitos na T7 ([ADR 0025](0025-reembolso-contestacao-e-conciliacao.md)).
