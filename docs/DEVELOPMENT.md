@@ -71,6 +71,12 @@ O `prisma migrate dev` exige terminal interativo, que não está disponível par
 4. Aplique com `pnpm db:migrate` e regenere o cliente com `pnpm db:generate`.
 5. Confira que não sobrou diferença: o mesmo `migrate diff` com `--exit-code` deve retornar 0.
 
+Cuidados que já apareceram:
+
+- **Regras que o Prisma não expressa** (CHECK, índice parcial, índice de expressão) vão escritas à mão no fim do `migration.sql`. O `migrate diff` ignora o que o Prisma não representa; um índice simples com operador especial (como `gin_trgm_ops`) precisa estar declarado no schema, senão o diff pede para apagá-lo.
+- **Funções usadas em índice** precisam ser `IMMUTABLE` e chamar outras funções com o schema (`public.pc_unaccent`): o PostgreSQL calcula o índice com `search_path` restrito.
+- **Migration que falhou no meio:** corrija o SQL de modo que possa rodar de novo (`CREATE OR REPLACE`, `IF NOT EXISTS`), marque a tentativa com `pnpm exec prisma migrate resolve --config prisma.config.ts --rolled-back <nome>` e rode `pnpm db:migrate`. Isso só atualiza o registro de migrations; não apaga dados.
+
 Quem tem terminal interativo pode usar `pnpm db:migrate:dev`. O banco de teste recebe as migrations automaticamente quando os testes rodam.
 
 ## Testes
@@ -81,4 +87,8 @@ Quem tem terminal interativo pode usar `pnpm db:migrate:dev`. O banco de teste r
   - Lê os e-mails no Mailpit e verifica acessibilidade com axe: violação grave ou crítica reprova.
   - Os testes marcados `@mobile` rodam também com a tela de um celular.
   - Todos os cadastros vêm do mesmo IP. A API dos testes E2E aceita 60 cadastros por hora (`RATE_LIMIT_REGISTER_PER_HOUR`); em qualquer outro ambiente o padrão é 10.
-- **Contas de demonstração:** `pnpm db:seed:demo` (só local e teste). A senha é o `DEMO_PASSWORD` do `.env`.
+- **Dados de demonstração:** `pnpm db:seed:demo` (só local e teste), idempotente. A senha de todas as contas é o `DEMO_PASSWORD` do `.env`.
+  - `user@demo.local`, `admin@demo.local` e `superadmin@demo.local` (a área administrativa pede ativar o 2FA no primeiro acesso);
+  - `creator@demo.local`, com o perfil `@demo_criador` em configuração, para testar o onboarding e o simulador de verificação de identidade;
+  - 10 criadores ativos (`ceramica@demo.local`, `violao@demo.local` etc., perfis `@demo_*`), com categorias e três posts cada (dois públicos e um exclusivo). Não têm foto: o envio de imagens é testado pela tela.
+- **Aviso conhecido:** os testes de integração e os E2E usam o mesmo banco de teste. O worker dos E2E pode registrar `ENOENT` ao tentar processar mídias que os testes de integração deixaram na fila (os arquivos deles ficam numa pasta temporária). Não afeta os resultados.

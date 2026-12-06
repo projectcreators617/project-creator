@@ -33,7 +33,7 @@ A Fase 2 recebe fotos e vídeos dos criadores (PRODUCT_SPEC §7.2 e §7.3). O fu
    - calcula o SHA-256 e passa o arquivo pela varredura por hash (`CsamScanProvider`; sandbox até a Fase 6, D67);
    - se houver correspondência: quarentena, arquivo preservado, registro na auditoria e nada apagado (§15.1);
    - imagens: o sharp corrige a orientação e gera as variantes `thumb` (320 px), `medium` (1280 px) e `full` (2560 px) em WebP, **sem nenhum metadado**; o original enviado, que pode ter EXIF ou GPS, é apagado em seguida;
-   - vídeos: entregues como foram enviados (D64).
+   - vídeos: entregues como foram enviados (D64). A capa é uma imagem que o criador envia como mídia de post e liga ao vídeo (`PostMedia.posterId`); ela segue a mesma regra de acesso do vídeo e só sai junto com ele.
 4. **Limpeza diária** (`media-cleanup`, 3h30 de Brasília): envios abandonados em `PENDING_UPLOAD` há mais de 24 horas são apagados.
 
 **O banco também protege as regras.**
@@ -45,5 +45,5 @@ A Fase 2 recebe fotos e vídeos dos criadores (PRODUCT_SPEC §7.2 e §7.3). O fu
 ## Consequências
 
 - Trocar para o R2 é escrever um `R2StorageProvider` (URLs pré-assinadas da API S3 do R2) e configurar o CORS do bucket. Nenhuma regra de negócio muda.
-- **Risco aceito no MVP:** sem ffmpeg, metadados dentro de arquivos de vídeo (que podem incluir localização) não são removidos. A interface do criador deve avisar isso até a conversão de vídeo existir.
+- **Risco aceito no MVP:** sem ffmpeg, metadados dentro de arquivos de vídeo (que podem incluir localização) não são removidos. O editor de post avisa isso sempre que há um vídeo, até a conversão de vídeo existir.
 - Um arquivo em quarentena só sai do ar. A fila de moderação da Fase 4 decide o resto.

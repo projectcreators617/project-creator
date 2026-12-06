@@ -10,9 +10,9 @@ PostgreSQL 17 com Prisma 7. O schema fica em [`packages/db/prisma/schema.prisma`
 - **Exclusão:** contas usam exclusão lógica (`deletedAt`). Dados ligados a consentimento e auditoria usam `onDelete: Restrict`: não somem junto com o usuário.
 - **Auditoria imutável:** um gatilho no banco recusa `UPDATE`, `DELETE` e `TRUNCATE` em `AuditLog`.
 - **Dinheiro (a partir da Fase 3):** centavos inteiros (`Int`/`BigInt`), nunca `Float`, em ledger de partidas dobradas.
-- **Dados de demonstração:** `User.isDemo = true`, criados só pelo `pnpm db:seed:demo`.
+- **Dados de demonstração:** `User.isDemo = true`, criados só pelo `pnpm db:seed:demo` (4 contas, uma por papel, e 10 criadores fictícios com posts, marcados com "(demo)" no nome).
 
-## Modelo atual (Fase 1A)
+## Contas e autenticação (Fase 1A)
 
 ```mermaid
 erDiagram
@@ -90,7 +90,7 @@ erDiagram
   ConsentRecord {
     uuid id PK
     uuid userId FK
-    ConsentKind kind "TERMS_OF_USE, PRIVACY_POLICY, AGE_DECLARATION_18"
+    ConsentKind kind "TERMS_OF_USE, PRIVACY_POLICY, AGE_DECLARATION_18, CONTENT_POLICY"
     string version
     timestamptz acceptedAt
     string ipAddress
@@ -120,6 +120,161 @@ Tabelas sem relação com `User`:
 | `FeatureFlag`     | Liga e desliga funcionalidades. O seed base cria `adult_content`, `creator_open_signup` e `pix_automatic`, todas desligadas.               |
 
 A fila de jobs do pg-boss fica no schema `pgboss`, criado e mantido pela própria biblioteca.
+
+## Núcleo da plataforma (Fase 2)
+
+```mermaid
+erDiagram
+  User ||--o{ CreatorApplication : "candidata-se"
+  User ||--o{ CreatorInvite : "cria ou usa"
+  User ||--o| CreatorProfile : "é criador"
+  User ||--o{ MediaAsset : "envia"
+  User ||--o{ Favorite : "favorita"
+  User ||--o{ Notification : "recebe"
+  User |o--o{ Report : "denuncia (vazio se visitante)"
+  CreatorProfile ||--o{ CreatorCategory : "está em"
+  Category ||--o{ CreatorCategory : "agrupa"
+  CreatorProfile ||--o{ KycVerification : "verifica identidade"
+  CreatorProfile ||--o{ Post : "publica"
+  CreatorProfile ||--o{ ParticipantConsent : "registra"
+  CreatorProfile |o--o| MediaAsset : "avatar e capa"
+  Post ||--o{ PostMedia : "contém"
+  MediaAsset ||--o| PostMedia : "usada em"
+  MediaAsset |o--o| PostMedia : "capa de vídeo"
+  Post |o--o| MediaAsset : "imagem de prévia"
+  CreatorProfile ||--o{ Favorite : "é favoritado"
+  CreatorProfile ||--o{ Report : "é denunciado"
+  Post |o--o{ Report : "é denunciado"
+
+  CreatorApplication {
+    uuid id PK
+    uuid userId FK
+    string desiredHandle
+    string pitch
+    json links
+    string[] categorySlugs
+    CreatorApplicationStatus status "PENDING, APPROVED, REJECTED, WITHDRAWN"
+    uuid reviewedById FK
+    string decisionReason
+  }
+  CreatorInvite {
+    uuid id PK
+    string tokenHash UK
+    string email
+    uuid createdById FK
+    timestamptz expiresAt
+    uuid usedById FK
+    timestamptz revokedAt
+  }
+  CreatorProfile {
+    uuid id PK
+    uuid userId FK,UK
+    string handle UK "minúsculo (CHECK)"
+    string publicName
+    string bio
+    json links
+    boolean showSubscriberCount
+    CreatorStatus status "ONBOARDING, ACTIVE, SUSPENDED, CLOSED"
+    timestamptz kycApprovedAt
+    uuid avatarId FK,UK
+    uuid coverId FK,UK
+  }
+  Category {
+    uuid id PK
+    string slug UK
+    string name
+    int sortOrder
+    boolean active
+  }
+  CreatorCategory {
+    uuid creatorId PK,FK
+    uuid categoryId PK,FK
+  }
+  KycVerification {
+    uuid id PK
+    uuid creatorId FK "uma PENDING por criador (índice parcial)"
+    string provider
+    string providerReference "único por provedor"
+    KycStatus status "PENDING, APPROVED, REJECTED"
+    string rejectionReason
+    timestamptz decidedAt
+  }
+  MediaAsset {
+    uuid id PK
+    uuid ownerId FK
+    MediaKind kind "IMAGE, VIDEO"
+    MediaPurpose purpose "AVATAR, COVER, POST, POST_PREVIEW"
+    MediaStatus status "PENDING_UPLOAD, PROCESSING, READY, REJECTED, QUARANTINED, DELETED"
+    StorageBucket bucket "PUBLIC, PRIVATE"
+    string storageKey UK "sem id de usuário"
+    json variants
+    string sha256
+  }
+  Post {
+    uuid id PK
+    uuid creatorId FK
+    PostStatus status "DRAFT, SCHEDULED, PUBLISHED, ARCHIVED, REMOVED_BY_MODERATION"
+    PostVisibility visibility "PUBLIC, ALL_SUBSCRIBERS"
+    PostRating rating "GENERAL, SENSITIVE"
+    string title
+    string bodySource
+    string bodyHtml "sanitizado"
+    string previewTitle
+    string previewText
+    uuid previewImageId FK,UK
+    timestamptz scheduledAt
+    timestamptz publishedAt
+    timestamptz deletedAt
+  }
+  PostMedia {
+    uuid postId PK,FK
+    uuid mediaId PK,FK,UK
+    int position
+    uuid posterId FK,UK "capa do vídeo (D64)"
+  }
+  ParticipantConsent {
+    uuid id PK
+    uuid creatorId FK
+    string participantName
+    timestamptz adultDeclaredAt
+    string documentReference
+    timestamptz revokedAt
+  }
+  Favorite {
+    uuid userId PK,FK
+    uuid creatorId PK,FK
+  }
+  Notification {
+    uuid id PK
+    uuid userId FK
+    NotificationType type
+    string title
+    string body
+    string link "só caminho interno (CHECK)"
+    timestamptz readAt
+  }
+  Report {
+    uuid id PK
+    string protocol UK "DEN-AAAA-NNNNNNNN"
+    uuid reporterUserId FK
+    ReportTargetType targetType "PROFILE, POST"
+    uuid creatorId FK
+    uuid postId FK
+    ReportCategory category
+    int priority "1 = crítica"
+    string description
+    ReportStatus status "OPEN, IN_REVIEW, RESOLVED, DISMISSED"
+    timestamptz resolvedAt
+  }
+```
+
+Regras importantes desta parte:
+
+- **Busca de criadores** (ADR 0019): extensões `unaccent` e `pg_trgm`, funções `pc_unaccent` e `pc_creator_search_document` e índices GIN de expressão. Esses índices só existem na migration `20261206120000_creator_search`, porque o Prisma não os representa; o de trigramas do @handle está no schema.
+- **Mídia:** arquivos de post ficam no bucket privado e saem só por URL assinada curta. Mídia em quarentena nunca é apagada (§15.1). Detalhes no ADR 0016.
+- **Posts:** exclusão lógica; post removido pela moderação fica preservado. Acesso decidido no servidor (ADR 0017).
+- **Denúncias e consentimentos** usam `Restrict`: não somem junto com o usuário, o perfil ou o post.
+- **CHECKs escritos à mão** (no fim de cada migration): tamanhos de texto, datas de agendamento e publicação coerentes com a situação, decisão da verificação de identidade, link interno das notificações, formato do protocolo e alvo da denúncia.
 
 ## Bancos
 

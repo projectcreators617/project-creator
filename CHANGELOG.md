@@ -2,6 +2,38 @@
 
 Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Ainda não há versões publicadas.
 
+## [Não publicado] — Fase 2: núcleo da plataforma
+
+### Adicionado
+
+- **Candidatura e convite de criadores** (D07): formulário com lista de espera, fila de revisão na administração (aprovar ou recusar com motivo) e convite por e-mail para cadastro direto.
+- **Perfil do criador:** nome, bio, links, categorias, foto e capa; página pública `/@handle` renderizada no servidor, com título, descrição e imagem de compartilhamento.
+- **Painel do criador** com primeiros passos (perfil, identidade, primeiro post), editor de perfil, posts e verificação.
+- **Mídia** (ADR 0016): envio direto por URL assinada, armazenamento em pasta local (R2 depois), conferência do arquivo, variantes WebP sem metadados (sharp), bucket privado para mídia de post e quarentena preservada.
+- **Posts** (ADR 0017):
+  - texto com marcação simples, convertido e sanitizado no servidor;
+  - imagens e vídeo, com capa escolhida pelo criador (D64) e aviso sobre os dados internos do arquivo de vídeo; público ou exclusivo; conteúdo sensível com aviso;
+  - rascunho, agendamento no horário de Brasília, arquivamento e exclusão lógica;
+  - Política de Conteúdo aceita antes da primeira publicação.
+- **Controle de acesso ao conteúdo:** post exclusivo sai da API sem texto nem mídia, só com a prévia escolhida pelo criador; a URL direta da mídia responde 403 sem permissão.
+- **Verificação de identidade em sandbox** (ADR 0018): simulador identificado como teste, aprovação libera conteúdo exclusivo e ativa o perfil; produção recusa o modo simulado.
+- **Descoberta e busca** (ADR 0019): `/explorar` com busca sem acentos e tolerante a erros de digitação (PostgreSQL, `unaccent` e `pg_trgm`), filtro por categoria e ordem; páginas `/categorias/<slug>`; categorias na home.
+- **SEO:** `robots.txt`, `sitemap.xml`, endereços canônicos e `noindex` em painéis, links com token e resultados de busca; nada é indexado fora de produção.
+- **Favoritos, central de notificações e denúncias** (ADR 0020): sino com não lidas, avisos de candidatura, verificação e denúncia; denúncia de perfil ou post (também por visitantes) com protocolo, "Minhas denúncias" e fila só leitura para a equipe.
+- **Dados de demonstração:** 10 criadores fictícios com posts, além das contas de cada papel.
+
+### Alterado
+
+- Home com chamada para explorar, categorias e convite para criadores.
+- Barra superior com "Explorar" e o sino de notificações para quem está logado.
+
+### Fica para as próximas fases
+
+- Planos, assinaturas e pagamentos (Fase 3): até lá, conteúdo exclusivo só é visto pelo próprio criador. Filtro por preço e ordem por número de assinantes também chegam com os planos.
+- Preferências de notificação (com o primeiro aviso opcional, Fase 3).
+- Ações de moderação, resposta ao denunciante e direitos autorais com contranotificação (Fase 4).
+- Destaques da home com curadoria da equipe (Fase 4).
+
 ## [Não publicado] — Fase 1B: design system
 
 ### Adicionado

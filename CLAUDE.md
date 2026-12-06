@@ -4,7 +4,7 @@ Plataforma brasileira de assinaturas para criadores. Leia antes de qualquer tare
 
 ## Fase atual
 
-**2 — núcleo da plataforma** (branch `feat/phase-2`). A 1B foi aprovada pelo fundador em 05/12/2026. Ao terminar a 2, entregue o relatório da fase e PARE para aprovação. `PAYMENTS_MODE=sandbox` sempre.
+**2 — núcleo da plataforma** (branch `feat/phase-2`): tarefas T1 a T9 concluídas e relatório da fase entregue em 06/12/2026. **Aguardando aprovação do fundador**; não comece a Fase 3 antes disso. `PAYMENTS_MODE=sandbox` sempre.
 
 GitHub: só a conta `projectcreators617` (repositório `projectcreators617/project-creator`). Push só com autorização do fundador.
 
@@ -14,7 +14,7 @@ GitHub: só a conta `projectcreators617` (repositório `projectcreators617/proje
 | -------------------------------------------------- | ------------------------------------------------------------ |
 | `pnpm services:start` / `stop` / `status`          | PostgreSQL e Mailpit locais (sem Docker, ADR 0004)           |
 | `pnpm db:migrate` / `pnpm db:seed`                 | Aplica migrations / dados base                               |
-| `pnpm db:seed:demo`                                | Contas de demonstração marcadas (só local e teste)           |
+| `pnpm db:seed:demo`                                | Contas e 10 criadores de demonstração (só local e teste)     |
 | `pnpm dev`                                         | Site (3000), API (4000) e worker                             |
 | `pnpm lint`, `pnpm format:check`, `pnpm typecheck` | Verificações estáticas                                       |
 | `pnpm test`                                        | Unidade e integração (usa `DATABASE_URL_TEST`)               |
@@ -25,7 +25,7 @@ Nova migration: `prisma migrate dev` exige terminal interativo. Use `prisma migr
 
 ## Estrutura
 
-- `apps/api`: Fastify 5 + Zod, módulos em `src/modules/<área>`, worker de e-mail (pg-boss).
+- `apps/api`: Fastify 5 + Zod, módulos em `src/modules/<área>`, provedores (e-mail, armazenamento, KYC) em `src/providers`, worker (e-mail, mídia, publicação agendada) com pg-boss.
 - `apps/web`: Next.js 16 (App Router), textos em `src/messages/pt-BR.ts`, E2E em `e2e/`. Design system em `src/components/ds` (tokens em `src/app/globals.css`, ADR 0015), layouts em `src/components/layout`, catálogo em `/catalogo`.
 - `packages/db`: schema Prisma 7, migrations, seed base.
 - `packages/contracts`: schemas Zod e constantes compartilhados (inclusive `BRAND`).
