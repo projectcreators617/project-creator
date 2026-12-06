@@ -98,6 +98,12 @@ export const subscriptionDetailSchema = z.object({
   amountCents: z.number().int().positive(),
   method: paymentMethodSchema,
   currentPeriodEnd: z.iso.datetime().nullable(),
+  canceledAt: z.iso.datetime().nullable(),
+  /** Fim da carência quando o pagamento está atrasado (D36); nulo nos outros estados. */
+  graceEndsAt: z.iso.datetime().nullable(),
+  /** Ações que a API aceita agora (D50): cancelar e desfazer o cancelamento. */
+  canCancel: z.boolean(),
+  canReactivate: z.boolean(),
   /** Cobrança mais recente desta assinatura. */
   payment: subscriptionPaymentSchema.nullable(),
   sandbox: z.boolean(),
@@ -107,3 +113,8 @@ export type SubscriptionDetail = z.infer<typeof subscriptionDetailSchema>;
 /** Cenários que a tela de teste oferece (o simulador tem outros, usados nos testes). */
 export const sandboxScenarioSchema = z.enum(["pay", "fail", "expire"]);
 export type SandboxScenarioValue = z.infer<typeof sandboxScenarioSchema>;
+
+export const ownSubscriptionsResponseSchema = z.object({
+  subscriptions: z.array(subscriptionDetailSchema),
+});
+export type OwnSubscriptionsResponse = z.infer<typeof ownSubscriptionsResponseSchema>;
