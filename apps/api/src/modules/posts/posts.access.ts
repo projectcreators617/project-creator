@@ -9,25 +9,12 @@ import type { Prisma } from "@pc/db";
 import type { Db } from "../../shared/db.js";
 import { ConflictError, ForbiddenError, NotFoundError } from "../../shared/errors.js";
 import { getMediaLimits, mediaUrl, variantsOf, type MediaLimits } from "../media/media.service.js";
+import { accessiblePlanIds } from "../subscriptions/subscriptions.service.js";
 import type { PostDeps } from "./posts.service.js";
 
 const PAGE_SIZE = 20;
 
-/**
- * Assinaturas entram na Fase 3 (§9). Até lá ninguém tem assinatura ativa: o conteúdo
- * exclusivo só é visto pelo próprio criador. Este é o único ponto a trocar.
- */
-export interface SubscriptionAccess {
-  hasActiveSubscription(db: Db, userId: string, creatorId: string): Promise<boolean>;
-}
-
-export const noSubscriptionsYet: SubscriptionAccess = {
-  hasActiveSubscription: async () => false,
-};
-
-export interface AccessDeps extends PostDeps {
-  subscriptions?: SubscriptionAccess;
-}
+export type AccessDeps = PostDeps;
 
 /** Quem está lendo: id do usuário logado ou null (visitante). */
 export type Viewer = string | null;
@@ -42,6 +29,7 @@ const publicPostInclude = {
   media: { include: { media: true, poster: true }, orderBy: { position: "asc" } },
   previewImage: true,
   creator: { select: { id: true, userId: true } },
+  plans: { select: { plan: { select: { id: true, name: true } } } },
 } satisfies Prisma.PostInclude;
 
 type PublicPostRow = Prisma.PostGetPayload<{ include: typeof publicPostInclude }>;
@@ -52,22 +40,38 @@ const publishedWhere = {
   creator: visibleCreatorWhere,
 } satisfies Prisma.PostWhereInput;
 
-/** Direito de ver o conteúdo completo do post. */
-export async function canViewPost(
-  deps: AccessDeps,
+/** O que o leitor pode ver de um criador: dono ou planos com acesso agora (§9.2). */
+export interface ViewerAccess {
+  isOwner: boolean;
+  planIds: ReadonlySet<string>;
+}
+
+const NO_ACCESS: ViewerAccess = { isOwner: false, planIds: new Set() };
+
+/** Calculado no servidor a cada leitura; uma consulta por criador, não por post. */
+export async function resolveViewerAccess(
+  db: Db,
   viewer: Viewer,
-  post: Pick<PublicPostRow, "visibility" | "creator">,
-): Promise<boolean> {
-  if (post.visibility === "PUBLIC") return true;
-  if (!viewer) return false;
-  if (viewer === post.creator.userId) return true;
-  const subscriptions = deps.subscriptions ?? noSubscriptionsYet;
-  return subscriptions.hasActiveSubscription(deps.prisma, viewer, post.creator.id);
+  creator: { id: string; userId: string },
+): Promise<ViewerAccess> {
+  if (!viewer) return NO_ACCESS;
+  if (viewer === creator.userId) return { isOwner: true, planIds: new Set() };
+  return { isOwner: false, planIds: await accessiblePlanIds(db, viewer, creator.id) };
+}
+
+/** Direito de ver o conteúdo completo do post (§7.1). */
+export function canViewPost(
+  access: ViewerAccess,
+  post: { visibility: PublicPostRow["visibility"]; plans: { plan: { id: string } }[] },
+): boolean {
+  if (post.visibility === "PUBLIC" || access.isOwner) return true;
+  if (post.visibility === "ALL_SUBSCRIBERS") return access.planIds.size > 0;
+  return post.plans.some(({ plan }) => access.planIds.has(plan.id));
 }
 
 async function toPublicPost(
   deps: AccessDeps,
-  viewer: Viewer,
+  access: ViewerAccess,
   post: PublicPostRow,
   limits: MediaLimits,
 ): Promise<PublicPost> {
@@ -77,8 +81,9 @@ async function toPublicPost(
     publishedAt: (post.publishedAt ?? post.createdAt).toISOString(),
     visibility: post.visibility,
     rating: post.rating,
+    plans: post.visibility === "PLANS" ? post.plans.map(({ plan }) => plan) : [],
   };
-  if (!(await canViewPost(deps, viewer, post))) {
+  if (!canViewPost(access, post)) {
     const previewKey =
       post.previewImage?.status === "READY" ? variantsOf(post.previewImage)["medium"]?.key : null;
     return {
@@ -132,7 +137,7 @@ export async function listCreatorPosts(
 ): Promise<{ posts: PublicPost[]; nextBefore: string | null }> {
   const creator = await deps.prisma.creatorProfile.findFirst({
     where: { handle: handle.toLowerCase(), ...visibleCreatorWhere },
-    select: { id: true },
+    select: { id: true, userId: true },
   });
   if (!creator) throw new NotFoundError();
   const rows = await deps.prisma.post.findMany({
@@ -146,10 +151,13 @@ export async function listCreatorPosts(
     take: PAGE_SIZE + 1,
   });
   const page = rows.slice(0, PAGE_SIZE);
-  const limits = await getMediaLimits(deps.prisma);
+  const [limits, access] = await Promise.all([
+    getMediaLimits(deps.prisma),
+    resolveViewerAccess(deps.prisma, viewer, creator),
+  ]);
   const last = page[page.length - 1];
   return {
-    posts: await Promise.all(page.map((post) => toPublicPost(deps, viewer, post, limits))),
+    posts: await Promise.all(page.map((post) => toPublicPost(deps, access, post, limits))),
     nextBefore:
       rows.length > PAGE_SIZE && last?.publishedAt ? last.publishedAt.toISOString() : null,
   };
@@ -171,7 +179,8 @@ export async function getPublicPost(
   postId: string,
 ): Promise<PublicPost> {
   const post = await loadPublishedPost(deps.prisma, postId);
-  return toPublicPost(deps, viewer, post, await getMediaLimits(deps.prisma));
+  const access = await resolveViewerAccess(deps.prisma, viewer, post.creator);
+  return toPublicPost(deps, access, post, await getMediaLimits(deps.prisma));
 }
 
 /**
@@ -188,7 +197,8 @@ export async function postMediaUrl(
   const post = await loadPublishedPost(deps.prisma, postId);
   const item = post.media.find(({ media }) => media.id === mediaId);
   if (!item) throw new NotFoundError();
-  if (!(await canViewPost(deps, viewer, post))) throw new ForbiddenError("content_locked");
+  const access = await resolveViewerAccess(deps.prisma, viewer, post.creator);
+  if (!canViewPost(access, post)) throw new ForbiddenError("content_locked");
   if (item.media.status !== "READY") throw new ConflictError();
   return mediaUrl(deps, item.media, variant);
 }

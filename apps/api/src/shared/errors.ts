@@ -44,6 +44,9 @@ export const ERROR_TITLES = {
   content_policy_required: "Aceite a Política de Conteúdo antes de publicar.",
   kyc_required: "Conclua a verificação de identidade para publicar conteúdo exclusivo.",
   content_locked: "Este conteúdo é exclusivo para assinantes.",
+  subscription_self: "Você não pode assinar o seu próprio perfil.",
+  subscription_exists: "Você já tem uma assinatura com este criador.",
+  plan_unavailable: "Este plano não está disponível para novas assinaturas.",
   csrf_failed:
     "Não foi possível confirmar a origem da requisição. Recarregue a página e tente de novo.",
   internal_error: "Ocorreu um erro inesperado. Tente novamente em instantes.",

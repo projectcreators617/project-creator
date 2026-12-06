@@ -69,6 +69,7 @@ function charge(
 ) {
   return createCharge(deps(), {
     ...who,
+    subscriptionId: null,
     amountCents: 1990,
     method: "PIX",
     description: "Assinatura de teste",

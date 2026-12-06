@@ -32,6 +32,7 @@ import { createKycProvider } from "./providers/kyc/kyc-provider.js";
 import { createPaymentProvider, type PaymentProvider } from "./providers/payments/index.js";
 import { ingestWebhook } from "./modules/payments/webhooks.service.js";
 import { paymentWebhookRoutes } from "./modules/payments/webhooks.routes.js";
+import { subscriptionsRoutes } from "./modules/subscriptions/subscriptions.routes.js";
 import {
   LocalStorageProvider,
   storageSigningKey,
@@ -166,6 +167,9 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
         );
         await v1.register(paymentWebhookRoutes, {
           deps: { prisma: deps.prisma, boss: deps.boss, provider: payments },
+        });
+        await v1.register(subscriptionsRoutes, {
+          deps: { prisma: deps.prisma, provider: payments },
         });
         if (deps.storage instanceof LocalStorageProvider) {
           await v1.register(localStorageRoutes, {

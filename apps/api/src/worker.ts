@@ -17,6 +17,7 @@ import {
   processWebhookEvent,
   type PaymentWebhookJobData,
 } from "./modules/payments/webhooks.service.js";
+import { expireStalePendingSubscriptions } from "./modules/subscriptions/subscriptions.service.js";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
 
@@ -108,6 +109,16 @@ async function main(): Promise<void> {
     if (!job) return;
     const published = await publishDuePosts(prisma);
     if (published > 0) log.info({ jobId: job.id, published }, "posts agendados publicados");
+  });
+
+  // Primeira cobrança fora do prazo: confere a cada 5 minutos.
+  await boss.schedule(QUEUE.subscriptionPendingExpire, "*/5 * * * *", null, {
+    tz: "America/Sao_Paulo",
+  });
+  await boss.work(QUEUE.subscriptionPendingExpire, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const handled = await expireStalePendingSubscriptions({ prisma, provider: payments });
+    if (handled > 0) log.info({ jobId: job.id, handled }, "assinaturas pendentes encerradas");
   });
 
   log.info(

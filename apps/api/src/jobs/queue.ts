@@ -15,6 +15,8 @@ export const QUEUE = Object.freeze({
   postPublishDue: "post-publish-due",
   /** Processa um aviso (webhook) de pagamento já validado e guardado (§10.8). */
   paymentWebhook: "payment-webhook",
+  /** Encerra assinaturas cuja primeira cobrança passou do prazo (§9.2, a cada 5 minutos). */
+  subscriptionPendingExpire: "subscription-pending-expire",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -71,6 +73,15 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       expireInSeconds: 120,
       // O aviso fica na tabela WebhookEvent; o job só carrega o id.
       deleteAfterSeconds: 7 * DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.subscriptionPendingExpire)) {
+    await boss.createQueue(QUEUE.subscriptionPendingExpire, {
+      retryLimit: 2,
+      retryDelay: 60,
+      expireInSeconds: 5 * 60,
+      deleteAfterSeconds: DAY,
       deadLetter: QUEUE.deadLetter,
     });
   }

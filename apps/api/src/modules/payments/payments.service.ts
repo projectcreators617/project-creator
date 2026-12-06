@@ -1,7 +1,7 @@
 /**
  * Cobranças (§10.2, §10.8). O estado só muda pelo que o provedor confirma: resposta da
  * criação, aviso validado ou consulta. Confirmação grava a divisão e os lançamentos no
- * ledger na mesma transação (§10.6). Quem cria a cobrança é o checkout (T5).
+ * ledger na mesma transação (§10.6), e a assinatura da cobrança muda junto (§9.2).
  */
 import type { PaymentStatus, Prisma, PrismaClient } from "@pc/db";
 import {
@@ -12,6 +12,7 @@ import {
 import { recordAudit } from "../audit/audit.service.js";
 import { recordPaymentCapture } from "../ledger/ledger.service.js";
 import { getFinanceParameters } from "../settings/settings.service.js";
+import { onSubscriptionPaymentChanged } from "../subscriptions/subscription-transitions.js";
 import { paymentTransition, STATUS_FROM_PROVIDER } from "./payment-state.js";
 
 export interface PaymentDeps {
@@ -117,6 +118,7 @@ export async function applyChargeUpdate(
           : base,
     });
   }
+  await onSubscriptionPaymentChanged(tx, payment, to, input.occurredAt);
   await recordAudit(tx, {
     action: `payment.${to.toLowerCase()}`,
     actorType: "SYSTEM",
@@ -137,6 +139,8 @@ export async function applyChargeUpdate(
 export interface CreateChargeInput {
   payerUserId: string;
   creatorId: string;
+  /** Assinatura que a cobrança paga (null: cobrança avulsa, modelo preparado). */
+  subscriptionId: string | null;
   amountCents: number;
   method: "PIX" | "CARD";
   /** Token do cartão gerado no navegador pelo SDK do provedor (nunca o número). */
@@ -146,7 +150,7 @@ export interface CreateChargeInput {
   idempotencyKey: string;
 }
 
-/** Cria a cobrança aqui e no provedor. Usada pelo checkout (T5). */
+/** Cria a cobrança aqui e no provedor. Usada pelo checkout. */
 export async function createCharge(deps: PaymentDeps, input: CreateChargeInput) {
   const existing = await deps.prisma.payment.findUnique({
     where: { idempotencyKey: input.idempotencyKey },
@@ -162,6 +166,7 @@ export async function createCharge(deps: PaymentDeps, input: CreateChargeInput) 
     data: {
       payerUserId: input.payerUserId,
       creatorId: input.creatorId,
+      subscriptionId: input.subscriptionId,
       method: input.method,
       amountCents: input.amountCents,
       isTest: deps.provider.sandbox,
@@ -186,14 +191,20 @@ export async function createCharge(deps: PaymentDeps, input: CreateChargeInput) 
         : await deps.provider.createCardCharge({ ...common, cardToken: input.cardToken ?? "" });
   } catch (error) {
     if (!(error instanceof ProviderRequestError)) throw error;
-    // O provedor recusou o pedido: a cobrança não existe lá.
-    return deps.prisma.payment.update({
-      where: { id: payment.id },
-      data: {
-        status: "FAILED",
-        failedAt: new Date(),
-        failureReason: "O provedor recusou a criação da cobrança.",
-      },
+    // O provedor recusou o pedido: a cobrança não existe lá (e a assinatura não começa).
+    return deps.prisma.$transaction(async (tx) => {
+      const failedAt = new Date();
+      const failed = await tx.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: "FAILED",
+          failedAt,
+          lastEventAt: failedAt,
+          failureReason: "O provedor recusou a criação da cobrança.",
+        },
+      });
+      await onSubscriptionPaymentChanged(tx, failed, "FAILED", failedAt);
+      return failed;
     });
   }
 

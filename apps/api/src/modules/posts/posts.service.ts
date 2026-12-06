@@ -40,6 +40,7 @@ const SCHEDULE_MAX_DAYS = 365;
 const postInclude = {
   media: { include: { media: true, poster: true }, orderBy: { position: "asc" } },
   previewImage: true,
+  plans: { select: { planId: true } },
 } satisfies Prisma.PostInclude;
 
 type PostRow = Prisma.PostGetPayload<{ include: typeof postInclude }>;
@@ -107,6 +108,7 @@ async function toOwnPost(deps: PostDeps, post: PostRow, limits: MediaLimits): Pr
         ? { id: post.previewImage.id, url: deps.storage.publicUrl(previewKey) }
         : null,
     media,
+    planIds: post.plans.map((item) => item.planId),
     scheduledAt: post.scheduledAt?.toISOString() ?? null,
     publishedAt: post.publishedAt?.toISOString() ?? null,
     createdAt: post.createdAt.toISOString(),
@@ -260,6 +262,27 @@ function mediaRows({ media, posters }: CheckedMedia) {
   }));
 }
 
+/**
+ * Planos que liberam o post (§7.1). Só com visibilidade PLANS, ao menos um e todos do
+ * próprio criador (inativos valem: quem já assina continua com acesso). O banco confere de novo.
+ */
+async function checkPlans(db: Db, creatorId: string, input: PostInput): Promise<string[]> {
+  if (input.visibility !== "PLANS") return [];
+  const ids = [...new Set(input.planIds)];
+  if (ids.length === 0) {
+    throw new ValidationError([{ field: "body.planIds", message: POST_MESSAGES.plansRequired }]);
+  }
+  const owned = await db.plan.count({ where: { id: { in: ids }, creatorId } });
+  if (owned !== ids.length) {
+    throw new ValidationError([{ field: "body.planIds", message: POST_MESSAGES.plansInvalid }]);
+  }
+  return ids;
+}
+
+function planRows(planIds: string[]) {
+  return planIds.map((planId) => ({ planId }));
+}
+
 function postData(input: PostInput) {
   return {
     title: input.title,
@@ -379,12 +402,14 @@ export async function createPost(
     const creator = await requireCreator(tx, auth.userId);
     const limits = await getMediaLimits(tx);
     const checked = await checkMedia(tx, auth.userId, null, input, limits);
+    const planIds = await checkPlans(tx, creator.id, input);
     const created = await tx.post.create({
       data: {
         creatorId: creator.id,
         ...postData(input),
         previewImageId: checked.preview?.id ?? null,
         media: { create: mediaRows(checked) },
+        plans: { create: planRows(planIds) },
       },
       include: postInclude,
     });
@@ -407,6 +432,7 @@ export async function updatePost(
     assertEditable(current);
     const limits = await getMediaLimits(tx);
     const checked = await checkMedia(tx, auth.userId, current.id, input, limits);
+    const planIds = await checkPlans(tx, creator.id, input);
     const { preview } = checked;
 
     // Arquivo ou capa que saiu do post é descartado (uma capa pode virar mídia e vice-versa).
@@ -421,12 +447,14 @@ export async function updatePost(
       current.previewImage && current.previewImage.id !== preview?.id ? [current.previewImage] : [];
 
     await tx.postMedia.deleteMany({ where: { postId: current.id } });
+    await tx.postPlan.deleteMany({ where: { postId: current.id } });
     const updated = await tx.post.update({
       where: { id: current.id },
       data: {
         ...postData(input),
         previewImage: preview ? { connect: { id: preview.id } } : { disconnect: true },
         media: { create: mediaRows(checked) },
+        plans: { create: planRows(planIds) },
       },
       include: postInclude,
     });
