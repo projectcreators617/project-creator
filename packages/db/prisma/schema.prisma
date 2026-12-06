@@ -70,6 +70,7 @@ model User {
   commissionRules         CommissionRule[]
   payments                Payment[]
   idempotencyKeys         IdempotencyKey[]
+  subscriptions           Subscription[]
 }
 
 model Session {
@@ -255,6 +256,7 @@ model CreatorProfile {
   reports          Report[]
   participants     ParticipantConsent[]
   plans            Plan[]
+  subscriptions    Subscription[]
   commissionRules  CommissionRule[]
   ledgerAccounts   LedgerAccount[]
   revenueSplits    RevenueSplit[]
@@ -464,10 +466,11 @@ enum PostStatus {
   REMOVED_BY_MODERATION
 }
 
-/// Quem vê o post. Planos específicos entram com os planos (Fase 3).
+/// Quem vê o post (§7.1). PLANS: só assinantes dos planos ligados ao post (PostPlan).
 enum PostVisibility {
   PUBLIC
   ALL_SUBSCRIBERS
+  PLANS
 }
 
 /// Classificação (§7.1). ADULT fica de fora enquanto D06 estiver desligada.
@@ -502,6 +505,7 @@ model Post {
 
   media   PostMedia[]
   reports Report[]
+  plans   PostPlan[]
 
   @@index([creatorId, status, publishedAt])
   @@index([status, scheduledAt])
@@ -723,7 +727,9 @@ model Plan {
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
 
-  prices PlanPrice[]
+  prices        PlanPrice[]
+  posts         PostPlan[]
+  subscriptions Subscription[]
 
   @@index([creatorId, status, position])
 }
@@ -739,6 +745,8 @@ model PlanPrice {
   currency    String          @default("BRL")
   interval    BillingInterval @default(MONTHLY)
   createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+
+  subscriptions Subscription[]
 
   @@index([planId, createdAt])
 }
@@ -907,10 +915,14 @@ model Payment {
   ledgerTransaction   LedgerTransaction? @relation(fields: [ledgerTransactionId], references: [id], onDelete: Restrict)
   ledgerTransactionId String?            @unique @db.Uuid
   idempotencyKey      String             @unique
+  /// Assinatura que esta cobrança paga (primeira cobrança ou renovação).
+  subscription        Subscription?      @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  subscriptionId      String?            @db.Uuid
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
 
   @@unique([provider, providerChargeId])
+  @@index([subscriptionId, createdAt])
   @@index([payerUserId, createdAt])
   @@index([creatorId, status, createdAt])
   @@index([status, expiresAt])
@@ -986,4 +998,96 @@ model SandboxCharge {
   idempotencyKey    String              @unique
   createdAt         DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
+}
+
+// --- Assinaturas (Fase 3, §9) ----------------------------------------------------------------
+
+/// Plano ligado a um post com visibilidade PLANS: só quem assina um desses planos vê.
+model PostPlan {
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String @db.Uuid
+  plan   Plan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+  planId String @db.Uuid
+
+  @@id([postId, planId])
+  @@index([planId])
+}
+
+/// Estados da assinatura (§9.2). Transições codificadas em subscription-state.ts (API).
+enum SubscriptionStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  PAST_DUE
+  CANCELED_AT_PERIOD_END
+  EXPIRED
+  REFUNDED
+  CHARGEBACK
+}
+
+/// De onde veio a mudança de estado.
+enum SubscriptionEventSource {
+  /// Cobrança confirmada, recusada ou expirada (aviso validado, resposta ou consulta ao provedor).
+  PAYMENT
+  /// Ação do próprio assinante (cancelar, reativar).
+  USER
+  /// Job (prazo da primeira cobrança, fim do período, carência).
+  SYSTEM
+  /// Pessoa da equipe.
+  ADMIN
+}
+
+/// Assinatura de um usuário a um plano. Uma por usuário e criador enquanto não terminar
+/// (índice parcial na migration). Estado muda só por evento confirmado no backend.
+model Subscription {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  subscriber         User               @relation(fields: [subscriberUserId], references: [id], onDelete: Restrict)
+  subscriberUserId   String             @db.Uuid
+  creator            CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId          String             @db.Uuid
+  plan               Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  planId             String             @db.Uuid
+  /// Preço contratado: mudar o preço do plano não muda esta assinatura (§9.1).
+  planPrice          PlanPrice          @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
+  planPriceId        String             @db.Uuid
+  status             SubscriptionStatus @default(PENDING_PAYMENT)
+  amountCents        Int
+  currency           String             @default("BRL")
+  interval           BillingInterval    @default(MONTHLY)
+  method             PaymentMethod
+  /// Registro de teste (sandbox): fora de relatórios reais (§10.3).
+  isTest             Boolean
+  currentPeriodStart DateTime?          @db.Timestamptz(3)
+  currentPeriodEnd   DateTime?          @db.Timestamptz(3)
+  /// Primeira vez que ficou ACTIVE (métrica de novas assinaturas, §12).
+  activatedAt        DateTime?          @db.Timestamptz(3)
+  canceledAt         DateTime?          @db.Timestamptz(3)
+  /// Quando terminou (EXPIRED, REFUNDED ou CHARGEBACK).
+  endedAt            DateTime?          @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+
+  payments Payment[]
+  events   SubscriptionEvent[]
+
+  @@index([subscriberUserId, status])
+  @@index([creatorId, status])
+  @@index([status, currentPeriodEnd])
+}
+
+/// Histórico imutável de toda transição (§9.2): de, para, motivo, origem e ator.
+model SubscriptionEvent {
+  id             String                  @id @default(uuid(7)) @db.Uuid
+  subscription   Subscription            @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  subscriptionId String                  @db.Uuid
+  fromStatus     SubscriptionStatus?
+  toStatus       SubscriptionStatus
+  reason         String
+  source         SubscriptionEventSource
+  /// Id do que causou a mudança (cobrança, job), quando houver.
+  sourceId       String?
+  actorUserId    String?                 @db.Uuid
+  occurredAt     DateTime                @db.Timestamptz(3)
+  createdAt      DateTime                @default(now()) @db.Timestamptz(3)
+
+  @@index([subscriptionId, createdAt])
 }
