@@ -16,7 +16,7 @@ export const ADMIN_FINANCE_MESSAGES = {
   noteTooLong: "O motivo pode ter no máximo 500 caracteres.",
 } as const;
 
-const noteSchema = z
+export const adminNoteSchema = z
   .string()
   .trim()
   .min(10, ADMIN_FINANCE_MESSAGES.noteRequired)
@@ -64,7 +64,7 @@ export const adminPaymentsResponseSchema = z.object({
 });
 export type AdminPaymentsResponse = z.infer<typeof adminPaymentsResponseSchema>;
 
-export const adminRefundInputSchema = z.object({ note: noteSchema });
+export const adminRefundInputSchema = z.object({ note: adminNoteSchema });
 export type AdminRefundInput = z.infer<typeof adminRefundInputSchema>;
 
 export const reconciliationIssueKindSchema = z.enum([
@@ -104,5 +104,5 @@ export const reconciliationIssuesResponseSchema = z.object({
 });
 export type ReconciliationIssuesResponse = z.infer<typeof reconciliationIssuesResponseSchema>;
 
-export const resolveIssueInputSchema = z.object({ note: noteSchema });
+export const resolveIssueInputSchema = z.object({ note: adminNoteSchema });
 export type ResolveIssueInput = z.infer<typeof resolveIssueInputSchema>;

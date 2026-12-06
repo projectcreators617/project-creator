@@ -46,6 +46,11 @@ export const notificationTypeSchema = z.enum([
   "PAYMENT_REFUNDED",
   "CREATOR_SUBSCRIPTION_REFUNDED",
   "CREATOR_CHARGEBACK",
+  "CREATOR_BALANCE_RELEASED",
+  "PAYOUT_PAID",
+  "PAYOUT_FAILED",
+  "PAYOUT_REJECTED",
+  "PAYOUT_ACCOUNT_CHANGED",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
