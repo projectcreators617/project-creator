@@ -73,6 +73,9 @@ model User {
   subscriptions           Subscription[]
   refundsRequested        Refund[]                 @relation("RefundRequestedBy")
   issuesResolved          ReconciliationIssue[]    @relation("IssueResolvedBy")
+  payoutAccountsCreated   PayoutAccount[]          @relation("PayoutAccountCreatedBy")
+  payoutsRequested        Payout[]                 @relation("PayoutRequestedBy")
+  payoutsDecided          Payout[]                 @relation("PayoutDecidedBy")
 }
 
 model Session {
@@ -257,6 +260,8 @@ model CreatorProfile {
   favoritedBy      Favorite[]
   reports          Report[]
   participants     ParticipantConsent[]
+  payoutAccounts   PayoutAccount[]
+  payouts          Payout[]
   plans            Plan[]
   subscriptions    Subscription[]
   commissionRules  CommissionRule[]
@@ -638,6 +643,11 @@ enum NotificationType {
   PAYMENT_REFUNDED
   CREATOR_SUBSCRIPTION_REFUNDED
   CREATOR_CHARGEBACK
+  CREATOR_BALANCE_RELEASED
+  PAYOUT_PAID
+  PAYOUT_FAILED
+  PAYOUT_REJECTED
+  PAYOUT_ACCOUNT_CHANGED
 }
 
 /// Aviso da central dentro do app (D20). Texto já pronto, sem dados sensíveis.
@@ -827,6 +837,12 @@ enum LedgerTransactionKind {
   REFUND
   /// Contestação no cartão (T7): o provedor retira o valor; o criador pode ficar negativo (D38).
   CHARGEBACK
+  /// Fim do prazo D33: o líquido de um pagamento passa de pendente para disponível (T8).
+  BALANCE_RELEASE
+  /// Pedido de repasse: o valor sai do disponível e fica "em repasse" (T8).
+  PAYOUT_RESERVE
+  /// Repasse pago: o dinheiro sai da conta no provedor (T8).
+  PAYOUT_SETTLE
 }
 
 /// Um fato financeiro. Seus lançamentos somam zero (conferido pelo banco no commit) e nada
@@ -847,6 +863,10 @@ model LedgerTransaction {
   payment        Payment?
   refund         Refund?
   chargeback     Chargeback?
+  paymentRelease Payment?              @relation("PaymentBalanceRelease")
+  payoutReserve  Payout?               @relation("PayoutReserve")
+  payoutSettle   Payout?               @relation("PayoutSettle")
+  payoutRelease  Payout?               @relation("PayoutRelease")
 }
 
 /// Lançamento: positivo = débito, negativo = crédito. Nunca zero.
@@ -940,6 +960,10 @@ model Payment {
   surplus              Boolean               @default(false)
   refundedAt           DateTime?             @db.Timestamptz(3)
   chargedBackAt        DateTime?             @db.Timestamptz(3)
+  /// Quando o líquido passou de pendente para disponível (D33, job de liberação).
+  balanceReleasedAt    DateTime?             @db.Timestamptz(3)
+  releaseTransaction   LedgerTransaction?    @relation("PaymentBalanceRelease", fields: [releaseTransactionId], references: [id], onDelete: Restrict)
+  releaseTransactionId String?               @unique @db.Uuid
   refund               Refund?
   chargeback           Chargeback?
   reconciliationIssues ReconciliationIssue[]
@@ -959,6 +983,7 @@ model Payment {
   @@index([payerUserId, createdAt])
   @@index([creatorId, status, createdAt])
   @@index([status, expiresAt])
+  @@index([status, balanceReleasedAt, confirmedAt])
 }
 
 enum WebhookEventStatus {
@@ -1264,5 +1289,98 @@ model ReconciliationIssue {
   createdAt        DateTime                  @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime                  @updatedAt @db.Timestamptz(3)
 
+  @@index([status, createdAt])
+}
+
+// ============================================================================
+// Saldos e repasses (Fase 3, T8, §10.7)
+// ============================================================================
+
+enum PersonType {
+  /// Pessoa física (CPF).
+  INDIVIDUAL
+  /// Pessoa jurídica (CNPJ).
+  COMPANY
+}
+
+enum PixKeyType {
+  CPF
+  CNPJ
+  EMAIL
+  PHONE
+  /// Chave aleatória.
+  EVP
+}
+
+/// Dados de recebimento do criador (D35). Nunca editados: mudar cria uma linha nova e marca a
+/// anterior como substituída. Documento e chave ficam cifrados; a tela só vê a versão mascarada.
+model PayoutAccount {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  creator           CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId         String         @db.Uuid
+  personType        PersonType
+  holderName        String
+  documentEncrypted String
+  documentMasked    String
+  pixKeyType        PixKeyType
+  pixKeyEncrypted   String
+  pixKeyMasked      String
+  /// Como a chave foi conferida em nome do titular: no sandbox, "SANDBOX" (simulado).
+  keyCheck          String
+  isTest            Boolean
+  createdBy         User           @relation("PayoutAccountCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdByUserId   String         @db.Uuid
+  replacedAt        DateTime?      @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  payouts           Payout[]
+
+  @@index([creatorId, createdAt])
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  PAID
+  FAILED
+  REJECTED
+}
+
+/// Repasse ao criador (§10.7). Simulado até a aprovação do fundador (isTest). Um aberto por
+/// criador (índice parcial). O valor fica reservado no ledger desde o pedido.
+model Payout {
+  id                   String             @id @default(uuid(7)) @db.Uuid
+  creator              CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId            String             @db.Uuid
+  payoutAccount        PayoutAccount      @relation(fields: [payoutAccountId], references: [id], onDelete: Restrict)
+  payoutAccountId      String             @db.Uuid
+  amountCents          Int
+  currency             String             @default("BRL")
+  status               PayoutStatus       @default(REQUESTED)
+  isTest               Boolean
+  provider             String
+  providerPayoutId     String?
+  attempts             Int                @default(0)
+  requestedBy          User               @relation("PayoutRequestedBy", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  requestedByUserId    String             @db.Uuid
+  decidedBy            User?              @relation("PayoutDecidedBy", fields: [decidedByUserId], references: [id], onDelete: Restrict)
+  decidedByUserId      String?            @db.Uuid
+  decidedAt            DateTime?          @db.Timestamptz(3)
+  rejectionReason      String?
+  failureReason        String?
+  paidAt               DateTime?          @db.Timestamptz(3)
+  failedAt             DateTime?          @db.Timestamptz(3)
+  reserveTransaction   LedgerTransaction  @relation("PayoutReserve", fields: [reserveTransactionId], references: [id], onDelete: Restrict)
+  reserveTransactionId String             @unique @db.Uuid
+  settleTransaction    LedgerTransaction? @relation("PayoutSettle", fields: [settleTransactionId], references: [id], onDelete: Restrict)
+  settleTransactionId  String?            @unique @db.Uuid
+  /// Estorno da reserva quando o repasse é recusado ou falha: o valor volta ao disponível.
+  releaseTransaction   LedgerTransaction? @relation("PayoutRelease", fields: [releaseTransactionId], references: [id], onDelete: Restrict)
+  releaseTransactionId String?            @unique @db.Uuid
+  createdAt            DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@unique([provider, providerPayoutId])
+  @@index([creatorId, createdAt])
   @@index([status, createdAt])
 }
