@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { SandboxScenarioValue, SubscriptionDetail } from "@pc/contracts";
+import { formatBRL } from "@pc/contracts";
 import { Button, ButtonLink } from "@/components/ds/button";
+import { ConfirmDialog } from "@/components/ds/dialog";
 import {
   Alert,
   Badge,
@@ -26,6 +28,8 @@ const t = MESSAGES.subscription;
 
 /** Enquanto a cobrança está pendente, pergunta de novo à API neste intervalo. */
 const POLL_MS = 3_000;
+/** Depois de uma simulação, acompanha a assinatura por este tempo. */
+const WATCH_MS = 30_000;
 
 type Loaded = { kind: "ok"; subscription: SubscriptionDetail } | { kind: "notFound" };
 
@@ -61,14 +65,25 @@ function SubscriptionLoader({ id }: { id: string }) {
     [id],
   );
   const { data, failed, reload } = useLoader(load);
-  // Enquanto há cobrança pendente com a página aberta, a confirmação aparece sozinha.
+  // Enquanto há cobrança pendente com a página aberta, a confirmação aparece sozinha. Depois
+  // de uma simulação, a página também acompanha por um tempo (o aviso passa pela fila).
   const pending = data?.kind === "ok" && data.subscription.payment?.status === "PENDING";
+  const [watchUntil, setWatchUntil] = useState(0);
+  const watching = pending || watchUntil > 0;
 
   useEffect(() => {
-    if (!pending) return;
-    const timer = window.setInterval(reload, POLL_MS);
+    if (!watching) return;
+    const timer = window.setInterval(() => {
+      if (watchUntil > 0 && Date.now() > watchUntil) setWatchUntil(0);
+      reload();
+    }, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [pending, reload]);
+  }, [watching, watchUntil, reload]);
+
+  const changed = useCallback(() => {
+    setWatchUntil(Date.now() + WATCH_MS);
+    reload();
+  }, [reload]);
 
   if (failed && !data) {
     return (
@@ -90,7 +105,7 @@ function SubscriptionLoader({ id }: { id: string }) {
     );
   }
   if (data.kind === "notFound") return <ErrorState title={t.notFound} />;
-  return <Subscription subscription={data.subscription} onChanged={reload} />;
+  return <Subscription subscription={data.subscription} onChanged={changed} />;
 }
 
 function Subscription({
@@ -120,8 +135,32 @@ function Subscription({
         </p>
         <div className="flex flex-wrap gap-2">
           <SubscriptionActions subscription={subscription} onChanged={onChanged} />
+          {subscription.refundableUntil ? (
+            <RefundRequest subscription={subscription} onDone={onChanged} />
+          ) : null}
         </div>
+        {subscription.refundableUntil ? (
+          <p className="text-sm text-text-muted">
+            {t.refund.until(formatDate(subscription.refundableUntil))}
+          </p>
+        ) : null}
       </Card>
+
+      {payment?.refundStatus === "FAILED" ? (
+        <Alert kind="error" title={t.refund.failedTitle}>
+          {t.refund.failedBody}
+        </Alert>
+      ) : null}
+      {subscription.status === "REFUNDED" ? (
+        <Alert kind="info" title={t.refund.refundedTitle}>
+          {t.refund.refundedBody}
+        </Alert>
+      ) : null}
+      {subscription.status === "CHARGEBACK" ? (
+        <Alert kind="warning" title={t.refund.chargebackTitle}>
+          {t.refund.chargebackBody}
+        </Alert>
+      ) : null}
 
       {/* Mudanças de estado são anunciadas (role="status" do Alert). */}
       {subscription.status === "ACTIVE" && end ? (
@@ -176,7 +215,96 @@ function Subscription({
           onSent={onChanged}
         />
       ) : null}
+
+      {subscription.sandbox &&
+      payment?.method === "CARD" &&
+      payment.status === "CONFIRMED" &&
+      (subscription.status === "ACTIVE" || subscription.status === "CANCELED_AT_PERIOD_END") ? (
+        <SandboxChargeback paymentId={payment.id} onSent={onChanged} />
+      ) : null}
     </div>
+  );
+}
+
+/** Reembolso da primeira cobrança (D51): botão e confirmação, com a consequência escrita. */
+function RefundRequest({
+  subscription,
+  onDone,
+}: {
+  subscription: SubscriptionDetail;
+  onDone: () => void;
+}) {
+  const toast = useToast();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    try {
+      const next = await api<SubscriptionDetail>(
+        `/me/subscriptions/${encodeURIComponent(subscription.id)}/refund`,
+        { method: "POST" },
+      );
+      const outcome = next.payment?.refundStatus;
+      toast.show(
+        outcome === "SUCCEEDED"
+          ? { tone: "success", title: t.refund.done }
+          : outcome === "FAILED"
+            ? { tone: "error", title: t.refund.failedTitle }
+            : { tone: "info", title: t.refund.pending },
+      );
+      setConfirming(false);
+      onDone();
+    } catch (error) {
+      toast.show({ tone: "error", title: errorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
+        {t.refund.action}
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => void send()}
+        title={t.refund.title}
+        consequence={t.refund.body(formatBRL(subscription.amountCents))}
+        confirmLabel={t.refund.confirm}
+        cancelLabel={t.refund.keep}
+        busy={busy}
+      />
+    </>
+  );
+}
+
+/** Só no ambiente de teste: o titular do cartão contesta o pagamento no banco. */
+function SandboxChargeback({ paymentId, onSent }: { paymentId: string; onSent: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  async function simulate() {
+    setBusy(true);
+    try {
+      await api(`/sandbox/payments/${paymentId}/simulate`, { body: { scenario: "chargeback" } });
+      toast.show({ tone: "info", title: t.simulator.sent });
+      onSent();
+    } catch (error) {
+      toast.show({ tone: "error", title: errorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card padding="lg" className="flex flex-col gap-3 border-dashed">
+      <h2 className="font-display text-title-sm font-bold">{t.simulator.title}</h2>
+      <p className="text-sm text-text-muted">{t.simulator.chargebackBody}</p>
+      <div>
+        <Button variant="ghost" size="sm" loading={busy} onClick={simulate}>
+          {t.simulator.chargeback}
+        </Button>
+      </div>
+    </Card>
   );
 }
 
