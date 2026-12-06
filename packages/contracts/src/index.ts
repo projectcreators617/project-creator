@@ -8,3 +8,6 @@ export * from "#src/posts";
 export * from "#src/kyc";
 export * from "#src/discovery";
 export * from "#src/engagement";
+export * from "#src/money";
+export * from "#src/brazil";
+export * from "#src/finance";

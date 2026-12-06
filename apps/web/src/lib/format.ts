@@ -2,16 +2,8 @@
  * Formatação para exibição no padrão brasileiro (PRODUCT_SPEC §5.4). Valores em dinheiro
  * chegam sempre em centavos inteiros (regra inegociável 3); aqui só viram texto.
  */
-const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-
-/** 1990 → "R$ 19,90". Recusa valores que não sejam centavos inteiros. */
-export function formatBRL(cents: number): string {
-  if (!Number.isSafeInteger(cents)) {
-    throw new TypeError(`Valor em centavos deve ser inteiro: ${String(cents)}`);
-  }
-  // Divisão só para exibir: Intl arredonda para 2 casas, e centavos inteiros não perdem precisão.
-  return BRL.format(cents / 100);
-}
+// Utilitário único de dinheiro (§10.5): o mesmo da API, em @pc/contracts.
+export { formatBRL } from "@pc/contracts";
 
 const DATE = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",

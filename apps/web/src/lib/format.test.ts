@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MoneyError } from "@pc/contracts";
 import { formatBRL, formatDate, formatDateTime, formatNumber } from "./format";
 
 // Intl usa espaço não separável entre "R$" e o número.
@@ -17,7 +18,7 @@ describe("formatBRL", () => {
   });
 
   it.each([19.9, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53])("recusa %s", (value) => {
-    expect(() => formatBRL(value)).toThrow(TypeError);
+    expect(() => formatBRL(value)).toThrow(MoneyError);
   });
 });
 
