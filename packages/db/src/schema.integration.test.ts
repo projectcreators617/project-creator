@@ -193,6 +193,60 @@ describe("AuditLog somente inserção", () => {
   });
 });
 
+describe("planos e preços", () => {
+  async function newPlan() {
+    const user = await newUser();
+    const creator = await prisma.creatorProfile.create({
+      data: { userId: user.id, handle: `p_${user.id.slice(-12)}`, publicName: "Criador" },
+    });
+    return prisma.plan.create({
+      data: {
+        creatorId: creator.id,
+        name: "Apoio",
+        benefits: ["Posts exclusivos"],
+        prices: { create: { amountCents: 1990 } },
+      },
+      include: { prices: true },
+    });
+  }
+
+  it("preço é imutável: não muda nem some", async () => {
+    const plan = await newPlan();
+    const price = plan.prices[0];
+    if (!price) throw new Error("plano sem preço");
+    await expect(
+      prisma.planPrice.update({ where: { id: price.id }, data: { amountCents: 1 } }),
+    ).rejects.toThrow(/registro protegido/);
+    await expect(prisma.planPrice.delete({ where: { id: price.id } })).rejects.toThrow(
+      /registro protegido/,
+    );
+    await expect(prisma.$executeRaw`TRUNCATE "PlanPrice" CASCADE`).rejects.toThrow(
+      /registro protegido/,
+    );
+  });
+
+  it("plano nunca é apagado", async () => {
+    const plan = await newPlan();
+    await expect(prisma.plan.delete({ where: { id: plan.id } })).rejects.toThrow();
+  });
+
+  it("recusa preço não positivo, outra moeda, nome vazio e benefício em branco", async () => {
+    const plan = await newPlan();
+    await expect(
+      prisma.planPrice.create({ data: { planId: plan.id, amountCents: 0 } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.planPrice.create({ data: { planId: plan.id, amountCents: 100, currency: "USD" } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.plan.update({ where: { id: plan.id }, data: { name: "   " } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.plan.update({ where: { id: plan.id }, data: { benefits: ["ok", "  "] } }),
+    ).rejects.toThrow();
+  });
+});
+
 describe("tipos de coluna", () => {
   it("nenhuma coluna de data/hora sem fuso (§3.3: timestamptz)", async () => {
     const rows = await prisma.$queryRaw<{ table_name: string; column_name: string }[]>`

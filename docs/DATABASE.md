@@ -276,6 +276,38 @@ Regras importantes desta parte:
 - **Denúncias e consentimentos** usam `Restrict`: não somem junto com o usuário, o perfil ou o post.
 - **CHECKs escritos à mão** (no fim de cada migration): tamanhos de texto, datas de agendamento e publicação coerentes com a situação, decisão da verificação de identidade, link interno das notificações, formato do protocolo e alvo da denúncia.
 
+## Monetização (Fase 3)
+
+```mermaid
+erDiagram
+  CreatorProfile ||--o{ Plan : "oferece"
+  Plan ||--|{ PlanPrice : "histórico de preços"
+  Plan {
+    uuid id PK
+    uuid creatorId FK "Restrict"
+    string name "1 a 60"
+    string description "1 a 500 ou nulo"
+    string[] benefits "até 20, cada um 1 a 120"
+    PlanStatus status "ACTIVE, INACTIVE"
+    int position ">= 0"
+  }
+  PlanPrice {
+    uuid id PK
+    uuid planId FK "Restrict"
+    int amountCents "> 0"
+    string currency "só BRL"
+    BillingInterval interval "MONTHLY"
+    timestamptz createdAt
+  }
+```
+
+Regras importantes desta parte:
+
+- **Plano nunca é apagado:** só desativado. Trigger `plan_no_delete` e `plan_no_truncate`.
+- **Preço é imutável:** mudar o preço cria um novo `PlanPrice`; o vigente é o mais recente. Quem já assina continua no preço contratado (a assinatura vai apontar para o `PlanPrice`, não para o plano). Triggers `plan_price_immutable` e `plan_price_no_truncate`, com a função `pc_block_mutation`.
+- **Dinheiro em centavos inteiros** (`Int`), nunca `Float`. Faixa de preço (D37) e limite de planos ativos vêm de `PlatformSetting` (`finance.parameters` e `plan.limits`), não do código.
+- **CHECKs escritos à mão** na migration `20261206200000_plans` (tamanhos, benefícios pela função `pc_plan_benefits_ok`, valor positivo, moeda).
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

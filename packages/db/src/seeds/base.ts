@@ -54,6 +54,11 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
       "Mídia (§7.2, D64): tamanhos máximos, itens por post, cota por criador, validade das URLs assinadas (envio e leitura, em segundos) e prazo para limpar envios abandonados.",
   },
   {
+    key: "plan.limits",
+    value: { maxActivePlans: 5 },
+    description: "Planos (D11): quantos planos ativos cada criador pode ter ao mesmo tempo.",
+  },
+  {
     key: "finance.parameters",
     value: {
       planPriceMinCents: 500,
