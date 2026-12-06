@@ -248,6 +248,9 @@ model CreatorProfile {
   participants     ParticipantConsent[]
 
   @@index([status])
+  /// Busca tolerante a erros de digitação no @handle (§8). Os índices de texto do nome e da
+  /// bio usam expressões e ficam só na migration 20261206120000_creator_search.
+  @@index([handle(ops: raw("gin_trgm_ops"))], type: Gin, map: "CreatorProfile_handle_trgm_idx")
 }
 
 /// Categorias de descoberta (D05). Criadas pelo seed:base; o admin pode desativar.
