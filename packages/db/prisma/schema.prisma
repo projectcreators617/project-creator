@@ -622,6 +622,15 @@ enum NotificationType {
   CREATOR_APPLICATION_APPROVED
   CREATOR_APPLICATION_REJECTED
   REPORT_RECEIVED
+  SUBSCRIPTION_ACTIVATED
+  SUBSCRIPTION_PAYMENT_NOT_CONFIRMED
+  SUBSCRIPTION_RENEWAL_CHARGE
+  SUBSCRIPTION_PAST_DUE
+  SUBSCRIPTION_CANCELED
+  SUBSCRIPTION_EXPIRED
+  CREATOR_NEW_SUBSCRIBER
+  CREATOR_SUBSCRIPTION_CANCELED
+  CREATOR_SUBSCRIPTION_ENDED
 }
 
 /// Aviso da central dentro do app (D20). Texto já pronto, sem dados sensíveis.
@@ -918,6 +927,8 @@ model Payment {
   /// Assinatura que esta cobrança paga (primeira cobrança ou renovação).
   subscription        Subscription?      @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
   subscriptionId      String?            @db.Uuid
+  /// Início do período que esta cobrança paga (renovação). Nulo na primeira cobrança.
+  periodStart         DateTime?          @db.Timestamptz(3)
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
 
@@ -1039,35 +1050,38 @@ enum SubscriptionEventSource {
 /// Assinatura de um usuário a um plano. Uma por usuário e criador enquanto não terminar
 /// (índice parcial na migration). Estado muda só por evento confirmado no backend.
 model Subscription {
-  id                 String             @id @default(uuid(7)) @db.Uuid
-  subscriber         User               @relation(fields: [subscriberUserId], references: [id], onDelete: Restrict)
-  subscriberUserId   String             @db.Uuid
-  creator            CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Restrict)
-  creatorId          String             @db.Uuid
-  plan               Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
-  planId             String             @db.Uuid
+  id                   String             @id @default(uuid(7)) @db.Uuid
+  subscriber           User               @relation(fields: [subscriberUserId], references: [id], onDelete: Restrict)
+  subscriberUserId     String             @db.Uuid
+  creator              CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId            String             @db.Uuid
+  plan                 Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  planId               String             @db.Uuid
   /// Preço contratado: mudar o preço do plano não muda esta assinatura (§9.1).
-  planPrice          PlanPrice          @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
-  planPriceId        String             @db.Uuid
-  status             SubscriptionStatus @default(PENDING_PAYMENT)
-  amountCents        Int
-  currency           String             @default("BRL")
-  interval           BillingInterval    @default(MONTHLY)
-  method             PaymentMethod
+  planPrice            PlanPrice          @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
+  planPriceId          String             @db.Uuid
+  status               SubscriptionStatus @default(PENDING_PAYMENT)
+  amountCents          Int
+  currency             String             @default("BRL")
+  interval             BillingInterval    @default(MONTHLY)
+  method               PaymentMethod
+  /// Token reutilizável do cartão, emitido pelo provedor (renovação). Nunca dado de cartão.
+  providerPaymentToken String?
   /// Registro de teste (sandbox): fora de relatórios reais (§10.3).
-  isTest             Boolean
-  currentPeriodStart DateTime?          @db.Timestamptz(3)
-  currentPeriodEnd   DateTime?          @db.Timestamptz(3)
+  isTest               Boolean
+  currentPeriodStart   DateTime?          @db.Timestamptz(3)
+  currentPeriodEnd     DateTime?          @db.Timestamptz(3)
   /// Primeira vez que ficou ACTIVE (métrica de novas assinaturas, §12).
-  activatedAt        DateTime?          @db.Timestamptz(3)
-  canceledAt         DateTime?          @db.Timestamptz(3)
+  activatedAt          DateTime?          @db.Timestamptz(3)
+  canceledAt           DateTime?          @db.Timestamptz(3)
   /// Quando terminou (EXPIRED, REFUNDED ou CHARGEBACK).
-  endedAt            DateTime?          @db.Timestamptz(3)
-  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+  endedAt              DateTime?          @db.Timestamptz(3)
+  createdAt            DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime           @updatedAt @db.Timestamptz(3)
 
   payments Payment[]
   events   SubscriptionEvent[]
+  notices  SubscriptionNotice[]
 
   @@index([subscriberUserId, status])
   @@index([creatorId, status])
@@ -1090,4 +1104,29 @@ model SubscriptionEvent {
   createdAt      DateTime                @default(now()) @db.Timestamptz(3)
 
   @@index([subscriptionId, createdAt])
+}
+
+/// Aviso de assinatura a enviar por e-mail (§11). O aviso no app sai na mesma transação;
+/// o e-mail sai pelo worker, que marca `emailSentAt` (outbox: nada se perde nem duplica).
+enum SubscriptionNoticeKind {
+  ACTIVATED
+  PAYMENT_NOT_CONFIRMED
+  RENEWAL_CHARGE_CREATED
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+model SubscriptionNotice {
+  id             String                 @id @default(uuid(7)) @db.Uuid
+  subscription   Subscription           @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  subscriptionId String                 @db.Uuid
+  kind           SubscriptionNoticeKind
+  /// Cobrança ligada ao aviso (renovação gerada), quando houver.
+  paymentId      String?                @db.Uuid
+  emailSentAt    DateTime?              @db.Timestamptz(3)
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+
+  @@index([emailSentAt, createdAt])
+  @@index([subscriptionId])
 }
