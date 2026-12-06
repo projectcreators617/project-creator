@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { PaymentStatus } from "@pc/db";
 import { paymentTransition, STATUS_FROM_PROVIDER } from "./payment-state.js";
 
-const ALL: PaymentStatus[] = ["PENDING", "CONFIRMED", "FAILED", "EXPIRED", "CANCELED"];
+const ALL: PaymentStatus[] = [
+  "PENDING",
+  "CONFIRMED",
+  "FAILED",
+  "EXPIRED",
+  "CANCELED",
+  "REFUNDED",
+  "CHARGED_BACK",
+];
+const RETURNED = ["REFUNDED", "CHARGED_BACK"] as const;
 
 describe("transições da cobrança", () => {
   it("pendente vai para qualquer estado final", () => {
@@ -17,8 +26,25 @@ describe("transições da cobrança", () => {
     }
   });
 
+  it("só confirmado vira reembolsado ou contestado", () => {
+    for (const to of RETURNED) {
+      expect(paymentTransition("CONFIRMED", to)).toEqual({ kind: "apply", late: false });
+      for (const from of ALL.filter((status) => status !== "CONFIRMED" && status !== to)) {
+        expect(paymentTransition(from, to)).toEqual({ kind: "invalid" });
+      }
+    }
+  });
+
+  it("reembolsado e contestado são finais", () => {
+    for (const from of RETURNED) {
+      for (const to of ALL.filter((status) => status !== from)) {
+        expect(paymentTransition(from, to)).toEqual({ kind: "invalid" });
+      }
+    }
+  });
+
   it("confirmado nunca volta, e estado final não vira outro estado final", () => {
-    for (const to of ALL.filter((status) => status !== "CONFIRMED")) {
+    for (const to of ["PENDING", "FAILED", "EXPIRED", "CANCELED"] as const) {
       expect(paymentTransition("CONFIRMED", to)).toEqual({ kind: "invalid" });
     }
     for (const from of ["FAILED", "EXPIRED", "CANCELED"] as const) {
@@ -36,5 +62,7 @@ describe("transições da cobrança", () => {
   it("traduz o estado do provedor", () => {
     expect(STATUS_FROM_PROVIDER.PAID).toBe("CONFIRMED");
     expect(STATUS_FROM_PROVIDER.PENDING).toBe("PENDING");
+    expect(STATUS_FROM_PROVIDER.REFUNDED).toBe("REFUNDED");
+    expect(STATUS_FROM_PROVIDER.CHARGEBACK).toBe("CHARGED_BACK");
   });
 });

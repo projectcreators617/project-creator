@@ -13,6 +13,7 @@ import { SandboxPaymentProvider } from "../../providers/payments/sandbox-payment
 import { ConflictError, NotFoundError, UnauthorizedError } from "../../shared/errors.js";
 import { createIdempotency } from "../../shared/idempotency.js";
 import { requestMeta, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
+import { requestFirstChargeRefund } from "../refunds/refunds.service.js";
 import {
   cancelSubscription,
   getCheckoutSummary,
@@ -112,6 +113,22 @@ export const subscriptionsRoutes: FastifyPluginAsyncZod<{ deps: SubscriptionDeps
     },
   );
 
+  // Reembolso integral da primeira cobrança dentro do prazo (D51). Encerra a assinatura.
+  app.post(
+    "/me/subscriptions/:id/refund",
+    {
+      preHandler: requireAuth,
+      config: CHANGE_LIMIT,
+      schema: { params: z.object({ id: z.uuid() }), response: { 200: subscriptionDetailSchema } },
+    },
+    async (request, reply) => {
+      const auth = authOf(request);
+      await requestFirstChargeRefund(deps, auth, request.params.id, requestMeta(request));
+      void reply.header("cache-control", PRIVATE);
+      return getOwnSubscription(deps, auth, request.params.id);
+    },
+  );
+
   app.get(
     "/me/subscriptions/:id",
     {
@@ -150,7 +167,15 @@ export const subscriptionsRoutes: FastifyPluginAsyncZod<{ deps: SubscriptionDeps
         select: { providerChargeId: true, status: true },
       });
       if (!payment?.providerChargeId) throw new NotFoundError();
-      if (payment.status !== "PENDING") throw new ConflictError("Esta cobrança não está pendente.");
+      // Contestação só de pagamento confirmado; os outros cenários, só de cobrança pendente.
+      const expected = request.body.scenario === "chargeback" ? "CONFIRMED" : "PENDING";
+      if (payment.status !== expected) {
+        throw new ConflictError(
+          expected === "PENDING"
+            ? "Esta cobrança não está pendente."
+            : "Só pagamento confirmado pode ser contestado.",
+        );
+      }
       try {
         await provider.simulate(payment.providerChargeId, request.body.scenario);
       } catch (error) {

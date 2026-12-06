@@ -139,6 +139,51 @@ function noticeTexts(
           actionLabel: "Abrir o painel",
         },
       };
+    case "REFUNDED":
+      return {
+        subscriber: {
+          type: "SUBSCRIPTION_REFUNDED",
+          title: "Reembolso concluído",
+          body: `Devolvemos ${formatBRL(sub.amountCents)} da assinatura do plano ${plan} de ${name}. A assinatura foi encerrada e o acesso aos posts exclusivos terminou.`,
+          link: mine,
+          actionLabel: "Ver a assinatura",
+        },
+        creator: {
+          type: "CREATOR_SUBSCRIPTION_REFUNDED",
+          title: "Assinatura reembolsada",
+          body: `A assinatura de ${fan} no plano ${plan} foi reembolsada e encerrada. O valor saiu do seu saldo pendente.`,
+          link: "/criador",
+          actionLabel: "Abrir o painel",
+        },
+      };
+    case "CHARGEBACK":
+      return {
+        subscriber: {
+          type: "SUBSCRIPTION_CHARGEBACK",
+          title: "Assinatura encerrada",
+          body: `O pagamento da assinatura do plano ${plan} de ${name} foi contestado junto ao cartão. A assinatura foi encerrada.`,
+          link: mine,
+          actionLabel: "Ver a assinatura",
+        },
+        creator: {
+          type: "CREATOR_CHARGEBACK",
+          title: "Pagamento contestado",
+          body: `Um pagamento de ${fan} no plano ${plan} foi contestado junto ao cartão. O valor foi descontado do seu saldo e a assinatura foi encerrada.`,
+          link: "/criador",
+          actionLabel: "Abrir o painel",
+        },
+      };
+    case "PAYMENT_REFUNDED":
+      return {
+        subscriber: {
+          type: "PAYMENT_REFUNDED",
+          title: "Pagamento devolvido",
+          body: `Devolvemos um pagamento de ${formatBRL(sub.amountCents)} do plano ${plan} de ${name} que não tinha período a pagar. A assinatura não mudou.`,
+          link: mine,
+          actionLabel: "Ver a assinatura",
+        },
+        creator: null,
+      };
   }
 }
 

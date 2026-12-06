@@ -21,6 +21,10 @@ export const QUEUE = Object.freeze({
   subscriptionBilling: "subscription-billing",
   /** Envia por e-mail os avisos de assinatura já registrados (outbox, a cada minuto). */
   subscriptionNotify: "subscription-notify",
+  /** Envia ao provedor os reembolsos pedidos que ainda não saíram (a cada 5 minutos). */
+  refundProcess: "refund-process",
+  /** Conciliação diária com o provedor (§10.9). */
+  reconciliationRun: "reconciliation-run",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -104,6 +108,24 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       retryDelay: 30,
       expireInSeconds: 5 * 60,
       deleteAfterSeconds: DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.refundProcess)) {
+    await boss.createQueue(QUEUE.refundProcess, {
+      retryLimit: 2,
+      retryDelay: 60,
+      expireInSeconds: 5 * 60,
+      deleteAfterSeconds: DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.reconciliationRun)) {
+    await boss.createQueue(QUEUE.reconciliationRun, {
+      retryLimit: 3,
+      retryDelay: 600,
+      expireInSeconds: 30 * 60,
+      deleteAfterSeconds: 7 * DAY,
       deadLetter: QUEUE.deadLetter,
     });
   }

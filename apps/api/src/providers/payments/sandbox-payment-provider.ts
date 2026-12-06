@@ -2,7 +2,7 @@
  * Simulador de pagamentos (§10.2, §10.3). Nenhuma cobrança real: guarda o "lado do provedor"
  * na tabela SandboxCharge e envia avisos assinados (HMAC-SHA256) pelo mesmo caminho de um
  * provedor real. Cenários: aprovado, recusado, pendente (atrasado), expirado, aviso
- * duplicado e aviso fora de ordem. Reembolso e chargeback entram na T7.
+ * duplicado, aviso fora de ordem, reembolso e contestação no cartão (chargeback).
  *
  * Cartão: o token decide o resultado ("tok_sandbox_approve", "tok_sandbox_decline",
  * "tok_sandbox_pending"). Nenhum dado de cartão existe aqui.
@@ -38,7 +38,9 @@ export type SandboxScenario =
   /** Paga e envia o mesmo aviso duas vezes. */
   | "pay_duplicate"
   /** Paga e depois envia um aviso mais antigo ("pendente"), que não pode voltar o estado. */
-  | "pay_out_of_order";
+  | "pay_out_of_order"
+  /** Cobrança de cartão já paga é contestada pelo titular. */
+  | "chargeback";
 
 /** Como o aviso chega à nossa API (HTTP no provedor real; direto no processo aqui). */
 export type WebhookDelivery = (
@@ -50,7 +52,7 @@ const chargeSchema = z.object({
   id: z.string().startsWith("sbx_ch_"),
   reference: z.string().min(1),
   method: z.enum(["PIX", "CARD"]),
-  status: z.enum(["PENDING", "PAID", "FAILED", "EXPIRED", "CANCELED"]),
+  status: z.enum(["PENDING", "PAID", "FAILED", "EXPIRED", "CANCELED", "REFUNDED", "CHARGEBACK"]),
   amountCents: z.number().int().positive(),
   feeCents: z.number().int().min(0).nullable(),
   failureReason: z.string().nullable(),
@@ -67,6 +69,9 @@ const eventSchema = z.object({
 });
 type SandboxEventPayload = z.infer<typeof eventSchema>;
 
+/** Estados de cobrança que já foi paga (a taxa é conhecida). */
+const PAID_STATES = new Set<SandboxCharge["status"]>(["PAID", "REFUNDED", "CHARGEBACK"]);
+
 function toProviderCharge(row: SandboxCharge, expiresAt: Date | null = null): ProviderCharge {
   return {
     id: row.id,
@@ -74,8 +79,8 @@ function toProviderCharge(row: SandboxCharge, expiresAt: Date | null = null): Pr
     method: row.method,
     status: row.status,
     amountCents: row.amountCents,
-    // Como num provedor real: a taxa só é informada quando o dinheiro entra.
-    feeCents: row.status === "PAID" ? row.feeCents : null,
+    // Como num provedor real: a taxa só é informada depois que o dinheiro entra.
+    feeCents: PAID_STATES.has(row.status) ? row.feeCents : null,
     failureReason: row.status === "FAILED" ? "Cartão recusado (simulação)." : null,
     pixCopyPaste: row.method === "PIX" ? `SANDBOX-PIX-NAO-PAGA-NADA-${row.id}` : null,
     expiresAt,
@@ -183,6 +188,21 @@ export class SandboxPaymentProvider implements PaymentProvider {
     );
   }
 
+  async refundCharge(input: { chargeId: string; idempotencyKey: string }): Promise<ProviderCharge> {
+    const row = await this.find(input.chargeId);
+    if (row.status === "REFUNDED") return toProviderCharge(row);
+    if (row.status !== "PAID") {
+      throw new ProviderRequestError(`Cobrança ${row.id} não está paga: não há o que devolver.`);
+    }
+    // Simulação: o reembolso integral é concluído na hora (inclusive a taxa).
+    return toProviderCharge(
+      await this.prisma.sandboxCharge.update({
+        where: { id: row.id },
+        data: { status: "REFUNDED" },
+      }),
+    );
+  }
+
   async getCharge(chargeId: string): Promise<ProviderCharge> {
     return toProviderCharge(await this.find(chargeId));
   }
@@ -272,6 +292,18 @@ export class SandboxPaymentProvider implements PaymentProvider {
    */
   async simulate(chargeId: string, scenario: SandboxScenario): Promise<string[]> {
     const before = await this.find(chargeId);
+    if (scenario === "chargeback") {
+      if (before.status !== "PAID" || before.method !== "CARD") {
+        throw new ProviderRequestError("Só cobrança de cartão já paga pode ser contestada.");
+      }
+      const row = await this.prisma.sandboxCharge.update({
+        where: { id: before.id },
+        data: { status: "CHARGEBACK" },
+      });
+      const event = this.payload(toProviderCharge(row), new Date());
+      await this.send(event);
+      return [event.id];
+    }
     if (before.status !== "PENDING") {
       throw new ProviderRequestError(`Cobrança ${chargeId} não está pendente no simulador.`);
     }

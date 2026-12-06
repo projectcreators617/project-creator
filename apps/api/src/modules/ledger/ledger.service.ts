@@ -267,6 +267,54 @@ export async function reverseTransaction(
   );
 }
 
+/**
+ * Dinheiro de um pagamento que volta (reembolso) ou é retirado pelo provedor (contestação):
+ * desfaz a divisão gravada na captura, parte por parte, e lança o bruto na conta `refunds` ou
+ * `chargebacks`. O líquido sai do saldo pendente do criador, que pode ficar negativo (D38);
+ * a T8 passa a separar o que já foi liberado. A taxa volta junto: no simulador o provedor a
+ * devolve; com o provedor real, isso segue a regra dele (D39).
+ */
+export async function recordPaymentReturn(
+  tx: Prisma.TransactionClient,
+  input: {
+    kind: "REFUND" | "CHARGEBACK";
+    captureTransactionId: string;
+    idempotencyKey: string;
+    description: string;
+    occurredAt: Date;
+  },
+): Promise<PostedTransaction> {
+  const split = await tx.revenueSplit.findUnique({
+    where: { transactionId: input.captureTransactionId },
+  });
+  if (!split) throw new LedgerError(`Captura ${input.captureTransactionId} sem divisão gravada.`);
+  const lines: LedgerLine[] = [
+    {
+      account: { type: input.kind === "REFUND" ? "REFUNDS" : "CHARGEBACKS" },
+      amountCents: -split.grossCents,
+    },
+    { account: { type: "PROVIDER_FEES" }, amountCents: split.providerFeeCents },
+    { account: { type: "PLATFORM_REVENUE" }, amountCents: split.commissionCents },
+    {
+      account: { type: "CREATOR_PENDING", creatorId: split.creatorId },
+      amountCents: split.creatorNetCents,
+    },
+  ];
+  return insertTransaction(
+    tx,
+    {
+      kind: input.kind,
+      idempotencyKey: input.idempotencyKey,
+      description: input.description,
+      occurredAt: input.occurredAt,
+    },
+    await resolveLines(
+      tx,
+      lines.filter((line) => line.amountCents !== 0),
+    ),
+  );
+}
+
 // --- Leitura ------------------------------------------------------------------------------
 
 /** Soma dos lançamentos de uma conta (débito positivo). Conta inexistente vale zero. */

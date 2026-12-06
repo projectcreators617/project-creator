@@ -23,6 +23,7 @@ import {
   transitionSubscription,
 } from "./subscription-transitions.js";
 import { getFinanceParameters } from "../settings/settings.service.js";
+import { firstChargeRefundWindows } from "../refunds/refunds.service.js";
 import {
   addBillingMonth,
   canTransition,
@@ -161,7 +162,11 @@ export async function getCheckoutSummary(
 const subscriptionDetailInclude = {
   plan: { select: { id: true, name: true } },
   creator: { select: { handle: true, publicName: true } },
-  payments: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1 },
+  payments: {
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 1,
+    include: { refund: { select: { status: true } } },
+  },
 } satisfies Prisma.SubscriptionInclude;
 
 type SubscriptionDetailRow = Prisma.SubscriptionGetPayload<{
@@ -174,6 +179,7 @@ function toDetail(
   row: SubscriptionDetailRow,
   finance: { pastDueGraceDays: number },
   now: Date,
+  refundableUntil: Date | null,
 ): SubscriptionDetail {
   const payment = row.payments[0];
   const end = row.currentPeriodEnd;
@@ -192,6 +198,7 @@ function toDetail(
         : null,
     canCancel: row.status === "ACTIVE",
     canReactivate: row.status === "CANCELED_AT_PERIOD_END" && !!end && now < end,
+    refundableUntil: refundableUntil?.toISOString() ?? null,
     payment: payment
       ? {
           id: payment.id,
@@ -201,6 +208,7 @@ function toDetail(
           pixCopyPaste: payment.status === "PENDING" ? payment.pixCopyPaste : null,
           expiresAt: payment.expiresAt?.toISOString() ?? null,
           failureReason: payment.failureReason,
+          refundStatus: payment.refund?.status ?? null,
         }
       : null,
     sandbox: row.isTest,
@@ -221,7 +229,9 @@ export async function getOwnSubscription(
     getFinanceParameters(deps.prisma),
   ]);
   if (!row) throw new NotFoundError();
-  return toDetail(row, finance, new Date());
+  const now = new Date();
+  const windows = await firstChargeRefundWindows(deps.prisma, auth.userId, [row], now);
+  return toDetail(row, finance, now, windows.get(row.id)?.until ?? null);
 }
 
 /**
@@ -245,9 +255,10 @@ export async function listOwnSubscriptions(
     getFinanceParameters(deps.prisma),
   ]);
   const now = new Date();
+  const windows = await firstChargeRefundWindows(deps.prisma, auth.userId, rows, now);
   const open = new Set<string>(OPEN_SUBSCRIPTION_STATUSES);
   return rows
-    .map((row) => toDetail(row, finance, now))
+    .map((row) => toDetail(row, finance, now, windows.get(row.id)?.until ?? null))
     .sort((a, b) => Number(open.has(b.status)) - Number(open.has(a.status)));
 }
 
@@ -262,7 +273,8 @@ async function pendingRenewalCharges(db: Db, subscriptionId: string) {
 /**
  * Cancelamento pelo assinante (D50): acesso até o fim do período pago, nada mais cobrado.
  * A renovação já gerada (Pix) é cancelada no provedor; se ela tiver sido paga no meio do
- * caminho, o provedor diz, e o pagamento fica registrado para reembolso (T7).
+ * caminho, o provedor diz, e o pagamento fica marcado como excedente (devolvido ou na
+ * conciliação, conforme a configuração).
  */
 export async function cancelSubscription(
   deps: SubscriptionDeps,

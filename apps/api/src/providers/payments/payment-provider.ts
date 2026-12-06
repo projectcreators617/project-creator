@@ -3,11 +3,20 @@
  * só existe o simulador (`SandboxPaymentProvider`). Nada aqui guarda dado de cartão: o cartão
  * vira token no navegador, pelo SDK oficial do provedor, e só o token passa pela API.
  *
- * Fica para as próximas tarefas, junto com o que as usa: reembolso e chargeback (T7),
- * repasses (T8) e cobrança recorrente de cartão (T6).
+ * Fica para a próxima tarefa, junto com o que a usa: repasses (T8). Reembolso parcial e
+ * disputa de contestação dependem do provedor escolhido.
  */
 
-export type ProviderChargeStatus = "PENDING" | "PAID" | "FAILED" | "EXPIRED" | "CANCELED";
+export type ProviderChargeStatus =
+  | "PENDING"
+  | "PAID"
+  | "FAILED"
+  | "EXPIRED"
+  | "CANCELED"
+  /** Devolvida integralmente ao pagador. */
+  | "REFUNDED"
+  /** Contestada pelo titular do cartão: o provedor retirou o valor. */
+  | "CHARGEBACK";
 export type ProviderPaymentMethod = "PIX" | "CARD";
 
 /** Cobrança como o provedor a vê. */
@@ -64,8 +73,14 @@ export interface PaymentProvider {
     idempotencyKey: string;
   }): Promise<ProviderCharge>;
   cancelCharge(chargeId: string): Promise<ProviderCharge>;
+  /**
+   * Reembolso integral de cobrança paga. A mesma chave devolve o mesmo resultado. A resposta
+   * pode vir ainda paga (reembolso em andamento): a conclusão chega depois, por aviso.
+   * Recusa do provedor lança `ProviderRequestError`.
+   */
+  refundCharge(input: { chargeId: string; idempotencyKey: string }): Promise<ProviderCharge>;
   getCharge(chargeId: string): Promise<ProviderCharge>;
-  /** Cobranças alteradas no período, para a conciliação (T7). */
+  /** Cobranças alteradas no período, para a conciliação (§10.9). */
   listCharges(input: { from: Date; to: Date }): Promise<ProviderCharge[]>;
   /**
    * Confere a assinatura do aviso sobre o corpo cru e o traduz. Assinatura inválida, velha

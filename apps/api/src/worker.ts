@@ -20,6 +20,8 @@ import {
 import { expireStalePendingSubscriptions } from "./modules/subscriptions/subscriptions.service.js";
 import { runSubscriptionBilling } from "./modules/subscriptions/subscription-billing.js";
 import { sendSubscriptionEmails } from "./modules/subscriptions/subscription-notices.js";
+import { processPendingRefunds } from "./modules/refunds/refunds.service.js";
+import { runReconciliation } from "./modules/reconciliation/reconciliation.service.js";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
 
@@ -139,6 +141,22 @@ async function main(): Promise<void> {
     if (!job) return;
     const sent = await sendSubscriptionEmails({ prisma, boss, encryptor, config });
     if (sent > 0) log.info({ jobId: job.id, sent }, "avisos de assinatura enfileirados");
+  });
+
+  // Reembolsos pedidos (automáticos ou que não saíram na hora).
+  await boss.schedule(QUEUE.refundProcess, "*/5 * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.refundProcess, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const done = await processPendingRefunds({ prisma, provider: payments });
+    if (done > 0) log.info({ jobId: job.id, done }, "reembolsos concluídos");
+  });
+
+  // Conciliação diária com o provedor, de madrugada.
+  await boss.schedule(QUEUE.reconciliationRun, "15 4 * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.reconciliationRun, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const report = await runReconciliation({ prisma, provider: payments });
+    log.info({ jobId: job.id, ...report }, "conciliação com o provedor");
   });
 
   log.info(

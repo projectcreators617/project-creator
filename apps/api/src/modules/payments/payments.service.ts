@@ -10,7 +10,7 @@ import {
   type ProviderCharge,
 } from "../../providers/payments/index.js";
 import { recordAudit } from "../audit/audit.service.js";
-import { recordPaymentCapture } from "../ledger/ledger.service.js";
+import { recordPaymentCapture, recordPaymentReturn } from "../ledger/ledger.service.js";
 import { getFinanceParameters } from "../settings/settings.service.js";
 import { onSubscriptionPaymentChanged } from "../subscriptions/subscription-transitions.js";
 import { paymentTransition, STATUS_FROM_PROVIDER } from "./payment-state.js";
@@ -27,6 +27,31 @@ export type ChargeUpdateOutcome =
   | { kind: "ignored"; paymentId: string | null; reason: string };
 
 export type ChargeUpdateSource = "provider_response" | "webhook" | "provider_query";
+
+/**
+ * Reembolso pedido por nós e confirmado pelo provedor: conclui o pedido. Sem pedido (o
+ * provedor devolveu por conta própria), só a cobrança e o ledger registram.
+ */
+async function settleRefund(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+  ledgerTransactionId: string,
+  completedAt: Date,
+) {
+  const refund = await tx.refund.findUnique({
+    where: { paymentId },
+    select: { id: true, status: true },
+  });
+  if (!refund || refund.status === "SUCCEEDED") return;
+  if (refund.status === "FAILED") {
+    // Recusado antes e concluído depois: volta a "pedido" para poder concluir (regra do banco).
+    await tx.refund.update({ where: { id: refund.id }, data: { status: "REQUESTED" } });
+  }
+  await tx.refund.update({
+    where: { id: refund.id },
+    data: { status: "SUCCEEDED", completedAt, ledgerTransactionId, failureReason: null },
+  });
+}
 
 /**
  * Aplica o estado que o provedor informou. Trava a cobrança até o fim da transação: dois
@@ -105,6 +130,42 @@ export async function applyChargeUpdate(
         failureReason: null,
       },
     });
+  } else if (to === "REFUNDED" || to === "CHARGED_BACK") {
+    // Só vem de confirmado (paymentTransition): a captura existe no ledger.
+    if (!payment.ledgerTransactionId) throw new Error(`Cobrança ${payment.id} sem captura.`);
+    const kind = to === "REFUNDED" ? "REFUND" : "CHARGEBACK";
+    const posted = await recordPaymentReturn(tx, {
+      kind,
+      captureTransactionId: payment.ledgerTransactionId,
+      idempotencyKey: `payment:${payment.id}:${kind.toLowerCase()}`,
+      description:
+        to === "REFUNDED"
+          ? `Reembolso do pagamento ${payment.id}`
+          : `Contestação do pagamento ${payment.id}`,
+      occurredAt: input.occurredAt,
+    });
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: {
+        ...base,
+        ...(to === "REFUNDED"
+          ? { refundedAt: input.occurredAt }
+          : { chargedBackAt: input.occurredAt }),
+      },
+    });
+    if (to === "REFUNDED") {
+      await settleRefund(tx, payment.id, posted.id, input.occurredAt);
+    } else {
+      await tx.chargeback.create({
+        data: {
+          paymentId: payment.id,
+          amountCents: payment.amountCents,
+          isTest: payment.isTest,
+          ledgerTransactionId: posted.id,
+          occurredAt: input.occurredAt,
+        },
+      });
+    }
   } else {
     await tx.payment.update({
       where: { id: payment.id },

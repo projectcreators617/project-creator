@@ -11,6 +11,7 @@ import type {
   SubscriptionNoticeKind,
 } from "@pc/db";
 import { recordAudit } from "../audit/audit.service.js";
+import { openIssue } from "../reconciliation/reconciliation-issues.js";
 import { getFinanceParameters } from "../settings/settings.service.js";
 import { recordSubscriptionNotice } from "./subscription-notices.js";
 import {
@@ -39,6 +40,8 @@ const NOTICE_OF: Partial<Record<SubscriptionEvent, SubscriptionNoticeKind>> = {
   USER_CANCELED: "CANCELED",
   GRACE_ENDED: "EXPIRED",
   PERIOD_ENDED: "EXPIRED",
+  REFUNDED: "REFUNDED",
+  CHARGEBACK: "CHARGEBACK",
 };
 
 /**
@@ -126,7 +129,10 @@ export async function transitionSubscription(
  * - Renovação (com período): confirmada para o período em aberto renova; cartão recusado
  *   depois do vencimento deixa em atraso. Pix vencido ou cancelado fica com os jobs.
  * - Dinheiro que não tem mais onde entrar (assinatura terminada, período já pago) não muda
- *   nada: fica na auditoria para a conciliação e o reembolso (T7, §10.8).
+ *   a assinatura: a cobrança fica marcada como excedente e, conforme a configuração, é
+ *   devolvida sozinha ou vira item da conciliação (§10.8).
+ * - Reembolso ou contestação do pagamento que garante o acesso encerra a assinatura e revoga
+ *   o acesso (§9.2). Contestação de qualquer pagamento da assinatura também encerra.
  */
 export async function onSubscriptionPaymentChanged(
   tx: Prisma.TransactionClient,
@@ -138,7 +144,13 @@ export async function onSubscriptionPaymentChanged(
   await tx.$queryRaw`SELECT "id" FROM "Subscription" WHERE "id" = ${payment.subscriptionId}::uuid FOR UPDATE`;
   const subscription = await tx.subscription.findUniqueOrThrow({
     where: { id: payment.subscriptionId },
-    select: { id: true, status: true, currentPeriodEnd: true },
+    select: {
+      id: true,
+      status: true,
+      currentPeriodStart: true,
+      currentPeriodEnd: true,
+      activatedAt: true,
+    },
   });
   const flag = (action: string) =>
     recordAudit(tx, {
@@ -149,10 +161,18 @@ export async function onSubscriptionPaymentChanged(
       after: { paymentId: payment.id, status: subscription.status },
     });
 
+  if (to === "REFUNDED" || to === "CHARGED_BACK") {
+    await onPaymentReturned(tx, payment.id, subscription, to, occurredAt, flag);
+    return;
+  }
+
   const periodStart = payment.periodStart ?? null;
   if (!periodStart) {
     if (subscription.status !== "PENDING_PAYMENT") {
-      if (to === "CONFIRMED") await flag("subscription.payment_after_end");
+      if (to === "CONFIRMED") {
+        await flag("subscription.payment_after_end");
+        await markSurplus(tx, payment.id, "PAYMENT_AFTER_END");
+      }
       return;
     }
     const failure = to === "FAILED" ? "recusada" : to === "EXPIRED" ? "expirada" : "cancelada";
@@ -187,11 +207,12 @@ export async function onSubscriptionPaymentChanged(
     if (open) {
       // Cancelada ou terminada antes de o dinheiro chegar.
       await flag("subscription.payment_after_end");
+      await markSurplus(tx, payment.id, "PAYMENT_AFTER_END");
       return;
     }
     // Período já pago: pagamento em dobro (§10.8). O que fazer vem da configuração.
-    const finance = await getFinanceParameters(tx);
-    await flag(`subscription.duplicate_payment.${finance.duplicatePaymentAction.toLowerCase()}`);
+    const action = await markSurplus(tx, payment.id, "DUPLICATE_PAYMENT");
+    await flag(`subscription.duplicate_payment.${action.toLowerCase()}`);
     return;
   }
   if (
@@ -207,6 +228,96 @@ export async function onSubscriptionPaymentChanged(
       source: "PAYMENT",
       sourceId: payment.id,
       occurredAt,
+    });
+  }
+}
+
+/**
+ * Dinheiro sem período para pagar: marca a cobrança como excedente e, conforme
+ * `duplicatePaymentAction`, pede o reembolso (o job de reembolsos o envia ao provedor) ou
+ * abre um item na conciliação para a administração decidir.
+ */
+async function markSurplus(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+  reason: "DUPLICATE_PAYMENT" | "PAYMENT_AFTER_END",
+): Promise<"ALERT" | "REFUND"> {
+  const payment = await tx.payment.update({
+    where: { id: paymentId },
+    data: { surplus: true },
+    select: { id: true, amountCents: true, isTest: true, providerChargeId: true },
+  });
+  const { duplicatePaymentAction } = await getFinanceParameters(tx);
+  if (duplicatePaymentAction === "REFUND") {
+    await tx.refund.createMany({
+      data: [{ paymentId, reason, amountCents: payment.amountCents, isTest: payment.isTest }],
+      skipDuplicates: true,
+    });
+  } else {
+    await openIssue(tx, {
+      kind: reason,
+      dedupeKey: `surplus:${paymentId}`,
+      paymentId,
+      providerChargeId: payment.providerChargeId,
+      details: { amountCents: payment.amountCents },
+    });
+  }
+  return duplicatePaymentAction;
+}
+
+/**
+ * Reembolso ou contestação. Encerra a assinatura (acesso revogado) quando o pagamento é o
+ * que garante o período atual; contestação de qualquer pagamento não excedente também
+ * encerra. Fora disso (excedente, período antigo, assinatura já terminada), só registra.
+ */
+async function onPaymentReturned(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+  subscription: {
+    id: string;
+    status: SubscriptionModel["status"];
+    currentPeriodStart: Date | null;
+    activatedAt: Date | null;
+  },
+  to: "REFUNDED" | "CHARGED_BACK",
+  occurredAt: Date,
+  flag: (action: string) => Promise<void>,
+): Promise<void> {
+  const payment = await tx.payment.findUniqueOrThrow({
+    where: { id: paymentId },
+    select: { surplus: true, periodStart: true },
+  });
+  const holdsAccess =
+    subscription.status === "ACTIVE" || subscription.status === "CANCELED_AT_PERIOD_END";
+  const paidFor = payment.periodStart ?? subscription.activatedAt;
+  const fundsCurrentPeriod =
+    paidFor !== null && paidFor.getTime() === subscription.currentPeriodStart?.getTime();
+  const revoke = !payment.surplus && holdsAccess && (to === "CHARGED_BACK" || fundsCurrentPeriod);
+
+  if (revoke) {
+    await transitionSubscription(tx, {
+      subscriptionId: subscription.id,
+      event: to === "REFUNDED" ? "REFUNDED" : "CHARGEBACK",
+      reason:
+        to === "REFUNDED"
+          ? "Pagamento reembolsado: acesso revogado."
+          : "Pagamento contestado no cartão: acesso revogado.",
+      source: "PAYMENT",
+      sourceId: paymentId,
+      occurredAt,
+    });
+    return;
+  }
+  await flag(
+    to === "REFUNDED"
+      ? "subscription.payment_refunded_without_change"
+      : "subscription.payment_charged_back_without_change",
+  );
+  if (to === "REFUNDED") {
+    await recordSubscriptionNotice(tx, {
+      subscriptionId: subscription.id,
+      kind: "PAYMENT_REFUNDED",
+      paymentId,
     });
   }
 }
