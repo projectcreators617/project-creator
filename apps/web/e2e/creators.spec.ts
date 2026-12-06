@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { promoteToAdmin } from "./support/db";
+import { promoteToAdmin, withdrawStaleApplications } from "./support/db";
 import {
   createVerifiedAccount,
   enableTwoFactor,
@@ -52,6 +52,7 @@ test("candidatura de criador: enviar, aprovar no admin e virar criador", async (
   await expect(admin).toHaveURL(/\/conta$/);
   await enableTwoFactor(admin, new Set());
 
+  await withdrawStaleApplications();
   await admin.goto("/admin/candidaturas");
   const card = admin.getByRole("listitem").filter({ hasText: `@${handle}` });
   await expect(card).toBeVisible();

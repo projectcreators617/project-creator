@@ -15,6 +15,18 @@ import {
 
 setupAuthHarness();
 
+/**
+ * A fila do admin mostra as 100 candidaturas pendentes mais antigas. Sobras de rodadas
+ * anteriores (mais de 10 minutos) saem da fila para não esconder a deste teste; as de
+ * testes rodando agora, em paralelo, ficam.
+ */
+async function withdrawStaleApplications() {
+  await prisma.creatorApplication.updateMany({
+    where: { status: "PENDING", createdAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+    data: { status: "WITHDRAWN" },
+  });
+}
+
 function uniqueHandle(prefix = "cr"): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -133,6 +145,7 @@ describe("revisão pelo admin", () => {
     const candidate = await verifiedSession();
     const body = applicationBody();
     const application = (await apply(candidate, body)).json();
+    await withdrawStaleApplications();
 
     const queue = await send({
       method: "GET",

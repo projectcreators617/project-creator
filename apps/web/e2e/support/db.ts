@@ -121,3 +121,14 @@ export async function createPlanPost(handle: string, planId: string, title: stri
     },
   });
 }
+
+/**
+ * A fila do admin mostra as 100 candidaturas pendentes mais antigas. Sobras de rodadas
+ * anteriores (mais de 10 minutos) saem da fila para não esconder a do teste.
+ */
+export async function withdrawStaleApplications(): Promise<void> {
+  await testDb().creatorApplication.updateMany({
+    where: { status: "PENDING", createdAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+    data: { status: "WITHDRAWN" },
+  });
+}
