@@ -334,6 +334,26 @@ export async function confirmTwoFactorSetup(
   });
 }
 
+/**
+ * Confirmação do segundo fator para ações sensíveis fora do login (dados de recebimento e
+ * repasse, §10.7). Consome o código (não vale de novo) e conta as falhas com a mesma trava do
+ * login. A falha é gravada fora da transação, para não se perder quando ela for desfeita.
+ */
+export async function confirmSecondFactor(
+  deps: AuthDeps,
+  tx: Db,
+  userId: string,
+  code: string,
+  meta: RequestMeta,
+  now = new Date(),
+): Promise<void> {
+  await assertNotLocked(deps, THROTTLE.twoFactorAccount, userId, now);
+  if (!(await consumeSecondFactor(deps, tx, userId, code, now))) {
+    await registerFailure(deps, THROTTLE.twoFactorAccount, userId, meta, now);
+    throw invalidCode();
+  }
+}
+
 /** Senha atual + código. Contas administrativas não podem desativar (obrigatória). */
 export async function disableTwoFactor(
   deps: AuthDeps,

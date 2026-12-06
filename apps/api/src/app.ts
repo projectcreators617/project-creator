@@ -33,6 +33,7 @@ import { createPaymentProvider, type PaymentProvider } from "./providers/payment
 import { ingestWebhook } from "./modules/payments/webhooks.service.js";
 import { paymentWebhookRoutes } from "./modules/payments/webhooks.routes.js";
 import { subscriptionsRoutes } from "./modules/subscriptions/subscriptions.routes.js";
+import { payoutsRoutes } from "./modules/payouts/payouts.routes.js";
 import { adminFinanceRoutes } from "./modules/refunds/admin-finance.routes.js";
 import {
   LocalStorageProvider,
@@ -175,6 +176,7 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
         await v1.register(adminFinanceRoutes, {
           deps: { prisma: deps.prisma, provider: payments },
         });
+        await v1.register(payoutsRoutes, { deps: { ...deps, provider: payments } });
         if (deps.storage instanceof LocalStorageProvider) {
           await v1.register(localStorageRoutes, {
             storage: deps.storage,

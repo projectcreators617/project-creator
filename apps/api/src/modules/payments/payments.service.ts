@@ -137,6 +137,7 @@ export async function applyChargeUpdate(
     const posted = await recordPaymentReturn(tx, {
       kind,
       captureTransactionId: payment.ledgerTransactionId,
+      released: payment.balanceReleasedAt !== null,
       idempotencyKey: `payment:${payment.id}:${kind.toLowerCase()}`,
       description:
         to === "REFUNDED"

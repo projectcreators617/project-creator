@@ -270,8 +270,8 @@ export async function reverseTransaction(
 /**
  * Dinheiro de um pagamento que volta (reembolso) ou é retirado pelo provedor (contestação):
  * desfaz a divisão gravada na captura, parte por parte, e lança o bruto na conta `refunds` ou
- * `chargebacks`. O líquido sai do saldo pendente do criador, que pode ficar negativo (D38);
- * a T8 passa a separar o que já foi liberado. A taxa volta junto: no simulador o provedor a
+ * `chargebacks`. O líquido sai do saldo pendente do criador ou, se já foi liberado, do
+ * disponível; ambos podem ficar negativos (D38) e se compensam com os próximos ganhos. A taxa volta junto: no simulador o provedor a
  * devolve; com o provedor real, isso segue a regra dele (D39).
  */
 export async function recordPaymentReturn(
@@ -279,6 +279,8 @@ export async function recordPaymentReturn(
   input: {
     kind: "REFUND" | "CHARGEBACK";
     captureTransactionId: string;
+    /** O líquido já passou para o disponível (liberação D33). */
+    released: boolean;
     idempotencyKey: string;
     description: string;
     occurredAt: Date;
@@ -296,7 +298,10 @@ export async function recordPaymentReturn(
     { account: { type: "PROVIDER_FEES" }, amountCents: split.providerFeeCents },
     { account: { type: "PLATFORM_REVENUE" }, amountCents: split.commissionCents },
     {
-      account: { type: "CREATOR_PENDING", creatorId: split.creatorId },
+      account: {
+        type: input.released ? "CREATOR_AVAILABLE" : "CREATOR_PENDING",
+        creatorId: split.creatorId,
+      },
       amountCents: split.creatorNetCents,
     },
   ];
@@ -315,6 +320,98 @@ export async function recordPaymentReturn(
   );
 }
 
+/**
+ * Fim do prazo D33: o líquido de um pagamento passa de pendente para disponível. Chave
+ * `payment:{id}:release`: repetir não libera duas vezes.
+ */
+export async function recordBalanceRelease(
+  tx: Prisma.TransactionClient,
+  input: { paymentId: string; captureTransactionId: string; occurredAt: Date },
+): Promise<PostedTransaction> {
+  const split = await tx.revenueSplit.findUnique({
+    where: { transactionId: input.captureTransactionId },
+  });
+  if (!split) throw new LedgerError(`Captura ${input.captureTransactionId} sem divisão gravada.`);
+  if (split.creatorNetCents <= 0) {
+    throw new LedgerError(`Pagamento ${input.paymentId} sem líquido para liberar.`);
+  }
+  const lines: LedgerLine[] = [
+    {
+      account: { type: "CREATOR_PENDING", creatorId: split.creatorId },
+      amountCents: split.creatorNetCents,
+    },
+    {
+      account: { type: "CREATOR_AVAILABLE", creatorId: split.creatorId },
+      amountCents: -split.creatorNetCents,
+    },
+  ];
+  return insertTransaction(
+    tx,
+    {
+      kind: "BALANCE_RELEASE",
+      idempotencyKey: `payment:${input.paymentId}:release`,
+      description: `Saldo liberado do pagamento ${input.paymentId}`,
+      occurredAt: input.occurredAt,
+    },
+    await resolveLines(tx, lines),
+  );
+}
+
+/**
+ * Repasse (§10.7). No pedido, o valor sai do disponível e fica em `creator_paid_out`, que
+ * guarda o que o criador tem "em repasse"; pago, sai de lá e da conta no provedor
+ * (`provider_clearing`). Recusado ou com falha, a reserva é estornada e volta ao disponível.
+ * O total já repassado vem dos repasses pagos.
+ */
+export async function recordPayoutReserve(
+  tx: Prisma.TransactionClient,
+  input: { payoutId: string; creatorId: string; amountCents: number; occurredAt: Date },
+): Promise<PostedTransaction> {
+  const lines: LedgerLine[] = [
+    {
+      account: { type: "CREATOR_AVAILABLE", creatorId: input.creatorId },
+      amountCents: input.amountCents,
+    },
+    {
+      account: { type: "CREATOR_PAID_OUT", creatorId: input.creatorId },
+      amountCents: -input.amountCents,
+    },
+  ];
+  return insertTransaction(
+    tx,
+    {
+      kind: "PAYOUT_RESERVE",
+      idempotencyKey: `payout:${input.payoutId}:reserve`,
+      description: `Repasse ${input.payoutId} pedido`,
+      occurredAt: input.occurredAt,
+    },
+    await resolveLines(tx, lines),
+  );
+}
+
+export async function recordPayoutSettle(
+  tx: Prisma.TransactionClient,
+  input: { payoutId: string; creatorId: string; amountCents: number; occurredAt: Date },
+): Promise<PostedTransaction> {
+  const lines: LedgerLine[] = [
+    {
+      account: { type: "CREATOR_PAID_OUT", creatorId: input.creatorId },
+      amountCents: input.amountCents,
+    },
+    { account: { type: "PROVIDER_CLEARING" }, amountCents: -input.amountCents },
+  ];
+  return insertTransaction(
+    tx,
+    {
+      kind: "PAYOUT_SETTLE",
+      idempotencyKey: `payout:${input.payoutId}:settle`,
+      description: `Repasse ${input.payoutId} pago`,
+      occurredAt: input.occurredAt,
+    },
+    await resolveLines(tx, lines),
+  );
+}
+
 // --- Leitura ------------------------------------------------------------------------------
 
 /** Soma dos lançamentos de uma conta (débito positivo). Conta inexistente vale zero. */
@@ -329,7 +426,8 @@ export async function accountBalance(db: Db, ref: LedgerAccountRef): Promise<num
 export interface CreatorLedgerBalances {
   pendingCents: number;
   availableCents: number;
-  paidOutCents: number;
+  /** Reservado em repasses ainda não pagos. */
+  inPayoutCents: number;
 }
 
 /** Saldos do criador, derivados do ledger (contas de crédito: o sinal é invertido). */
@@ -347,7 +445,7 @@ export async function creatorLedgerBalances(
   return {
     pendingCents: credit(pending),
     availableCents: credit(available),
-    paidOutCents: credit(paidOut),
+    inPayoutCents: credit(paidOut),
   };
 }
 

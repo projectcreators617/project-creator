@@ -366,3 +366,21 @@ export function subscriptionNoticeMessage(input: {
       "Você recebe este e-mail porque tem uma assinatura na plataforma ou recebe assinaturas nela.",
   });
 }
+
+/** Aviso financeiro ao criador (saldo liberado, repasse, dados de recebimento, §11). */
+export function creatorFinanceNoticeMessage(input: {
+  to: string;
+  displayName: string;
+  title: string;
+  body: string;
+  url: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `${input.title} — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [input.body],
+    action: { label: "Abrir o financeiro", url: input.url },
+    footer: CREATOR_FOOTER,
+  });
+}

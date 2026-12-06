@@ -22,6 +22,7 @@ import { runSubscriptionBilling } from "./modules/subscriptions/subscription-bil
 import { sendSubscriptionEmails } from "./modules/subscriptions/subscription-notices.js";
 import { processPendingRefunds } from "./modules/refunds/refunds.service.js";
 import { runReconciliation } from "./modules/reconciliation/reconciliation.service.js";
+import { processPendingPayouts, releaseDueBalances } from "./modules/payouts/payouts.service.js";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
 
@@ -157,6 +158,28 @@ async function main(): Promise<void> {
     if (!job) return;
     const report = await runReconciliation({ prisma, provider: payments });
     log.info({ jobId: job.id, ...report }, "conciliação com o provedor");
+  });
+
+  // Saldo pendente que cumpriu o prazo D33 vira disponível.
+  await boss.schedule(QUEUE.balanceRelease, "20 * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.balanceRelease, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const released = await releaseDueBalances({ config, prisma, boss, encryptor });
+    if (released > 0) log.info({ jobId: job.id, released }, "saldos liberados");
+  });
+
+  // Repasses aprovados que ainda não saíram (ou em processamento no provedor).
+  await boss.schedule(QUEUE.payoutProcess, "*/5 * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.payoutProcess, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const paid = await processPendingPayouts({
+      config,
+      prisma,
+      boss,
+      encryptor,
+      provider: payments,
+    });
+    if (paid > 0) log.info({ jobId: job.id, paid }, "repasses pagos");
   });
 
   log.info(

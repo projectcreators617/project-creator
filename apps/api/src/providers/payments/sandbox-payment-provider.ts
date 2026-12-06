@@ -7,7 +7,7 @@
  * Cartão: o token decide o resultado ("tok_sandbox_approve", "tok_sandbox_decline",
  * "tok_sandbox_pending"). Nenhum dado de cartão existe aqui.
  */
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { percentOfCents } from "@pc/contracts";
 import type { PrismaClient, SandboxChargeModel as SandboxCharge } from "@pc/db";
 import { z } from "zod";
@@ -19,6 +19,7 @@ import {
   type ProviderCharge,
   type ProviderEvent,
   type ProviderPaymentMethod,
+  type ProviderPayout,
 } from "./payment-provider.js";
 
 export const SANDBOX_SIGNATURE_HEADER = "x-sandbox-signature";
@@ -201,6 +202,15 @@ export class SandboxPaymentProvider implements PaymentProvider {
         data: { status: "REFUNDED" },
       }),
     );
+  }
+
+  /**
+   * Simulação: o repasse é pago na hora e nada sai do sistema. O id vem da chave de
+   * idempotência, então repetir o pedido devolve o mesmo repasse.
+   */
+  createPayout(input: { idempotencyKey: string }): Promise<ProviderPayout> {
+    const digest = createHash("sha256").update(input.idempotencyKey).digest("hex").slice(0, 32);
+    return Promise.resolve({ id: `sbx_po_${digest}`, status: "PAID", failureReason: null });
   }
 
   async getCharge(chargeId: string): Promise<ProviderCharge> {

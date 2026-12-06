@@ -94,7 +94,7 @@ describe("pagamento confirmado no ledger (§10.6)", () => {
     expect(await creatorLedgerBalances(prisma, creator.creatorId)).toEqual({
       pendingCents: 1592,
       availableCents: 0,
-      paidOutCents: 0,
+      inPayoutCents: 0,
     });
   });
 

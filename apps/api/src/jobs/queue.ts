@@ -25,6 +25,10 @@ export const QUEUE = Object.freeze({
   refundProcess: "refund-process",
   /** Conciliação diária com o provedor (§10.9). */
   reconciliationRun: "reconciliation-run",
+  /** Saldo pendente que passou do prazo D33 vira disponível (T8). */
+  balanceRelease: "balance-release",
+  /** Repasses aprovados enviados ao provedor (T8). */
+  payoutProcess: "payout-process",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -119,6 +123,17 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       deleteAfterSeconds: DAY,
       deadLetter: QUEUE.deadLetter,
     });
+  }
+  for (const name of [QUEUE.balanceRelease, QUEUE.payoutProcess]) {
+    if (!existing.has(name)) {
+      await boss.createQueue(name, {
+        retryLimit: 2,
+        retryDelay: 60,
+        expireInSeconds: 10 * 60,
+        deleteAfterSeconds: DAY,
+        deadLetter: QUEUE.deadLetter,
+      });
+    }
   }
   if (!existing.has(QUEUE.reconciliationRun)) {
     await boss.createQueue(QUEUE.reconciliationRun, {

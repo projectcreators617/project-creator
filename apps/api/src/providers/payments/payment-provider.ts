@@ -50,6 +50,13 @@ export class WebhookSignatureError extends Error {
   override name = "WebhookSignatureError";
 }
 
+/** Repasse ao criador por Pix (§10.7). */
+export interface ProviderPayout {
+  id: string;
+  status: "PROCESSING" | "PAID" | "FAILED";
+  failureReason: string | null;
+}
+
 export class ProviderRequestError extends Error {
   override name = "ProviderRequestError";
 }
@@ -80,6 +87,18 @@ export interface PaymentProvider {
    */
   refundCharge(input: { chargeId: string; idempotencyKey: string }): Promise<ProviderCharge>;
   getCharge(chargeId: string): Promise<ProviderCharge>;
+  /**
+   * Transferência Pix para a chave do titular. A mesma chave de idempotência devolve o mesmo
+   * repasse. No sandbox nenhum dinheiro sai (repasse simulado, §10.7).
+   */
+  createPayout(input: {
+    reference: string;
+    amountCents: number;
+    pixKeyType: string;
+    pixKey: string;
+    holderDocument: string;
+    idempotencyKey: string;
+  }): Promise<ProviderPayout>;
   /** Cobranças alteradas no período, para a conciliação (§10.9). */
   listCharges(input: { from: Date; to: Date }): Promise<ProviderCharge[]>;
   /**
