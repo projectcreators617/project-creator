@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient, type PrismaClient } from "@pc/db";
 import { prepareTestDatabase, uniqueEmail } from "@pc/db/testing";
+import { planInputSchema } from "@pc/contracts";
+import { getFinanceParameters } from "../modules/settings/settings.service.js";
 import { verifyPassword } from "../shared/security/password.js";
 import { DEMO_CREATORS, type DemoCreator } from "./demo-creators.js";
 import { DEMO_ACCOUNTS, DemoSeedError, seedDemo, type DemoAccount } from "./demo.js";
@@ -56,7 +58,12 @@ describe("seed:demo", () => {
     const list = accounts();
     await seedDemo(prisma, { appEnv: "local", password: PASSWORD, accounts: list });
     const again = await seedDemo(prisma, { appEnv: "local", password: PASSWORD, accounts: list });
-    expect(again).toEqual({ created: [], existing: list.map((a) => a.email), profiles: [] });
+    expect(again).toEqual({
+      created: [],
+      existing: list.map((a) => a.email),
+      profiles: [],
+      plans: [],
+    });
   });
 
   it.each(["staging", "production", ""])("recusa APP_ENV=%s", async (appEnv) => {
@@ -100,6 +107,7 @@ describe("seed:demo", () => {
 
   it("tem 10 criadores fictícios marcados, com handles válidos e categorias do seed base", async () => {
     expect(DEMO_CREATORS).toHaveLength(10);
+    const finance = await getFinanceParameters(prisma);
     expect(new Set(DEMO_CREATORS.map((c) => c.handle)).size).toBe(10);
     const slugs = new Set((await prisma.category.findMany()).map((c) => c.slug));
     for (const creator of DEMO_CREATORS) {
@@ -109,6 +117,12 @@ describe("seed:demo", () => {
       expect(creator.bio).toContain("fictício");
       for (const slug of creator.categorySlugs) expect(slugs.has(slug)).toBe(true);
       expect(creator.posts.some((post) => post.visibility === "ALL_SUBSCRIBERS")).toBe(true);
+      expect(creator.plans.length).toBeGreaterThan(0);
+      for (const plan of creator.plans) {
+        expect(planInputSchema.safeParse(plan).success).toBe(true);
+        expect(plan.priceCents).toBeGreaterThanOrEqual(finance.planPriceMinCents);
+        expect(plan.priceCents).toBeLessThanOrEqual(finance.planPriceMaxCents);
+      }
     }
   });
 
@@ -127,7 +141,13 @@ describe("seed:demo", () => {
 
     const profile = await prisma.creatorProfile.findUniqueOrThrow({
       where: { handle: creator.handle },
-      include: { posts: true, kycVerifications: true, user: true, categories: true },
+      include: {
+        posts: true,
+        kycVerifications: true,
+        user: true,
+        categories: true,
+        plans: { include: { prices: true }, orderBy: { position: "asc" } },
+      },
     });
     expect(profile.user).toMatchObject({ isDemo: true, role: "CREATOR" });
     expect(profile.status).toBe("ACTIVE");
@@ -144,8 +164,45 @@ describe("seed:demo", () => {
     const exclusive = profile.posts.find((post) => post.visibility === "ALL_SUBSCRIBERS");
     expect(exclusive?.previewText).toBeTruthy();
 
+    expect(profile.plans.map((plan) => plan.name)).toEqual(creator.plans.map((plan) => plan.name));
+    for (const [index, plan] of profile.plans.entries()) {
+      expect(plan.status).toBe("ACTIVE");
+      expect(plan.prices.map((price) => price.amountCents)).toEqual([
+        creator.plans[index]?.priceCents,
+      ]);
+    }
+
     const again = await seedDemo(prisma, options);
     expect(again.profiles).toEqual([]);
     expect(await prisma.post.count({ where: { creatorId: profile.id } })).toBe(3);
+    expect(await prisma.plan.count({ where: { creatorId: profile.id } })).toBe(
+      creator.plans.length,
+    );
+    expect(again.plans).toEqual([]);
+  });
+
+  it("adiciona planos uma vez a perfil demo criado antes da Fase 3", async () => {
+    const [template] = DEMO_CREATORS;
+    if (!template) throw new Error("lista vazia");
+    const suffix = Math.random().toString(36).slice(2, 8);
+    const creator: DemoCreator = {
+      ...template,
+      email: uniqueEmail("demo-antigo"),
+      handle: `demo_a${suffix}`,
+    };
+    const options = { appEnv: "test", password: PASSWORD, accounts: [], creators: [creator] };
+    await seedDemo(prisma, { ...options, creators: [{ ...creator, plans: [] }] });
+    const profile = await prisma.creatorProfile.findUniqueOrThrow({
+      where: { handle: creator.handle },
+    });
+    expect(await prisma.plan.count({ where: { creatorId: profile.id } })).toBe(0);
+
+    const backfill = await seedDemo(prisma, options);
+    expect(backfill.plans).toEqual([creator.handle]);
+    expect(await prisma.plan.count({ where: { creatorId: profile.id } })).toBe(
+      creator.plans.length,
+    );
+    const again = await seedDemo(prisma, options);
+    expect(again.plans).toEqual([]);
   });
 });

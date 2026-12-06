@@ -15,6 +15,7 @@ try {
   if (result.created.length) log(`contas criadas: ${result.created.join(", ")}`);
   if (result.existing.length) log(`já existiam (preservadas): ${result.existing.join(", ")}`);
   if (result.profiles.length) log(`perfis de criador criados: ${result.profiles.join(", ")}`);
+  if (result.plans.length) log(`planos adicionados a: ${result.plans.join(", ")}`);
   log("senha: a de DEMO_PASSWORD no seu .env. Contas marcadas como demonstração.");
 } catch (error) {
   if (!(error instanceof DemoSeedError)) throw error;

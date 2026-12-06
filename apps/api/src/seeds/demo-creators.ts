@@ -1,7 +1,7 @@
 /**
  * Criadores FICTÍCIOS do seed:demo (Fase 2): perfis ativos, com verificação de identidade
  * do sandbox e posts públicos e exclusivos, para navegar pela busca, categorias e páginas
- * /@handle. Todos marcados: conta isDemo, "(demo)" no nome público e aviso na bio.
+ * /@handle, com planos de assinatura (Fase 3). Todos marcados: conta isDemo, "(demo)" no nome público e aviso na bio.
  */
 export interface DemoPost {
   title: string;
@@ -12,6 +12,14 @@ export interface DemoPost {
   daysAgo: number;
 }
 
+export interface DemoPlan {
+  name: string;
+  description: string;
+  benefits: string[];
+  /** Preço mensal em centavos, dentro da faixa de finance.parameters. */
+  priceCents: number;
+}
+
 export interface DemoCreator {
   email: string;
   displayName: string;
@@ -20,6 +28,7 @@ export interface DemoCreator {
   bio: string;
   categorySlugs: string[];
   posts: DemoPost[];
+  plans: DemoPlan[];
 }
 
 const NOTE = "Perfil fictício de demonstração.";
@@ -48,6 +57,23 @@ function posts(topic: string, exclusiveTitle: string, exclusiveTeaser: string): 
   ];
 }
 
+function plans(topic: string): DemoPlan[] {
+  return [
+    {
+      name: "Apoio",
+      description: `Para quem quer apoiar ${topic} e ver os posts exclusivos.`,
+      benefits: ["Todos os posts exclusivos", "Bastidores semanais"],
+      priceCents: 990,
+    },
+    {
+      name: "Apoio completo",
+      description: `Tudo do Apoio, com material extra sobre ${topic}.`,
+      benefits: ["Todos os posts exclusivos", "Bastidores semanais", "Material extra mensal"],
+      priceCents: 2490,
+    },
+  ];
+}
+
 function creator(
   slug: string,
   name: string,
@@ -65,6 +91,7 @@ function creator(
     bio: `${bio} ${NOTE}`,
     categorySlugs,
     posts: posts(topic, exclusiveTitle, exclusiveTeaser),
+    plans: plans(topic),
   };
 }
 

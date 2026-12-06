@@ -6,9 +6,9 @@
  * verificação do sandbox e posts (demo-creators.ts). Planos, assinaturas e transações
  * sandbox entram na Fase 3. A senha vem do .env local (DEMO_PASSWORD), nunca do código.
  */
-import type { PrismaClient } from "@pc/db";
+import type { Prisma, PrismaClient } from "@pc/db";
 import { renderPostBody } from "../modules/posts/post-text.js";
-import { DEMO_CREATORS, type DemoCreator } from "./demo-creators.js";
+import { DEMO_CREATORS, type DemoCreator, type DemoPlan } from "./demo-creators.js";
 import {
   checkPassword,
   PASSWORD_POLICY_MESSAGES,
@@ -43,6 +43,8 @@ export interface DemoSeedResult {
   existing: string[];
   /** Perfis de criador criados nesta execução (handles). */
   profiles: string[];
+  /** Perfis demo que já existiam e ganharam planos nesta execução (handles). */
+  plans: string[];
 }
 
 /** Perfil do criador de demonstração principal: em configuração, para testar o onboarding. */
@@ -82,7 +84,7 @@ export async function seedDemo(
   }
 
   const passwordHash = await hashPassword(password);
-  const result: DemoSeedResult = { created: [], existing: [], profiles: [] };
+  const result: DemoSeedResult = { created: [], existing: [], profiles: [], plans: [] };
   for (const account of allAccounts) {
     const found = await prisma.user.findUnique({
       where: { email: account.email },
@@ -116,7 +118,18 @@ export async function seedDemo(
     const user = await prisma.user.findUnique({ where: { email: creator.email } });
     // Conta real com o mesmo e-mail já foi recusada acima; perfil existente é preservado.
     if (!user?.isDemo) continue;
-    if (await prisma.creatorProfile.findUnique({ where: { userId: user.id } })) continue;
+    const existing = await prisma.creatorProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true, _count: { select: { plans: true } } },
+    });
+    if (existing) {
+      // Perfis demo criados antes da Fase 3 ganham os planos uma única vez.
+      if (existing._count.plans === 0 && creator.plans.length > 0) {
+        await prisma.$transaction((tx) => createDemoPlans(tx, existing.id, creator.plans));
+        result.plans.push(creator.handle);
+      }
+      continue;
+    }
     await createDemoCreator(prisma, user.id, creator);
     result.profiles.push(creator.handle);
   }
@@ -132,7 +145,7 @@ function creatorAccount(creator: DemoCreator): DemoAccount {
   return { email: creator.email, displayName: creator.displayName, role: "CREATOR" };
 }
 
-/** Criador ativo: verificação aprovada pelo sandbox (identificada como tal) e posts. */
+/** Criador ativo: verificação aprovada pelo sandbox (identificada como tal), posts e planos. */
 async function createDemoCreator(
   prisma: PrismaClient,
   userId: string,
@@ -178,7 +191,27 @@ async function createDemoCreator(
         },
       });
     }
+    await createDemoPlans(tx, profile.id, creator.plans);
   });
+}
+
+async function createDemoPlans(
+  tx: Prisma.TransactionClient,
+  creatorId: string,
+  plans: readonly DemoPlan[],
+): Promise<void> {
+  for (const [position, plan] of plans.entries()) {
+    await tx.plan.create({
+      data: {
+        creatorId,
+        name: plan.name,
+        description: plan.description,
+        benefits: plan.benefits,
+        position,
+        prices: { create: { amountCents: plan.priceCents } },
+      },
+    });
+  }
 }
 
 /** O criador principal precisa de perfil para o painel abrir (em configuração). */
