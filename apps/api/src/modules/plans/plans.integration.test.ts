@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   authed,
@@ -22,11 +23,18 @@ function plan(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function createPlan(session: Session, overrides: Record<string, unknown> = {}) {
+function createPlan(
+  session: Session,
+  overrides: Record<string, unknown> = {},
+  idempotencyKey: string | null = randomUUID(),
+) {
   return send({
     method: "POST",
     url: "/v1/me/plans",
-    headers: authed(session.token, session.csrf),
+    headers: {
+      ...authed(session.token, session.csrf),
+      ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+    },
     payload: plan(overrides),
   });
 }
@@ -188,5 +196,57 @@ describe("planos no perfil público", () => {
   it("perfil inexistente responde 404", async () => {
     const res = await send({ method: "GET", url: "/v1/creators/nao_existe_xyz/plans" });
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe("idempotência na criação de plano (§10.8)", () => {
+  it("repetir com a mesma chave devolve o mesmo plano, sem criar outro", async () => {
+    const creator = await creatorSession();
+    const key = randomUUID();
+    const first = await createPlan(creator, {}, key);
+    expect(first.statusCode).toBe(201);
+    const again = await createPlan(creator, {}, key);
+    expect(again.statusCode).toBe(201);
+    expect(again.headers["idempotent-replayed"]).toBe("true");
+    expect(again.json().id).toBe(first.json().id);
+    expect(await prisma.plan.count({ where: { creatorId: creator.creatorId } })).toBe(1);
+  });
+
+  it("mesma chave com outro conteúdo é recusada; sem chave também", async () => {
+    const creator = await creatorSession();
+    const key = randomUUID();
+    expect((await createPlan(creator, {}, key)).statusCode).toBe(201);
+    expect((await createPlan(creator, { name: "Outro" }, key)).statusCode).toBe(409);
+    const missing = await createPlan(creator, {}, null);
+    expect(missing.statusCode).toBe(400);
+    expect((await createPlan(creator, {}, "curta")).statusCode).toBe(400);
+  });
+
+  it("depois de um erro, a mesma chave serve para a nova tentativa", async () => {
+    const creator = await creatorSession();
+    const key = randomUUID();
+    expect((await createPlan(creator, { priceCents: 100 }, key)).statusCode).toBe(400);
+    expect((await createPlan(creator, { priceCents: 100 }, key)).statusCode).toBe(400);
+    expect((await createPlan(creator, { name: "Corrigido" }, key)).statusCode).toBe(201);
+  });
+
+  it("duas requisições simultâneas com a mesma chave criam um plano só", async () => {
+    const creator = await creatorSession();
+    const key = randomUUID();
+    const results = await Promise.all([createPlan(creator, {}, key), createPlan(creator, {}, key)]);
+    const codes = results.map((res) => res.statusCode).sort();
+    expect(codes.filter((code) => code === 201).length).toBeGreaterThanOrEqual(1);
+    expect(codes.every((code) => code === 201 || code === 409)).toBe(true);
+    expect(await prisma.plan.count({ where: { creatorId: creator.creatorId } })).toBe(1);
+  });
+
+  it("a chave é de cada usuário: a mesma chave de outra pessoa não devolve o plano dela", async () => {
+    const one = await creatorSession();
+    const other = await creatorSession();
+    const key = randomUUID();
+    const mine = await createPlan(one, {}, key);
+    const theirs = await createPlan(other, {}, key);
+    expect(theirs.statusCode).toBe(201);
+    expect(theirs.json().id).not.toBe(mine.json().id);
   });
 });

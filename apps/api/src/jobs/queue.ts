@@ -13,6 +13,8 @@ export const QUEUE = Object.freeze({
   mediaCleanup: "media-cleanup",
   /** Publica os posts agendados que chegaram na hora (a cada minuto, §7.1). */
   postPublishDue: "post-publish-due",
+  /** Processa um aviso (webhook) de pagamento já validado e guardado (§10.8). */
+  paymentWebhook: "payment-webhook",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -56,6 +58,18 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       retryLimit: 3,
       retryDelay: 300,
       expireInSeconds: 30 * 60,
+      deleteAfterSeconds: 7 * DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.paymentWebhook)) {
+    await boss.createQueue(QUEUE.paymentWebhook, {
+      retryLimit: 8,
+      retryDelay: 15,
+      retryBackoff: true,
+      retryDelayMax: 3600,
+      expireInSeconds: 120,
+      // O aviso fica na tabela WebhookEvent; o job só carrega o id.
       deleteAfterSeconds: 7 * DAY,
       deadLetter: QUEUE.deadLetter,
     });

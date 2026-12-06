@@ -8,6 +8,7 @@ import {
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { UnauthorizedError } from "../../shared/errors.js";
+import { createIdempotency } from "../../shared/idempotency.js";
 import { requestMeta, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
 import {
   createPlan,
@@ -28,6 +29,8 @@ const PRIVATE = "private, no-store";
 const WRITE_LIMIT = { rateLimit: { max: 60, timeWindow: "1 hour" } };
 
 export const plansRoutes: FastifyPluginAsyncZod<{ deps: PlanDeps }> = async (app, { deps }) => {
+  const idempotency = createIdempotency(deps.prisma);
+
   app.get(
     "/me/plans",
     { preHandler: requireAuth, schema: { response: { 200: ownPlansResponseSchema } } },
@@ -40,7 +43,9 @@ export const plansRoutes: FastifyPluginAsyncZod<{ deps: PlanDeps }> = async (app
   app.post(
     "/me/plans",
     {
-      preHandler: requireAuth,
+      // Criação com chave de idempotência obrigatória (§10.8): repetir não cria outro plano.
+      preHandler: [requireAuth, idempotency.preHandler],
+      onSend: idempotency.onSend,
       config: WRITE_LIMIT,
       schema: { body: planInputSchema, response: { 201: ownPlanSchema } },
     },

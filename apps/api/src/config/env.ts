@@ -112,6 +112,13 @@ const envSchema = z
      * resultado e nunca vale como verificação real. O provedor real entra na Fase 6.
      */
     KYC_PROVIDER: z.enum(["sandbox"]).default("sandbox"),
+    /**
+     * Segredo com que o simulador de pagamentos assina os avisos (webhooks) que envia
+     * (§10.8). Gere com `pnpm setup:env`. O provedor real terá o próprio segredo (D39).
+     */
+    PAYMENTS_SANDBOX_WEBHOOK_SECRET: z
+      .string({ error: "obrigatório: rode `pnpm setup:env` para gerar um valor local." })
+      .min(32, "mínimo de 32 caracteres: rode `pnpm setup:env` para gerar um valor local."),
   })
   .superRefine((env, ctx) => {
     // Regra inegociável 6 (PROMPT.md) e PRODUCT_SPEC §10.3: "live" exige credenciais de produção

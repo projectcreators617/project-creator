@@ -22,6 +22,7 @@ export function testEnv(overrides: Record<string, string> = {}): Record<string, 
     EMAIL_PROVIDER: "sandbox",
     EMAIL_FROM: "Teste <teste@exemplo.local>",
     STORAGE_LOCAL_DIR: TEST_STORAGE_DIR,
+    PAYMENTS_SANDBOX_WEBHOOK_SECRET: "segredo-de-teste-dos-webhooks-do-simulador",
     ...overrides,
   };
 }

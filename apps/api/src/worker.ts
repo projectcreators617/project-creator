@@ -12,6 +12,11 @@ import { SandboxCsamScanProvider } from "./providers/csam/csam-scan-provider.js"
 import { createStorageProvider } from "./providers/storage/index.js";
 import { createQueue, ensureQueues, QUEUE } from "./jobs/queue.js";
 import { createEmailProvider } from "./providers/email/index.js";
+import { createPaymentProvider } from "./providers/payments/index.js";
+import {
+  processWebhookEvent,
+  type PaymentWebhookJobData,
+} from "./modules/payments/webhooks.service.js";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
 
@@ -38,6 +43,8 @@ async function main(): Promise<void> {
   const storage = createStorageProvider(config);
   // Provedor real de varredura por hash: Fase 6 (D67). Até lá, sandbox.
   const csam = new SandboxCsamScanProvider();
+  // O worker só lê avisos já validados: não envia avisos (sem destino de entrega).
+  const payments = createPaymentProvider(config, prisma);
   const boss = createQueue({
     connectionString: config.DATABASE_URL,
     role: "worker",
@@ -71,6 +78,18 @@ async function main(): Promise<void> {
       jobLog.info({ outcome }, "mídia processada");
     } catch (err) {
       jobLog.warn({ err }, "falha ao processar mídia");
+      throw err;
+    }
+  });
+
+  await boss.work<PaymentWebhookJobData>(QUEUE.paymentWebhook, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const jobLog = log.child({ jobId: job.id, queue: job.name, attempt: job.retryCount + 1 });
+    try {
+      const result = await processWebhookEvent({ prisma, provider: payments }, job.data);
+      jobLog.info({ result, webhookEventId: job.data.webhookEventId }, "aviso de pagamento");
+    } catch (err) {
+      jobLog.warn({ err }, "falha ao processar aviso de pagamento");
       throw err;
     }
   });

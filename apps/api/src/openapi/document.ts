@@ -19,6 +19,7 @@ const GENERATION_ENV = {
   DATA_ENCRYPTION_ACTIVE_KEY_VERSION: "1",
   APP_WEB_URL: "http://localhost:3000",
   CSRF_SECRET: "somente-para-gerar-a-documentacao-openapi",
+  PAYMENTS_SANDBOX_WEBHOOK_SECRET: "somente-para-gerar-a-documentacao-openapi",
   COOKIE_SECURE: "false",
   EMAIL_PROVIDER: "sandbox",
   EMAIL_FROM: "Documentação <docs@exemplo.local>",

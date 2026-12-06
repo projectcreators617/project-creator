@@ -38,3 +38,18 @@ export async function getPlanLimitsSetting(db: Db): Promise<PlanLimitsSetting> {
   if (!setting) throw new Error("Configuração plan.limits ausente: rode `pnpm db:seed`.");
   return planLimitsSettingSchema.parse(setting.value);
 }
+
+const sandboxPaymentsSettingSchema = z.object({
+  pixFeeBasisPoints: z.number().int().min(0).max(10_000),
+  pixFeeFixedCents: z.number().int().min(0),
+  cardFeeBasisPoints: z.number().int().min(0).max(10_000),
+  cardFeeFixedCents: z.number().int().min(0),
+});
+export type SandboxPaymentsSetting = z.infer<typeof sandboxPaymentsSettingSchema>;
+
+/** Taxas fictícias do simulador de pagamentos (PlatformSetting `payments.sandbox`). */
+export async function getSandboxPaymentsSetting(db: Db): Promise<SandboxPaymentsSetting> {
+  const setting = await db.platformSetting.findUnique({ where: { key: "payments.sandbox" } });
+  if (!setting) throw new Error("Configuração payments.sandbox ausente: rode `pnpm db:seed`.");
+  return sandboxPaymentsSettingSchema.parse(setting.value);
+}

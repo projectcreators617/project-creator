@@ -10,6 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const GENERATED = {
   DATA_ENCRYPTION_KEYS: () => `1:${randomBytes(32).toString("base64")}`,
   CSRF_SECRET: () => randomBytes(32).toString("base64url"),
+  PAYMENTS_SANDBOX_WEBHOOK_SECRET: () => randomBytes(32).toString("base64url"),
   // Senha das contas fictícias do seed:demo (só local). Aleatória: nunca fica no código.
   DEMO_PASSWORD: () => `Demo-${randomBytes(12).toString("base64url")}`,
 };
