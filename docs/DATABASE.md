@@ -501,6 +501,12 @@ erDiagram
 - **`Chargeback`** não muda nem é apagado.
 - **`ReconciliationIssue`**: uma por `dedupeKey`; o que foi encontrado não muda; depois de resolvida, nada muda (`pc_reconciliation_issue_guard`); resolvida exige data, quem resolveu e nota. Nunca apagada.
 
+### Saldos e repasses
+
+- **`PayoutAccount`**: dados de recebimento do criador (titular, CPF/CNPJ e chave Pix cifrados, versões mascaradas). Um atual por criador (índice parcial); nunca editado nem apagado, só substituído (`pc_payout_account_guard`). CHECK: chave CPF só para pessoa física e CNPJ só para jurídica.
+- **`Payout`**: repasse com a reserva no ledger desde o pedido; um aberto por criador (índice parcial); cada estado com seus dados (CHECK: pago com data e lançamento, recusado com motivo, falha com motivo, recusado/falha com o estorno da reserva). `pc_payout_guard`: só para os dados de recebimento atuais do próprio criador, dados centrais imutáveis, transições válidas, terminado não muda. Nunca apagado.
+- **`Payment.balanceReleasedAt` / `releaseTransactionId`**: liberação do saldo (D33), juntos, só em cobrança confirmada, uma vez (`pc_payment_release_guard`).
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

@@ -95,6 +95,16 @@ Detalhes em [ADR 0025](adr/0025-reembolso-contestacao-e-conciliacao.md).
 - **Contestação no cartão:** no sandbox, cenário "contestação" do simulador. Resultado da disputa e tarifa ficam para o provedor real.
 - **Conciliação** (`reconciliation-run`, todo dia às 4h15, ou "Conferir agora"): cobranças das últimas 48 horas comparadas com o provedor. Aviso perdido é aplicado; estado ou valor que não bate, cobrança desconhecida e ledger desequilibrado viram divergência, sem duplicar.
 
+## Saldos e repasses (§10.7)
+
+Detalhes em [ADR 0026](adr/0026-saldos-e-repasses-simulados.md).
+
+- **Pendente → disponível:** job `balance-release` (a cada hora) libera o líquido dos pagamentos confirmados há `balanceReleaseDays` dias (D33) e avisa o criador.
+- **Chave Pix** (Painel do criador → Financeiro): titular, CPF/CNPJ e chave, cifrados e mostrados mascarados; pede o código do 2FA; trocar bloqueia repasses por `payoutDetailsLockHours` e avisa por e-mail.
+- **Pedido:** identidade verificada, 2FA, chave fora do bloqueio, mínimo `payoutMinCents` (D34), até o disponível, um aberto por vez. O valor fica reservado ("em repasse").
+- **Decisão:** super administrador aprova ou recusa com motivo em Administração → Financeiro; ninguém decide o próprio. No sandbox, aprovar paga um repasse simulado na hora.
+- Reembolso ou contestação depois da liberação sai do disponível, que pode ficar negativo (D38).
+
 ## Ledger (§10.5)
 
 Contas: `provider_clearing`, `provider_fees`, `platform_revenue`, `refunds`, `chargebacks` e, por criador, `creator_pending`, `creator_available` e `creator_paid_out`. Positivo = débito, negativo = crédito; cada transação soma zero, o que o banco confere no COMMIT. Código em `apps/api/src/modules/ledger`.
@@ -103,6 +113,6 @@ Contas: `provider_clearing`, `provider_fees`, `platform_revenue`, `refunds`, `ch
 | ---------------------- | ----------------------------- |
 | Pagamento confirmado   | Pronto (T3, usado desde a T5) |
 | Estorno de lançamento  | Pronto (T3)                   |
-| Liberação de saldo     | T8                            |
+| Liberação de saldo     | Pronto (T8)                   |
 | Reembolso e chargeback | Pronto (T7)                   |
-| Repasse simulado       | T8                            |
+| Repasse simulado       | Pronto (T8)                   |

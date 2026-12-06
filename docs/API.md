@@ -64,6 +64,9 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/admin/creator-invites`                   | 202                    |
 | `GET`    | `/v1/admin/payments`                          | 200                    |
 | `POST`   | `/v1/admin/payments/{id}/refund`              | 200                    |
+| `GET`    | `/v1/admin/payouts`                           | 200                    |
+| `POST`   | `/v1/admin/payouts/{id}/approve`              | 200                    |
+| `POST`   | `/v1/admin/payouts/{id}/reject`               | 200                    |
 | `GET`    | `/v1/admin/reconciliation`                    | 200                    |
 | `POST`   | `/v1/admin/reconciliation/{id}/resolve`       | 204                    |
 | `POST`   | `/v1/admin/reconciliation/run`                | 200                    |
@@ -100,10 +103,13 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `GET`    | `/v1/me/creator`                              | 200                    |
 | `POST`   | `/v1/me/creator/application`                  | 201                    |
 | `POST`   | `/v1/me/creator/application/withdraw`         | 200                    |
+| `GET`    | `/v1/me/creator/finance`                      | 200                    |
 | `POST`   | `/v1/me/creator/invite/accept`                | 201                    |
 | `GET`    | `/v1/me/creator/kyc`                          | 200                    |
 | `POST`   | `/v1/me/creator/kyc`                          | 200                    |
 | `POST`   | `/v1/me/creator/kyc/sandbox-decision`         | 200                    |
+| `PUT`    | `/v1/me/creator/payout-account`               | 200                    |
+| `POST`   | `/v1/me/creator/payouts`                      | 201                    |
 | `GET`    | `/v1/me/creator/profile`                      | 200                    |
 | `PATCH`  | `/v1/me/creator/profile`                      | 200                    |
 | `GET`    | `/v1/me/favorites`                            | 200                    |
