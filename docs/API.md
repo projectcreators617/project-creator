@@ -54,6 +54,10 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 
 | Método   | Caminho                                       | Respostas documentadas |
 | -------- | --------------------------------------------- | ---------------------- |
+| `GET`    | `/v1/admin/commission`                        | 200                    |
+| `GET`    | `/v1/admin/commission/creators/{handle}`      | 200                    |
+| `PUT`    | `/v1/admin/commission/creators/{handle}`      | 200                    |
+| `PUT`    | `/v1/admin/commission/global`                 | 200                    |
 | `GET`    | `/v1/admin/creator-applications`              | 200                    |
 | `POST`   | `/v1/admin/creator-applications/{id}/approve` | 200                    |
 | `POST`   | `/v1/admin/creator-applications/{id}/reject`  | 200                    |

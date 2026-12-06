@@ -27,6 +27,7 @@ import { favoritesRoutes } from "./modules/favorites/favorites.routes.js";
 import { notificationsRoutes } from "./modules/notifications/notifications.routes.js";
 import { reportsRoutes } from "./modules/reports/reports.routes.js";
 import { plansRoutes } from "./modules/plans/plans.routes.js";
+import { commissionRoutes } from "./modules/commission/commission.routes.js";
 import { createKycProvider } from "./providers/kyc/kyc-provider.js";
 import {
   LocalStorageProvider,
@@ -147,6 +148,7 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
         await v1.register(notificationsRoutes, { deps });
         await v1.register(reportsRoutes, { deps });
         await v1.register(plansRoutes, { deps });
+        await v1.register(commissionRoutes, { deps });
         await v1.register(kycRoutes, { deps: { ...deps, kyc: createKycProvider(config) } });
         if (deps.storage instanceof LocalStorageProvider) {
           await v1.register(localStorageRoutes, {

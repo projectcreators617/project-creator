@@ -21,6 +21,7 @@ import {
 } from "../../shared/errors.js";
 import type { AuthContext } from "../auth/auth.plugin.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { resolveCommission } from "../commission/commission.service.js";
 import { visibleCreatorWhere } from "../creators/profile.service.js";
 import { getFinanceParameters, getPlanLimitsSetting } from "../settings/settings.service.js";
 
@@ -150,7 +151,7 @@ export async function listOwnPlans(deps: PlanDeps, auth: AuthContext): Promise<O
     select: { id: true },
   });
   if (!creator) throw new ForbiddenError();
-  const [plans, finance, limits] = await Promise.all([
+  const [plans, finance, limits, commission] = await Promise.all([
     deps.prisma.plan.findMany({
       where: { creatorId: creator.id },
       include: planInclude,
@@ -158,6 +159,7 @@ export async function listOwnPlans(deps: PlanDeps, auth: AuthContext): Promise<O
     }),
     getFinanceParameters(deps.prisma),
     getPlanLimitsSetting(deps.prisma),
+    resolveCommission(deps.prisma, creator.id),
   ]);
   return {
     plans: plans.map(toOwnPlan),
@@ -166,6 +168,7 @@ export async function listOwnPlans(deps: PlanDeps, auth: AuthContext): Promise<O
       priceMaxCents: finance.planPriceMaxCents,
       maxActivePlans: limits.maxActivePlans,
     },
+    commission: { basisPoints: commission.basisPoints, source: commission.source },
   };
 }
 

@@ -72,6 +72,15 @@ export async function requireAdmin(request: FastifyRequest): Promise<void> {
   if (!auth.user.twoFactorEnabled) throw new ForbiddenError("two_factor_required");
 }
 
+/**
+ * Configurações da plataforma, como a comissão (§4.4: "SUPER_ADMIN, inclusive permissões e
+ * configurações"): só SUPER_ADMIN, também com 2FA.
+ */
+export async function requireSuperAdmin(request: FastifyRequest): Promise<void> {
+  await requireAdmin(request);
+  if (request.auth?.user.role !== "SUPER_ADMIN") throw new ForbiddenError();
+}
+
 /** Use em preHandler das rotas que exigem login. */
 export async function requireAuth(request: FastifyRequest): Promise<void> {
   if (!request.auth) throw new UnauthorizedError();
