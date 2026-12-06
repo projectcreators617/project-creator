@@ -11,6 +11,8 @@ import {
   formatBRL,
   type AdminPayment,
   type AdminPaymentsResponse,
+  type AdminPayout,
+  type PayoutStatus,
   type PaymentStatusValue,
   type ReconciliationIssue,
   type ReconciliationIssuesResponse,
@@ -75,6 +77,7 @@ function FinanceOverview() {
       </div>
       {canEdit ? null : <Alert kind="info">{t.superAdminOnly}</Alert>}
       <IssuesSection canEdit={canEdit} />
+      <PayoutsSection canEdit={canEdit} />
       <PaymentsSection canEdit={canEdit} />
     </div>
   );
@@ -536,6 +539,190 @@ function PaymentsSection({ canEdit }: { canEdit: boolean }) {
         destructive
         onClose={() => setRefunding(null)}
         onConfirm={refund}
+      />
+    </section>
+  );
+}
+
+/* Repasses -------------------------------------------------------------------------------- */
+
+const tp = t.payouts;
+const payoutStatusText = MESSAGES.payouts.status;
+const PAYOUT_TONE: Record<PayoutStatus, BadgeTone> = {
+  REQUESTED: "warning",
+  APPROVED: "info",
+  PROCESSING: "info",
+  PAID: "success",
+  FAILED: "error",
+  REJECTED: "neutral",
+};
+const PAYOUT_STATUSES = Object.keys(PAYOUT_TONE) as PayoutStatus[];
+
+function PayoutsSection({ canEdit }: { canEdit: boolean }) {
+  const toast = useToast();
+  const [status, setStatus] = useState<PayoutStatus | "">("REQUESTED");
+  const [rejecting, setRejecting] = useState<AdminPayout | null>(null);
+  const [approving, setApproving] = useState<string | null>(null);
+  const [changed, setChanged] = useState<Record<string, AdminPayout>>({});
+  const load = useCallback(
+    () => api<{ items: AdminPayout[] }>(`/admin/payouts${status ? `?status=${status}` : ""}`),
+    [status],
+  );
+  const { data, failed, reload } = useLoader(load);
+  const rows = (data?.items ?? []).map((row) => changed[row.id] ?? row);
+
+  async function approve(row: AdminPayout) {
+    setApproving(row.id);
+    try {
+      const next = await api<AdminPayout>(`/admin/payouts/${row.id}/approve`, { body: {} });
+      setChanged((prev) => ({ ...prev, [next.id]: next }));
+      toast.show(
+        next.status === "PAID"
+          ? { tone: "success", title: tp.paid }
+          : next.status === "FAILED"
+            ? { tone: "error", title: tp.failed }
+            : { tone: "info", title: tp.processing },
+      );
+    } catch (error) {
+      toast.show({ tone: "error", title: errorMessage(error) });
+    } finally {
+      setApproving(null);
+    }
+  }
+
+  async function reject(reason: string): Promise<boolean> {
+    if (!rejecting) return false;
+    try {
+      const next = await api<AdminPayout>(`/admin/payouts/${rejecting.id}/reject`, {
+        body: { reason },
+      });
+      setChanged((prev) => ({ ...prev, [next.id]: next }));
+      toast.show({ tone: "success", title: tp.rejected });
+      return true;
+    } catch (error) {
+      toast.show({ tone: "error", title: errorMessage(error) });
+      return false;
+    }
+  }
+
+  const columns: readonly Column<AdminPayout>[] = [
+    { key: "date", header: tp.colDate, cell: (row) => formatDateTime(row.createdAt) },
+    {
+      key: "creator",
+      header: tp.colCreator,
+      cell: (row) => (
+        <span className="flex flex-col">
+          <span>{row.creator.publicName}</span>
+          <span className="text-sm text-text-muted">@{row.creator.handle}</span>
+        </span>
+      ),
+    },
+    {
+      key: "account",
+      header: tp.colAccount,
+      hideOnMobile: true,
+      cell: (row) => (
+        <span className="flex flex-col text-sm">
+          <span>
+            {row.holderName} · {row.documentMasked}
+          </span>
+          <span className="text-text-muted">{row.pixKeyMasked}</span>
+        </span>
+      ),
+    },
+    {
+      key: "amount",
+      header: tp.colAmount,
+      align: "end",
+      cell: (row) => <span className="tabular-nums">{formatBRL(row.amountCents)}</span>,
+    },
+    {
+      key: "status",
+      header: tp.colStatus,
+      cell: (row) => (
+        <span className="flex flex-wrap gap-1">
+          <Badge tone={PAYOUT_TONE[row.status]}>{payoutStatusText[row.status]}</Badge>
+          {row.isTest ? <Badge tone="neutral">{t.payments.test}</Badge> : null}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: tp.colActions,
+      cell: (row) =>
+        canEdit && row.status === "REQUESTED" ? (
+          <span className="flex flex-wrap gap-2">
+            <Button size="sm" loading={approving === row.id} onClick={() => void approve(row)}>
+              {tp.approve}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setRejecting(row)}>
+              {tp.reject}
+            </Button>
+          </span>
+        ) : null,
+    },
+  ];
+
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="finance-payouts">
+      <h2 id="finance-payouts" className="font-display text-title-sm font-bold">
+        {tp.title}
+      </h2>
+      <p className="text-sm text-text-muted">{tp.lead}</p>
+      <div className="flex flex-wrap items-end gap-4">
+        <FormField id="payouts-status" label={tp.filter}>
+          {(control) => (
+            <Select
+              {...control}
+              value={status}
+              onChange={(event) => setStatus(event.target.value as PayoutStatus | "")}
+            >
+              <option value="">{t.payments.all}</option>
+              {PAYOUT_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {payoutStatusText[value]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+      </div>
+      {failed && !data ? (
+        <ErrorState
+          title={tp.loadError}
+          action={
+            <Button variant="secondary" onClick={reload}>
+              {MESSAGES.common.retry}
+            </Button>
+          }
+        />
+      ) : !data ? (
+        <LoadingRegion>
+          <Skeleton className="h-40 w-full rounded-lg" />
+        </LoadingRegion>
+      ) : (
+        <Table
+          caption={{ text: tp.title }}
+          rowKey={(row) => row.id}
+          rows={rows}
+          columns={columns}
+          empty={<EmptyState title={tp.empty} headingLevel={3} />}
+        />
+      )}
+      <NoteDialog
+        id="finance-payout-reject-note"
+        open={rejecting !== null}
+        title={tp.rejectTitle}
+        description={
+          rejecting
+            ? tp.rejectBody(formatBRL(rejecting.amountCents), rejecting.creator.publicName)
+            : ""
+        }
+        label={t.payments.reason}
+        confirmLabel={tp.rejectConfirm}
+        destructive
+        onClose={() => setRejecting(null)}
+        onConfirm={reject}
       />
     </section>
   );
