@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/ui";
+import { NO_INDEX } from "@/lib/seo";
 import { MESSAGES } from "@/messages/pt-BR";
 import { ResetPasswordForm } from "./reset-form";
 
-export const metadata: Metadata = { title: MESSAGES.resetPassword.title };
+// Endereço com token: fora dos buscadores.
+export const metadata: Metadata = { title: MESSAGES.resetPassword.title, robots: NO_INDEX };
 
 export default function ResetPasswordPage() {
   return (

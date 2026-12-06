@@ -29,9 +29,32 @@ export async function makeCreator(email: string, handle: string): Promise<void> 
   });
 }
 
-/** Identidade verificada direto no banco (o fluxo de verificação tem tela própria). */
+/**
+ * Identidade verificada direto no banco (o fluxo de verificação tem tela própria), com o
+ * mesmo efeito da aprovação: o perfil fica ativo.
+ */
 export async function approveKyc(handle: string): Promise<void> {
-  await testDb().creatorProfile.update({ where: { handle }, data: { kycApprovedAt: new Date() } });
+  await testDb().creatorProfile.update({
+    where: { handle },
+    data: { kycApprovedAt: new Date(), status: "ACTIVE" },
+  });
+}
+
+/** Nome, bio e categorias do perfil (a edição pela tela tem o próprio teste). */
+export async function setCreatorDetails(
+  handle: string,
+  details: { publicName: string; bio: string; categorySlugs: string[] },
+): Promise<void> {
+  const db = testDb();
+  const categories = await db.category.findMany({ where: { slug: { in: details.categorySlugs } } });
+  await db.creatorProfile.update({
+    where: { handle },
+    data: {
+      publicName: details.publicName,
+      bio: details.bio,
+      categories: { create: categories.map((category) => ({ categoryId: category.id })) },
+    },
+  });
 }
 
 /** Ids do post e do primeiro arquivo, pelo título (para testar a URL direta da mídia). */

@@ -5,6 +5,7 @@ import type { CreatorPostsResponse, PublicCreator } from "@pc/contracts";
 import { Avatar, Badge } from "@/components/ds/display";
 import { fetchPublic } from "@/lib/server-api";
 import { serverConfig } from "@/lib/server-config";
+import { publicRobots } from "@/lib/seo";
 import { MESSAGES } from "@/messages/pt-BR";
 import { CreatorPosts } from "./creator-posts";
 
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: absolute(`/@${creator.handle}`) },
     // Perfil em configuração abre pelo link, mas não entra em buscadores.
-    robots: creator.onboarding ? { index: false, follow: false } : { index: true, follow: true },
+    robots: publicRobots({ index: !creator.onboarding, follow: !creator.onboarding }),
     openGraph: {
       type: "profile",
       title,

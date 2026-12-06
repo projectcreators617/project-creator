@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { TokenAction } from "@/components/token-action";
 import { AuthPage, TextLink } from "@/components/ui";
+import { NO_INDEX } from "@/lib/seo";
 import { MESSAGES } from "@/messages/pt-BR";
 
 const t = MESSAGES.confirmEmail;
 
-export const metadata: Metadata = { title: t.title };
+// Endereço com token: fora dos buscadores.
+export const metadata: Metadata = { title: t.title, robots: NO_INDEX };
 
 export default function ConfirmNewEmailPage() {
   return (

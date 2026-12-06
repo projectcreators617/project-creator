@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Barra superior da área pública. Mostra só destinos que existem: entrar e criar conta
- * para visitantes, "Minha conta" para quem está logado.
+ * Barra superior da área pública. Mostra só destinos que existem: explorar, entrar e
+ * criar conta para visitantes, "Minha conta" para quem está logado.
  */
 import Link from "next/link";
 import { BRAND } from "@pc/contracts";
@@ -20,6 +20,9 @@ export function Navbar() {
           {BRAND.name}
         </Link>
         <nav aria-label={MESSAGES.layout.accountNav} className="flex items-center gap-2">
+          <ButtonLink href="/explorar" variant="ghost" size="sm">
+            {MESSAGES.nav.explore}
+          </ButtonLink>
           {state.status === "authenticated" ? (
             <ButtonLink href="/conta" variant="secondary" size="sm">
               {MESSAGES.nav.account}
