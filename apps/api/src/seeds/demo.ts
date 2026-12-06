@@ -2,11 +2,13 @@
  * seed:demo — contas FICTÍCIAS para demonstração (PRODUCT_SPEC §16.2), marcadas com
  * isDemo = true e com "(demonstração)" no nome. Nunca roda em staging/produção.
  *
- * Fase 1A: só existem contas (uma de cada papel). Criadores com planos e posts,
- * assinaturas e transações sandbox entram no seed quando esses módulos existirem
- * (Fases 2 e 3). A senha vem do .env local (DEMO_PASSWORD), nunca do código.
+ * Contas (uma de cada papel) e, desde a Fase 2, criadores fictícios com perfil ativo,
+ * verificação do sandbox e posts (demo-creators.ts). Planos, assinaturas e transações
+ * sandbox entram na Fase 3. A senha vem do .env local (DEMO_PASSWORD), nunca do código.
  */
 import type { PrismaClient } from "@pc/db";
+import { renderPostBody } from "../modules/posts/post-text.js";
+import { DEMO_CREATORS, type DemoCreator } from "./demo-creators.js";
 import {
   checkPassword,
   PASSWORD_POLICY_MESSAGES,
@@ -39,11 +41,25 @@ export class DemoSeedError extends Error {
 export interface DemoSeedResult {
   created: string[];
   existing: string[];
+  /** Perfis de criador criados nesta execução (handles). */
+  profiles: string[];
 }
+
+/** Perfil do criador de demonstração principal: em configuração, para testar o onboarding. */
+export const DEMO_MAIN_CREATOR = {
+  email: "creator@demo.local",
+  handle: "demo_criador",
+  publicName: "Criador (demo)",
+} as const;
 
 export async function seedDemo(
   prisma: PrismaClient,
-  options: { appEnv: string; password: string | undefined; accounts?: readonly DemoAccount[] },
+  options: {
+    appEnv: string;
+    password: string | undefined;
+    accounts?: readonly DemoAccount[];
+    creators?: readonly DemoCreator[];
+  },
 ): Promise<DemoSeedResult> {
   if (options.appEnv !== "local" && options.appEnv !== "test") {
     throw new DemoSeedError(
@@ -56,7 +72,9 @@ export async function seedDemo(
   }
 
   const accounts = options.accounts ?? DEMO_ACCOUNTS;
-  for (const account of accounts) {
+  const creators = options.creators ?? (options.accounts ? [] : DEMO_CREATORS);
+  const allAccounts = [...accounts, ...creators.map(creatorAccount)];
+  for (const account of allAccounts) {
     const problem = checkPassword(password, account);
     if (problem) {
       throw new DemoSeedError(`DEMO_PASSWORD recusada: ${PASSWORD_POLICY_MESSAGES[problem]}`);
@@ -64,8 +82,8 @@ export async function seedDemo(
   }
 
   const passwordHash = await hashPassword(password);
-  const result: DemoSeedResult = { created: [], existing: [] };
-  for (const account of accounts) {
+  const result: DemoSeedResult = { created: [], existing: [], profiles: [] };
+  for (const account of allAccounts) {
     const found = await prisma.user.findUnique({
       where: { email: account.email },
       select: { isDemo: true },
@@ -93,5 +111,87 @@ export async function seedDemo(
     });
     result.created.push(account.email);
   }
+
+  for (const creator of creators) {
+    const user = await prisma.user.findUnique({ where: { email: creator.email } });
+    // Conta real com o mesmo e-mail já foi recusada acima; perfil existente é preservado.
+    if (!user?.isDemo) continue;
+    if (await prisma.creatorProfile.findUnique({ where: { userId: user.id } })) continue;
+    await createDemoCreator(prisma, user.id, creator);
+    result.profiles.push(creator.handle);
+  }
+
+  if (!options.accounts) {
+    const main = await ensureMainCreatorProfile(prisma);
+    if (main) result.profiles.push(main);
+  }
   return result;
+}
+
+function creatorAccount(creator: DemoCreator): DemoAccount {
+  return { email: creator.email, displayName: creator.displayName, role: "CREATOR" };
+}
+
+/** Criador ativo: verificação aprovada pelo sandbox (identificada como tal) e posts. */
+async function createDemoCreator(
+  prisma: PrismaClient,
+  userId: string,
+  creator: DemoCreator,
+): Promise<void> {
+  const categories = await prisma.category.findMany({
+    where: { slug: { in: creator.categorySlugs } },
+  });
+  const now = Date.now();
+  await prisma.$transaction(async (tx) => {
+    const profile = await tx.creatorProfile.create({
+      data: {
+        userId,
+        handle: creator.handle,
+        publicName: creator.publicName,
+        bio: creator.bio,
+        status: "ACTIVE",
+        kycApprovedAt: new Date(now),
+        categories: { create: categories.map((category) => ({ categoryId: category.id })) },
+      },
+    });
+    await tx.kycVerification.create({
+      data: {
+        creatorId: profile.id,
+        provider: "sandbox",
+        providerReference: `sbx_demo_${creator.handle}`,
+        status: "APPROVED",
+        decidedAt: new Date(now),
+      },
+    });
+    for (const post of creator.posts) {
+      await tx.post.create({
+        data: {
+          creatorId: profile.id,
+          title: post.title,
+          bodySource: post.body,
+          bodyHtml: renderPostBody(post.body),
+          visibility: post.visibility,
+          previewTitle: post.visibility === "PUBLIC" ? null : post.title,
+          previewText: post.previewText ?? null,
+          status: "PUBLISHED",
+          publishedAt: new Date(now - post.daysAgo * 24 * 60 * 60 * 1000),
+        },
+      });
+    }
+  });
+}
+
+/** O criador principal precisa de perfil para o painel abrir (em configuração). */
+async function ensureMainCreatorProfile(prisma: PrismaClient): Promise<string | null> {
+  const user = await prisma.user.findUnique({ where: { email: DEMO_MAIN_CREATOR.email } });
+  if (!user?.isDemo || user.role !== "CREATOR") return null;
+  if (await prisma.creatorProfile.findUnique({ where: { userId: user.id } })) return null;
+  await prisma.creatorProfile.create({
+    data: {
+      userId: user.id,
+      handle: DEMO_MAIN_CREATOR.handle,
+      publicName: DEMO_MAIN_CREATOR.publicName,
+    },
+  });
+  return DEMO_MAIN_CREATOR.handle;
 }
