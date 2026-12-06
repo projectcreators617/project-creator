@@ -55,7 +55,7 @@
 | D36 | Carência de pagamento atrasado | 3 dias em `PAST_DUE` antes de expirar | PROVISÓRIA | Fase 3 |
 | D37 | Preço mínimo e máximo de plano | R$ 5,00 a R$ 1.000,00 | PROVISÓRIA | Fase 3 |
 | D38 | Saldo negativo do criador | Permitido após chargeback; compensado nos próximos ganhos | PROVISÓRIA | Fase 3 |
-| D39 | Provedor de pagamento | Escolher após comparativo da Fase 3 (Pagar.me, Asaas, Mercado Pago, Stripe, Iugu, Zoop e outros) | ABERTA | Fase 3 |
+| D39 | Provedor de pagamento | Escolher após comparativo da Fase 3 ([PAYMENT_PROVIDERS.md](PAYMENT_PROVIDERS.md)). Em 06/12/2026 o fundador adiou a escolha (consulta ao cliente) e autorizou adiantar a Fase 3 no que não depende do provedor: simulador, planos, ledger e estados da assinatura | ABERTA | Adaptador real da Fase 3 |
 | D40 | Questões fiscais (nota fiscal, retenções, criador PF vs PJ) | Definir com contador. Nada de cálculo tributário até lá | ABERTA | Fase 6 |
 
 ## 4. Reembolso e cancelamento
