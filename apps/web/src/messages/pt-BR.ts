@@ -262,6 +262,9 @@ export const MESSAGES = {
     },
     subscriberNav: {
       account: "Conta e segurança",
+      favorites: "Favoritos",
+      notifications: "Notificações",
+      reports: "Minhas denúncias",
       becomeCreator: "Tornar-se criador",
     },
     creatorNav: {
@@ -273,6 +276,7 @@ export const MESSAGES = {
     adminNav: {
       applications: "Candidaturas",
       invites: "Convites de criador",
+      reports: "Denúncias",
     },
   },
   nav: {
@@ -298,6 +302,80 @@ export const MESSAGES = {
     becomeCreatorTitle: "Você cria conteúdo?",
     becomeCreatorLead: "Envie uma candidatura para publicar e, em breve, receber de quem assina.",
     becomeCreator: "Quero ser criador",
+  },
+  engagement: {
+    favorites: {
+      title: "Favoritos",
+      lead: "Criadores que você salvou para acompanhar. Favoritar não é assinar.",
+      add: "Favoritar",
+      saved: "Favoritado",
+      added: "Criador salvo nos favoritos.",
+      removed: "Criador removido dos favoritos.",
+      empty: "Você ainda não favoritou nenhum criador.",
+      loadError: "Não foi possível carregar seus favoritos.",
+    },
+    notifications: {
+      title: "Notificações",
+      bell: "Notificações",
+      bellUnread: (count: number) =>
+        count === 1 ? "Notificações: 1 não lida" : `Notificações: ${count} não lidas`,
+      unreadSummary: (count: number) =>
+        count === 1 ? "1 aviso não lido." : `${count} avisos não lidos.`,
+      allReadSummary: "Tudo lido.",
+      unreadLabel: "Não lida",
+      markAll: "Marcar todas como lidas",
+      markRead: "Marcar como lida",
+      open: "Abrir",
+      loadMore: "Carregar mais",
+      empty: "Nenhuma notificação ainda.",
+      emptyHint: "Avisos sobre sua conta, verificação e denúncias aparecem aqui.",
+      loadError: "Não foi possível carregar as notificações.",
+    },
+    reports: {
+      titleProfile: "Denunciar perfil",
+      titlePost: "Denunciar post",
+      lead: "Conte o que está errado. A denúncia vai para a equipe de moderação; o criador não sabe quem denunciou.",
+      category: "Motivo",
+      chooseCategory: "Escolha o motivo da denúncia.",
+      description: "Descrição",
+      descriptionHint: "Entre 10 e 2.000 caracteres. Não inclua seus dados pessoais.",
+      submit: "Enviar denúncia",
+      sentTitle: "Denúncia recebida",
+      sentBody: "Guarde o número de protocolo:",
+      sentFollowSignedIn: "Você acompanha a situação em Minhas denúncias.",
+      sentFollowVisitor:
+        "Como você não está logado, anote o protocolo para falar com o suporte sobre esta denúncia.",
+      mineTitle: "Minhas denúncias",
+      mineLead: "Denúncias que você enviou com a conta logada.",
+      mineEmpty: "Você não enviou nenhuma denúncia.",
+      loadError: "Não foi possível carregar suas denúncias.",
+      untitled: "Post sem título",
+      targetProfile: (name: string, handle: string) => `Perfil de ${name} (@${handle})`,
+      targetPost: (title: string, name: string) => `Post "${title}", de ${name}`,
+      status: {
+        OPEN: "Recebida",
+        IN_REVIEW: "Em análise",
+        RESOLVED: "Resolvida",
+        DISMISSED: "Encerrada sem ação",
+      },
+      categories: {
+        MINOR_SAFETY: {
+          label: "Envolve menor de idade",
+          hint: "Exploração, sexualização ou risco a crianças e adolescentes.",
+        },
+        VIOLENCE_THREAT: { label: "Violência ou ameaça", hint: "Ameaças, incitação ou apologia." },
+        HATE_HARASSMENT: { label: "Ódio ou assédio", hint: "Ataques a pessoas ou grupos." },
+        FRAUD_SCAM: { label: "Fraude ou golpe", hint: "Falsa identidade, cobrança enganosa." },
+        COPYRIGHT: { label: "Direitos autorais", hint: "Uso de obra sua sem autorização." },
+        PRIVACY: { label: "Dados pessoais expostos", hint: "Documentos, endereço, fotos íntimas." },
+        ADULT_CONTENT: {
+          label: "Conteúdo adulto",
+          hint: "Conteúdo sexual explícito não é permitido.",
+        },
+        SPAM: { label: "Spam", hint: "Propaganda repetida ou enganosa." },
+        OTHER: { label: "Outro motivo", hint: "Explique na descrição." },
+      },
+    },
   },
   discovery: {
     title: "Explorar criadores",
@@ -692,10 +770,26 @@ export const MESSAGES = {
     sensitiveBody: "O criador marcou este post como sensível.",
     showSensitive: "Mostrar conteúdo",
     lockedFallbackTitle: "Post exclusivo",
+    reportProfile: "Denunciar perfil",
+    reportPost: "Denunciar post",
     videoLabel: "Vídeo do post",
     imageAlt: (n: number, total: number) => `Imagem ${n} de ${total} do post`,
   },
   admin: {
+    reports: {
+      title: "Denúncias",
+      filter: "Situação",
+      readOnly:
+        "Fila só para consulta nesta fase. Ações de moderação (ocultar, remover, advertir, suspender) chegam com o painel de moderação.",
+      loadError: "Não foi possível carregar as denúncias.",
+      empty: "Nenhuma denúncia nesta situação.",
+      priority: (value: number) => (value === 1 ? "Prioridade crítica" : `Prioridade ${value}`),
+      openProfile: "Abrir perfil",
+      reporter: {
+        USER: "Enviada por usuário logado (identificação na auditoria).",
+        VISITOR: "Enviada por visitante sem conta.",
+      },
+    },
     noAccess: "Esta área é só para a equipe da plataforma.",
     twoFactorFirst: "Ative a verificação em duas etapas em Conta e segurança para usar esta área.",
     applications: {

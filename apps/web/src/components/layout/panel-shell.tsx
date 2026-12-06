@@ -6,6 +6,7 @@
  * Quem pode ver cada painel é decidido pela API, nunca por este componente.
  */
 import Link from "next/link";
+import { NotificationBell } from "@/components/engagement/notification-bell";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { BRAND } from "@pc/contracts";
@@ -133,6 +134,10 @@ export function PanelShell({
             <span className="font-semibold">{t.title}</span>
           </p>
         </div>
+        {/* Pré-visualizações do catálogo não têm sessão: sem sino. */}
+        {currentPathOverride === undefined ? (
+          <NotificationBell className={area === "admin" ? "hover:bg-transparent" : ""} />
+        ) : null}
       </div>
       <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 px-4 py-8">
         <aside className="hidden w-60 shrink-0 lg:block">

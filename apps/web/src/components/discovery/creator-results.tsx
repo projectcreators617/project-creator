@@ -3,6 +3,7 @@
  * normais, que buscadores seguem e funcionam sem JavaScript.
  */
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { CreatorCard } from "@pc/contracts";
 import { ButtonLink } from "@/components/ds/button";
 import { Avatar, Badge, EmptyState } from "@/components/ds/display";
@@ -23,7 +24,7 @@ export function CreatorResults({
   hasMore: boolean;
   hrefForPage: (page: number) => string;
   emptyTitle: string;
-  emptyDescription?: string;
+  emptyDescription?: ReactNode;
 }) {
   if (creators.length === 0) {
     return <EmptyState title={emptyTitle} description={emptyDescription} />;

@@ -1,32 +1,16 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { promoteToAdmin } from "./support/db";
 import {
   createVerifiedAccount,
+  enableTwoFactor,
   expectNoSeriousA11yViolations,
-  freshTotp,
   loginViaUi,
   logoutViaUi,
-  PASSWORD,
   watchBrowserErrors,
 } from "./support/helpers";
 
 function uniqueHandle(): string {
   return `e2e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-}
-
-/** Ativa a verificação em duas etapas pela tela da conta; devolve o segredo. */
-async function enableTwoFactor(page: Page, used: Set<string>): Promise<string> {
-  await page.goto("/conta");
-  await page.getByRole("button", { name: "Ativar verificação em duas etapas" }).click();
-  await page.locator("#tf-password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Continuar" }).click();
-  const secret = (await page.locator("code").first().textContent())?.replace(/\s/g, "") ?? "";
-  await page
-    .getByLabel("Código de 6 dígitos mostrado no aplicativo")
-    .fill(await freshTotp(secret, used));
-  await page.getByRole("button", { name: "Ativar", exact: true }).click();
-  await page.getByRole("button", { name: "Já guardei os códigos" }).click();
-  return secret;
 }
 
 test("candidatura de criador: enviar, aprovar no admin e virar criador", async ({

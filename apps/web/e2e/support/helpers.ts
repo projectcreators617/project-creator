@@ -161,3 +161,18 @@ export function watchBrowserErrors(page: Page): string[] {
 export function errorAlert(page: Page) {
   return page.getByRole("main").locator('[role="alert"]');
 }
+
+/** Ativa a verificação em duas etapas pela tela da conta; devolve o segredo. */
+export async function enableTwoFactor(page: Page, used: Set<string>): Promise<string> {
+  await page.goto("/conta");
+  await page.getByRole("button", { name: "Ativar verificação em duas etapas" }).click();
+  await page.locator("#tf-password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Continuar" }).click();
+  const secret = (await page.locator("code").first().textContent())?.replace(/\s/g, "") ?? "";
+  await page
+    .getByLabel("Código de 6 dígitos mostrado no aplicativo")
+    .fill(await freshTotp(secret, used));
+  await page.getByRole("button", { name: "Ativar", exact: true }).click();
+  await page.getByRole("button", { name: "Já guardei os códigos" }).click();
+  return secret;
+}

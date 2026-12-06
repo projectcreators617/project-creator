@@ -7,6 +7,8 @@ import { fetchPublic } from "@/lib/server-api";
 import { serverConfig } from "@/lib/server-config";
 import { publicRobots } from "@/lib/seo";
 import { MESSAGES } from "@/messages/pt-BR";
+import { FavoriteButton } from "@/components/engagement/favorite-button";
+import { ReportButton } from "@/components/engagement/report-button";
 import { CreatorPosts } from "./creator-posts";
 
 const t = MESSAGES.publicProfile;
@@ -84,6 +86,13 @@ export default async function PublicCreatorPage({ params }: Props) {
           </div>
         </div>
       </header>
+      <div className="flex flex-wrap items-center gap-2 px-2">
+        <FavoriteButton handle={creator.handle} />
+        <ReportButton
+          target={{ type: "PROFILE", handle: creator.handle }}
+          label={t.reportProfile}
+        />
+      </div>
       {creator.onboarding ? <p className="px-2 text-text-muted">{t.onboarding}</p> : null}
       {creator.bio ? <p className="px-2 whitespace-pre-line">{creator.bio}</p> : null}
       {creator.categories.length > 0 ? (

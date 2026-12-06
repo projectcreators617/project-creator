@@ -10,6 +10,7 @@ import {
   LoadingRegion,
   Skeleton,
 } from "@/components/ds/display";
+import { ReportButton } from "@/components/engagement/report-button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatDate } from "@/lib/format";
@@ -128,14 +129,24 @@ export function PostCard({ post, onMediaError }: { post: PublicPost; onMediaErro
   const [revealed, setRevealed] = useState(false);
   const date = <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>;
 
+  // Post bloqueado também pode ser denunciado: a prévia é pública.
+  const report = (
+    <div className="flex justify-end">
+      <ReportButton target={{ type: "POST", postId: post.id }} label={t.reportPost} />
+    </div>
+  );
+
   if (post.locked) {
     return (
-      <LockedContent
-        title={post.preview?.title ?? t.lockedFallbackTitle}
-        {...(post.preview?.text ? { teaser: post.preview.text } : {})}
-        imageUrl={post.preview?.imageUrl ?? null}
-        meta={date}
-      />
+      <div className="flex flex-col gap-1">
+        <LockedContent
+          title={post.preview?.title ?? t.lockedFallbackTitle}
+          {...(post.preview?.text ? { teaser: post.preview.text } : {})}
+          imageUrl={post.preview?.imageUrl ?? null}
+          meta={date}
+        />
+        {report}
+      </div>
     );
   }
 
@@ -193,6 +204,7 @@ export function PostCard({ post, onMediaError }: { post: PublicPost; onMediaErro
           ) : null}
         </>
       )}
+      {report}
     </article>
   );
 }

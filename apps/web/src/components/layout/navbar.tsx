@@ -8,6 +8,7 @@ import Link from "next/link";
 import { BRAND } from "@pc/contracts";
 import { ButtonLink } from "@/components/ds/button";
 import { Skeleton } from "@/components/ds/display";
+import { NotificationBell } from "@/components/engagement/notification-bell";
 import { useAuth } from "@/lib/auth-context";
 import { MESSAGES } from "@/messages/pt-BR";
 
@@ -24,9 +25,12 @@ export function Navbar() {
             {MESSAGES.nav.explore}
           </ButtonLink>
           {state.status === "authenticated" ? (
-            <ButtonLink href="/conta" variant="secondary" size="sm">
-              {MESSAGES.nav.account}
-            </ButtonLink>
+            <>
+              <NotificationBell />
+              <ButtonLink href="/conta" variant="secondary" size="sm">
+                {MESSAGES.nav.account}
+              </ButtonLink>
+            </>
           ) : state.status === "anonymous" ? (
             <>
               <ButtonLink href="/entrar" variant="ghost" size="sm">

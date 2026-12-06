@@ -67,3 +67,21 @@ export async function postIdsByTitle(title: string): Promise<{ postId: string; m
   if (!first) throw new Error(`Post "${title}" sem mídia.`);
   return { postId: post.id, mediaId: first.mediaId };
 }
+
+/** Post público publicado direto no banco (a publicação pela tela tem o próprio teste). */
+export async function createPublicPost(handle: string, title: string): Promise<string> {
+  const db = testDb();
+  const creator = await db.creatorProfile.findUniqueOrThrow({ where: { handle } });
+  const post = await db.post.create({
+    data: {
+      creatorId: creator.id,
+      title,
+      bodySource: "Texto do post.",
+      bodyHtml: "<p>Texto do post.</p>",
+      status: "PUBLISHED",
+      visibility: "PUBLIC",
+      publishedAt: new Date(),
+    },
+  });
+  return post.id;
+}
