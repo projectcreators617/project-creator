@@ -346,3 +346,23 @@ export function kycRejectedMessage(input: {
     footer: CREATOR_FOOTER,
   });
 }
+
+/** Aviso de assinatura (§11): mesmo texto do aviso no app, com o link para ver. */
+export function subscriptionNoticeMessage(input: {
+  to: string;
+  displayName: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  url: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `${input.title} — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [input.body],
+    action: { label: input.actionLabel, url: input.url },
+    footer:
+      "Você recebe este e-mail porque tem uma assinatura na plataforma ou recebe assinaturas nela.",
+  });
+}

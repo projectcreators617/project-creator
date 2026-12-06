@@ -1,6 +1,7 @@
 import {
   checkoutInputSchema,
   checkoutSummarySchema,
+  ownSubscriptionsResponseSchema,
   sandboxScenarioSchema,
   subscriptionDetailSchema,
 } from "@pc/contracts";
@@ -13,8 +14,11 @@ import { ConflictError, NotFoundError, UnauthorizedError } from "../../shared/er
 import { createIdempotency } from "../../shared/idempotency.js";
 import { requestMeta, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
 import {
+  cancelSubscription,
   getCheckoutSummary,
   getOwnSubscription,
+  listOwnSubscriptions,
+  reactivateSubscription,
   startCheckout,
   type SubscriptionDeps,
 } from "./subscriptions.service.js";
@@ -29,6 +33,7 @@ const byUser = (request: FastifyRequest) => request.auth?.userId ?? request.ip;
 
 /** Checkout tem limite próprio por usuário, contra teste de cartões (§10.4). */
 const CHECKOUT_LIMIT = { rateLimit: { max: 10, timeWindow: "10 minutes", keyGenerator: byUser } };
+const CHANGE_LIMIT = { rateLimit: { max: 20, timeWindow: "10 minutes", keyGenerator: byUser } };
 const SIMULATE_LIMIT = { rateLimit: { max: 30, timeWindow: "10 minutes", keyGenerator: byUser } };
 
 export const subscriptionsRoutes: FastifyPluginAsyncZod<{ deps: SubscriptionDeps }> = async (
@@ -65,6 +70,45 @@ export const subscriptionsRoutes: FastifyPluginAsyncZod<{ deps: SubscriptionDeps
       const detail = await startCheckout(deps, authOf(request), request.body, requestMeta(request));
       void reply.header("cache-control", PRIVATE);
       return reply.status(201).send(detail);
+    },
+  );
+
+  app.get(
+    "/me/subscriptions",
+    {
+      preHandler: requireAuth,
+      schema: { response: { 200: ownSubscriptionsResponseSchema } },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", PRIVATE);
+      return { subscriptions: await listOwnSubscriptions(deps, authOf(request)) };
+    },
+  );
+
+  // Cancelar vale para o fim do período já pago; reativar desfaz antes de o período acabar.
+  app.post(
+    "/me/subscriptions/:id/cancel",
+    {
+      preHandler: requireAuth,
+      config: CHANGE_LIMIT,
+      schema: { params: z.object({ id: z.uuid() }), response: { 200: subscriptionDetailSchema } },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", PRIVATE);
+      return cancelSubscription(deps, authOf(request), request.params.id, requestMeta(request));
+    },
+  );
+
+  app.post(
+    "/me/subscriptions/:id/reactivate",
+    {
+      preHandler: requireAuth,
+      config: CHANGE_LIMIT,
+      schema: { params: z.object({ id: z.uuid() }), response: { 200: subscriptionDetailSchema } },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", PRIVATE);
+      return reactivateSubscription(deps, authOf(request), request.params.id, requestMeta(request));
     },
   );
 

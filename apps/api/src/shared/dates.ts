@@ -29,3 +29,13 @@ export function formatDateTimeSaoPaulo(date: Date): string {
     .format(date)
     .replace(", ", " às ");
 }
+
+/** Data legível no fuso de São Paulo, ex.: "05/12/2026". */
+export function formatDateSaoPaulo(date: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: PLATFORM_TIME_ZONE,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+}

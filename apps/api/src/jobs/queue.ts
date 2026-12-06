@@ -17,6 +17,10 @@ export const QUEUE = Object.freeze({
   paymentWebhook: "payment-webhook",
   /** Encerra assinaturas cuja primeira cobrança passou do prazo (§9.2, a cada 5 minutos). */
   subscriptionPendingExpire: "subscription-pending-expire",
+  /** Renovação, atraso, carência e fim de período das assinaturas (§9.2, a cada 15 minutos). */
+  subscriptionBilling: "subscription-billing",
+  /** Envia por e-mail os avisos de assinatura já registrados (outbox, a cada minuto). */
+  subscriptionNotify: "subscription-notify",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -80,6 +84,24 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     await boss.createQueue(QUEUE.subscriptionPendingExpire, {
       retryLimit: 2,
       retryDelay: 60,
+      expireInSeconds: 5 * 60,
+      deleteAfterSeconds: DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.subscriptionBilling)) {
+    await boss.createQueue(QUEUE.subscriptionBilling, {
+      retryLimit: 2,
+      retryDelay: 120,
+      expireInSeconds: 10 * 60,
+      deleteAfterSeconds: DAY,
+      deadLetter: QUEUE.deadLetter,
+    });
+  }
+  if (!existing.has(QUEUE.subscriptionNotify)) {
+    await boss.createQueue(QUEUE.subscriptionNotify, {
+      retryLimit: 2,
+      retryDelay: 30,
       expireInSeconds: 5 * 60,
       deleteAfterSeconds: DAY,
       deadLetter: QUEUE.deadLetter,

@@ -8,7 +8,7 @@ import type { Prisma, PrismaClient, SubscriptionModel } from "@pc/db";
 import type { PaymentProvider } from "../../providers/payments/index.js";
 import { SANDBOX_CARD_TOKENS } from "../../providers/payments/sandbox-payment-provider.js";
 import type { Db, RequestMeta } from "../../shared/db.js";
-import { DomainError, NotFoundError } from "../../shared/errors.js";
+import { ConflictError, DomainError, NotFoundError } from "../../shared/errors.js";
 import type { AuthContext } from "../auth/auth.plugin.js";
 import { isUniqueViolation } from "../auth/auth.service.js";
 import { recordAudit } from "../audit/audit.service.js";
@@ -18,10 +18,14 @@ import {
   createCharge,
   syncPaymentFromProvider,
 } from "../payments/payments.service.js";
-import { onSubscriptionPaymentChanged } from "./subscription-transitions.js";
+import {
+  onSubscriptionPaymentChanged,
+  transitionSubscription,
+} from "./subscription-transitions.js";
 import { getFinanceParameters } from "../settings/settings.service.js";
 import {
   addBillingMonth,
+  canTransition,
   OPEN_SUBSCRIPTION_STATUSES,
   subscriptionGrantsAccess,
 } from "./subscription-state.js";
@@ -164,8 +168,15 @@ type SubscriptionDetailRow = Prisma.SubscriptionGetPayload<{
   include: typeof subscriptionDetailInclude;
 }>;
 
-function toDetail(row: SubscriptionDetailRow): SubscriptionDetail {
+const DAY_MS = 86_400_000;
+
+function toDetail(
+  row: SubscriptionDetailRow,
+  finance: { pastDueGraceDays: number },
+  now: Date,
+): SubscriptionDetail {
   const payment = row.payments[0];
+  const end = row.currentPeriodEnd;
   return {
     id: row.id,
     status: row.status,
@@ -173,7 +184,14 @@ function toDetail(row: SubscriptionDetailRow): SubscriptionDetail {
     creator: row.creator,
     amountCents: row.amountCents,
     method: row.method,
-    currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null,
+    currentPeriodEnd: end?.toISOString() ?? null,
+    canceledAt: row.canceledAt?.toISOString() ?? null,
+    graceEndsAt:
+      row.status === "PAST_DUE" && end
+        ? new Date(end.getTime() + finance.pastDueGraceDays * DAY_MS).toISOString()
+        : null,
+    canCancel: row.status === "ACTIVE",
+    canReactivate: row.status === "CANCELED_AT_PERIOD_END" && !!end && now < end,
     payment: payment
       ? {
           id: payment.id,
@@ -195,12 +213,138 @@ export async function getOwnSubscription(
   auth: AuthContext,
   subscriptionId: string,
 ): Promise<SubscriptionDetail> {
-  const row = await deps.prisma.subscription.findFirst({
-    where: { id: subscriptionId, subscriberUserId: auth.userId },
-    include: subscriptionDetailInclude,
-  });
+  const [row, finance] = await Promise.all([
+    deps.prisma.subscription.findFirst({
+      where: { id: subscriptionId, subscriberUserId: auth.userId },
+      include: subscriptionDetailInclude,
+    }),
+    getFinanceParameters(deps.prisma),
+  ]);
   if (!row) throw new NotFoundError();
-  return toDetail(row);
+  return toDetail(row, finance, new Date());
+}
+
+/**
+ * Assinaturas do próprio usuário: em aberto primeiro, depois as terminadas mais recentes.
+ * Tentativas que nunca começaram (pagamento não confirmado) ficam de fora.
+ */
+export async function listOwnSubscriptions(
+  deps: SubscriptionDeps,
+  auth: AuthContext,
+): Promise<SubscriptionDetail[]> {
+  const [rows, finance] = await Promise.all([
+    deps.prisma.subscription.findMany({
+      where: {
+        subscriberUserId: auth.userId,
+        OR: [{ status: { in: [...OPEN_SUBSCRIPTION_STATUSES] } }, { activatedAt: { not: null } }],
+      },
+      include: subscriptionDetailInclude,
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      take: 100,
+    }),
+    getFinanceParameters(deps.prisma),
+  ]);
+  const now = new Date();
+  const open = new Set<string>(OPEN_SUBSCRIPTION_STATUSES);
+  return rows
+    .map((row) => toDetail(row, finance, now))
+    .sort((a, b) => Number(open.has(b.status)) - Number(open.has(a.status)));
+}
+
+/** Cobranças de renovação ainda pendentes (canceladas no provedor ao cancelar a assinatura). */
+async function pendingRenewalCharges(db: Db, subscriptionId: string) {
+  return db.payment.findMany({
+    where: { subscriptionId, status: "PENDING", periodStart: { not: null } },
+    select: { id: true, providerChargeId: true },
+  });
+}
+
+/**
+ * Cancelamento pelo assinante (D50): acesso até o fim do período pago, nada mais cobrado.
+ * A renovação já gerada (Pix) é cancelada no provedor; se ela tiver sido paga no meio do
+ * caminho, o provedor diz, e o pagamento fica registrado para reembolso (T7).
+ */
+export async function cancelSubscription(
+  deps: SubscriptionDeps,
+  auth: AuthContext,
+  subscriptionId: string,
+  meta: RequestMeta,
+): Promise<SubscriptionDetail> {
+  await userTransition(deps, auth, subscriptionId, "USER_CANCELED", meta);
+  for (const charge of await pendingRenewalCharges(deps.prisma, subscriptionId)) {
+    if (!charge.providerChargeId) continue;
+    const result = await deps.provider.cancelCharge(charge.providerChargeId);
+    await deps.prisma.$transaction((tx) =>
+      applyChargeUpdate(tx, {
+        provider: deps.provider.name,
+        charge: result,
+        occurredAt: result.updatedAt,
+        source: "provider_query",
+      }),
+    );
+  }
+  return getOwnSubscription(deps, auth, subscriptionId);
+}
+
+/** Desfaz o cancelamento antes do fim do período (§9.2): a renovação volta a acontecer. */
+export async function reactivateSubscription(
+  deps: SubscriptionDeps,
+  auth: AuthContext,
+  subscriptionId: string,
+  meta: RequestMeta,
+): Promise<SubscriptionDetail> {
+  await userTransition(deps, auth, subscriptionId, "USER_REACTIVATED", meta);
+  return getOwnSubscription(deps, auth, subscriptionId);
+}
+
+async function userTransition(
+  deps: SubscriptionDeps,
+  auth: AuthContext,
+  subscriptionId: string,
+  event: "USER_CANCELED" | "USER_REACTIVATED",
+  meta: RequestMeta,
+) {
+  await deps.prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Subscription" WHERE "id" = ${subscriptionId}::uuid FOR UPDATE`;
+    const current = await tx.subscription.findFirst({
+      where: { id: subscriptionId, subscriberUserId: auth.userId },
+      select: { status: true, currentPeriodEnd: true },
+    });
+    if (!current) throw new NotFoundError();
+    const now = new Date();
+    const allowed =
+      canTransition(current.status, event) &&
+      (event === "USER_CANCELED" || (!!current.currentPeriodEnd && now < current.currentPeriodEnd));
+    if (!allowed) {
+      throw new ConflictError(
+        event === "USER_CANCELED"
+          ? "Só uma assinatura ativa pode ser cancelada."
+          : "Esta assinatura não pode mais ser reativada.",
+      );
+    }
+    await transitionSubscription(tx, {
+      subscriptionId,
+      event,
+      reason: event === "USER_CANCELED" ? "Cancelada pelo assinante." : "Reativada pelo assinante.",
+      source: "USER",
+      actorUserId: auth.userId,
+      occurredAt: now,
+    });
+    await recordAudit(
+      tx,
+      {
+        action:
+          event === "USER_CANCELED"
+            ? "subscription.cancel_requested"
+            : "subscription.reactivate_requested",
+        actorType: "USER",
+        actorUserId: auth.userId,
+        resourceType: "Subscription",
+        resourceId: subscriptionId,
+      },
+      meta,
+    );
+  });
 }
 
 export interface StartCheckoutInput {
@@ -236,6 +380,8 @@ export async function startCheckout(
           amountCents: price.amountCents,
           interval: price.interval,
           method: input.method,
+          // Cartão: a referência reutilizável do provedor fica para as renovações.
+          providerPaymentToken: input.method === "CARD" ? (input.cardToken ?? null) : null,
           isTest: deps.provider.sandbox,
         },
       });

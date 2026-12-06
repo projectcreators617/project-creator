@@ -141,6 +141,10 @@ export interface CreateChargeInput {
   creatorId: string;
   /** Assinatura que a cobrança paga (null: cobrança avulsa, modelo preparado). */
   subscriptionId: string | null;
+  /** Renovação: início do período que a cobrança paga. Nulo na primeira cobrança. */
+  periodStart?: Date | null;
+  /** Pix: prazo de pagamento. Sem ele, o padrão da primeira cobrança (configuração). */
+  expiresAt?: Date | null;
   amountCents: number;
   method: "PIX" | "CARD";
   /** Token do cartão gerado no navegador pelo SDK do provedor (nunca o número). */
@@ -160,13 +164,14 @@ export async function createCharge(deps: PaymentDeps, input: CreateChargeInput) 
   const finance = await getFinanceParameters(deps.prisma);
   const expiresAt =
     input.method === "PIX"
-      ? new Date(Date.now() + finance.firstPaymentExpiryHours * 3_600_000)
+      ? (input.expiresAt ?? new Date(Date.now() + finance.firstPaymentExpiryHours * 3_600_000))
       : null;
   const payment = await deps.prisma.payment.create({
     data: {
       payerUserId: input.payerUserId,
       creatorId: input.creatorId,
       subscriptionId: input.subscriptionId,
+      periodStart: input.periodStart ?? null,
       method: input.method,
       amountCents: input.amountCents,
       isTest: deps.provider.sandbox,

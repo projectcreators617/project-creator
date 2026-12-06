@@ -18,6 +18,8 @@ import {
   type PaymentWebhookJobData,
 } from "./modules/payments/webhooks.service.js";
 import { expireStalePendingSubscriptions } from "./modules/subscriptions/subscriptions.service.js";
+import { runSubscriptionBilling } from "./modules/subscriptions/subscription-billing.js";
+import { sendSubscriptionEmails } from "./modules/subscriptions/subscription-notices.js";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
 
@@ -119,6 +121,24 @@ async function main(): Promise<void> {
     if (!job) return;
     const handled = await expireStalePendingSubscriptions({ prisma, provider: payments });
     if (handled > 0) log.info({ jobId: job.id, handled }, "assinaturas pendentes encerradas");
+  });
+
+  // Ciclo de cobrança: renovação, atraso, carência e fim de período.
+  await boss.schedule(QUEUE.subscriptionBilling, "*/15 * * * *", null, {
+    tz: "America/Sao_Paulo",
+  });
+  await boss.work(QUEUE.subscriptionBilling, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const report = await runSubscriptionBilling({ prisma, provider: payments });
+    log.info({ jobId: job.id, ...report }, "ciclo de cobrança das assinaturas");
+  });
+
+  // Avisos de assinatura: o registro nasce com a mudança; o e-mail sai daqui.
+  await boss.schedule(QUEUE.subscriptionNotify, "* * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.subscriptionNotify, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const sent = await sendSubscriptionEmails({ prisma, boss, encryptor, config });
+    if (sent > 0) log.info({ jobId: job.id, sent }, "avisos de assinatura enfileirados");
   });
 
   log.info(
