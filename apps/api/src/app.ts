@@ -22,6 +22,7 @@ import { localStorageRoutes } from "./modules/media/local-storage.routes.js";
 import { mediaRoutes } from "./modules/media/media.routes.js";
 import { postsRoutes } from "./modules/posts/posts.routes.js";
 import { kycRoutes } from "./modules/kyc/kyc.routes.js";
+import { discoveryRoutes } from "./modules/discovery/discovery.routes.js";
 import { createKycProvider } from "./providers/kyc/kyc-provider.js";
 import {
   LocalStorageProvider,
@@ -137,6 +138,7 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
         await v1.register(creatorsRoutes, { deps });
         await v1.register(mediaRoutes, { deps });
         await v1.register(postsRoutes, { deps });
+        await v1.register(discoveryRoutes, { deps });
         await v1.register(kycRoutes, { deps: { ...deps, kyc: createKycProvider(config) } });
         if (deps.storage instanceof LocalStorageProvider) {
           await v1.register(localStorageRoutes, {

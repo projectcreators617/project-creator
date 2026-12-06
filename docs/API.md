@@ -78,6 +78,8 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/auth/two-factor/setup`                   | 200                    |
 | `POST`   | `/v1/auth/verify-email`                       | 200                    |
 | `GET`    | `/v1/categories`                              | 200                    |
+| `GET`    | `/v1/categories/{slug}`                       | 200                    |
+| `GET`    | `/v1/creators`                                | 200                    |
 | `GET`    | `/v1/creators/{handle}`                       | 200                    |
 | `GET`    | `/v1/creators/{handle}/posts`                 | 200                    |
 | `GET`    | `/v1/me/content-policy`                       | 200                    |
@@ -107,6 +109,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/media/uploads`                           | 201                    |
 | `GET`    | `/v1/posts/{id}`                              | 200                    |
 | `GET`    | `/v1/posts/{id}/media/{mediaId}/url`          | 200                    |
+| `GET`    | `/v1/sitemap`                                 | 200                    |
 | `PUT`    | `/v1/storage/local/{token}`                   | 200                    |
 | `GET`    | `/v1/storage/local/{token}`                   | 200                    |
 | `GET`    | `/v1/storage/public/{*}`                      | 200                    |

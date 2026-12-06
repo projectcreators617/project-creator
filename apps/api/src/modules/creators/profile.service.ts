@@ -37,7 +37,7 @@ type ProfileRow = Prisma.CreatorProfileGetPayload<{ include: typeof profileInclu
 const linksOf = (value: unknown) => z.array(externalLinkSchema).catch([]).parse(value);
 
 /** Endereço público estável de uma variante (avatar e capa ficam no bucket público). */
-function imageUrl(
+export function imageUrl(
   storage: StorageProvider,
   asset: MediaAsset | null,
   variant: "thumb" | "medium",
