@@ -3,6 +3,7 @@
  * convertido em HTML sanitizado no servidor; o navegador nunca envia HTML.
  */
 import { z } from "zod";
+import { mediaStatusSchema } from "#src/media";
 
 export const POST_MESSAGES = {
   titleTooLong: "O título pode ter no máximo 120 caracteres.",
@@ -16,6 +17,7 @@ export const POST_MESSAGES = {
   tooManyVideos: (max: number) => `Adicione no máximo ${max} vídeo por post.`,
   mediaNotReady: "Espere todos os arquivos terminarem de processar.",
   mediaInvalid: "Um dos arquivos não pode ser usado neste post.",
+  posterInvalid: "A capa precisa ser uma imagem sua, ligada a um vídeo deste post.",
   kycRequired: "Conclua a verificação de identidade para publicar conteúdo exclusivo.",
   contentPolicyRequired: "Aceite a Política de Conteúdo antes de publicar.",
   removedByModeration: "Este post foi removido pela moderação e não pode ser alterado.",
@@ -86,6 +88,14 @@ export const postInputSchema = z.object({
   previewImageId: z.uuid().nullable(),
   /** Mídia do post (purpose POST), na ordem de exibição. */
   mediaIds: z.array(z.uuid()).max(50),
+  /**
+   * Capa de cada vídeo (D64): uma imagem do criador, enviada como mídia de post, que não
+   * entra na lista de mídia. Vídeo sem capa mostra o primeiro quadro.
+   */
+  posters: z
+    .array(z.object({ mediaId: z.uuid(), posterId: z.uuid() }))
+    .max(50)
+    .default([]),
 });
 export type PostInput = z.infer<typeof postInputSchema>;
 export type PostInputForm = z.input<typeof postInputSchema>;
@@ -102,9 +112,13 @@ const imageRefSchema = z.object({ id: z.uuid(), url: z.string() });
 export const ownPostMediaSchema = z.object({
   id: z.uuid(),
   kind: z.enum(["IMAGE", "VIDEO"]),
-  status: z.enum(["PENDING_UPLOAD", "PROCESSING", "READY", "REJECTED", "QUARANTINED", "DELETED"]),
+  status: mediaStatusSchema,
   /** Miniatura (imagem) ou o próprio arquivo (vídeo), por URL assinada curta. Nulo se não pronta. */
   url: z.string().nullable(),
+  /** Capa do vídeo, se houver (miniatura, URL assinada curta). */
+  poster: z
+    .object({ id: z.uuid(), status: mediaStatusSchema, url: z.string().nullable() })
+    .nullable(),
 });
 
 /** Post visto pelo próprio criador (painel). */
@@ -140,6 +154,8 @@ export const publicPostMediaSchema = z.object({
   /** URL da variante média (imagem) ou do arquivo (vídeo). Privada: assinada e curta. */
   url: z.string(),
   expiresAt: z.iso.datetime().nullable(),
+  /** Capa do vídeo escolhida pelo criador (variante média, assinada e curta). */
+  posterUrl: z.string().nullable(),
 });
 
 /**

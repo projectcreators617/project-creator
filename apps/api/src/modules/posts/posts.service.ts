@@ -38,7 +38,7 @@ export interface PostDeps {
 const SCHEDULE_MAX_DAYS = 365;
 
 const postInclude = {
-  media: { include: { media: true }, orderBy: { position: "asc" } },
+  media: { include: { media: true, poster: true }, orderBy: { position: "asc" } },
   previewImage: true,
 } satisfies Prisma.PostInclude;
 
@@ -79,12 +79,15 @@ function assertEditable(post: PostRow) {
 // --- DTO ---------------------------------------------------------------------------------
 
 async function toOwnPost(deps: PostDeps, post: PostRow, limits: MediaLimits): Promise<OwnPost> {
+  const thumb = async (asset: MediaAsset) =>
+    asset.status === "READY" ? (await mediaUrl(deps, asset, "thumb", limits)).url : null;
   const media = await Promise.all(
-    post.media.map(async ({ media: asset }) => ({
+    post.media.map(async ({ media: asset, poster }) => ({
       id: asset.id,
       kind: asset.kind,
       status: asset.status,
-      url: asset.status === "READY" ? (await mediaUrl(deps, asset, "thumb", limits)).url : null,
+      url: await thumb(asset),
+      poster: poster ? { id: poster.id, status: poster.status, url: await thumb(poster) } : null,
     })),
   );
   const previewKey =
@@ -116,6 +119,13 @@ async function toOwnPost(deps: PostDeps, post: PostRow, limits: MediaLimits): Pr
 
 // --- Mídia do post -----------------------------------------------------------------------
 
+interface CheckedMedia {
+  media: MediaAsset[];
+  /** Capa de cada vídeo, pelo id do vídeo. */
+  posters: Map<string, MediaAsset>;
+  preview: MediaAsset | null;
+}
+
 /**
  * Confere a mídia escolhida: do próprio criador, do tipo certo, utilizável, sem estar em
  * outro post e dentro dos limites de quantidade.
@@ -126,14 +136,17 @@ async function checkMedia(
   postId: string | null,
   input: PostInput,
   limits: MediaLimits,
-): Promise<{ media: MediaAsset[]; preview: MediaAsset | null }> {
+): Promise<CheckedMedia> {
   const ids = [...new Set(input.mediaIds)];
   if (ids.length !== input.mediaIds.length) {
     throw new ValidationError([{ field: "body.mediaIds", message: POST_MESSAGES.mediaInvalid }]);
   }
   const found = await db.mediaAsset.findMany({
     where: { id: { in: ids } },
-    include: { postMedia: { select: { postId: true } } },
+    include: {
+      postMedia: { select: { postId: true } },
+      posterOf: { select: { postId: true } },
+    },
   });
   const byId = new Map(found.map((asset) => [asset.id, asset]));
   const media = ids.map((id) => byId.get(id));
@@ -143,7 +156,8 @@ async function checkMedia(
       asset.ownerId !== userId ||
       asset.purpose !== "POST" ||
       UNUSABLE_MEDIA.has(asset.status) ||
-      (asset.postMedia && asset.postMedia.postId !== postId)
+      (asset.postMedia && asset.postMedia.postId !== postId) ||
+      (asset.posterOf && asset.posterOf.postId !== postId)
     ) {
       throw new ValidationError([{ field: "body.mediaIds", message: POST_MESSAGES.mediaInvalid }]);
     }
@@ -161,6 +175,8 @@ async function checkMedia(
       { field: "body.mediaIds", message: POST_MESSAGES.tooManyVideos(limits.videosPerPost) },
     ]);
   }
+
+  const posters = await checkPosters(db, userId, postId, input, ready);
 
   let preview: MediaAsset | null = null;
   if (input.previewImageId) {
@@ -181,7 +197,67 @@ async function checkMedia(
     }
     preview = asset;
   }
-  return { media: ready, preview };
+  return { media: ready, posters, preview };
+}
+
+/**
+ * Capas de vídeo (D64): imagem do próprio criador, enviada como mídia de post, que não está
+ * na lista de mídia nem em outro post. Cada vídeo tem no máximo uma capa.
+ */
+async function checkPosters(
+  db: Db,
+  userId: string,
+  postId: string | null,
+  input: PostInput,
+  media: MediaAsset[],
+): Promise<Map<string, MediaAsset>> {
+  const invalid = () =>
+    new ValidationError([{ field: "body.posters", message: POST_MESSAGES.posterInvalid }]);
+  const videos = new Set(media.filter((asset) => asset.kind === "VIDEO").map((asset) => asset.id));
+  const mediaIds = new Set(media.map((asset) => asset.id));
+  const posterIds = input.posters.map((item) => item.posterId);
+  if (
+    new Set(input.posters.map((item) => item.mediaId)).size !== input.posters.length ||
+    new Set(posterIds).size !== posterIds.length ||
+    input.posters.some((item) => !videos.has(item.mediaId) || mediaIds.has(item.posterId))
+  ) {
+    throw invalid();
+  }
+  if (posterIds.length === 0) return new Map();
+  const found = await db.mediaAsset.findMany({
+    where: { id: { in: posterIds } },
+    include: {
+      postMedia: { select: { postId: true } },
+      posterOf: { select: { postId: true } },
+    },
+  });
+  const byId = new Map(found.map((asset) => [asset.id, asset]));
+  const posters = new Map<string, MediaAsset>();
+  for (const { mediaId, posterId } of input.posters) {
+    const asset = byId.get(posterId);
+    if (
+      !asset ||
+      asset.ownerId !== userId ||
+      asset.purpose !== "POST" ||
+      asset.kind !== "IMAGE" ||
+      UNUSABLE_MEDIA.has(asset.status) ||
+      (asset.postMedia && asset.postMedia.postId !== postId) ||
+      (asset.posterOf && asset.posterOf.postId !== postId)
+    ) {
+      throw invalid();
+    }
+    posters.set(mediaId, asset);
+  }
+  return posters;
+}
+
+/** Linhas de PostMedia na ordem escolhida, com a capa de cada vídeo. */
+function mediaRows({ media, posters }: CheckedMedia) {
+  return media.map((asset, position) => ({
+    mediaId: asset.id,
+    position,
+    posterId: posters.get(asset.id)?.id ?? null,
+  }));
 }
 
 function postData(input: PostInput) {
@@ -228,7 +304,11 @@ function assertPublishable(post: PostRow, creator: Creator) {
   if (!post.bodySource.trim() && post.media.length === 0) {
     throw new ConflictError(POST_MESSAGES.empty);
   }
-  if (post.media.some(({ media }) => media.status !== "READY")) {
+  if (
+    post.media.some(
+      ({ media, poster }) => media.status !== "READY" || (poster && poster.status !== "READY"),
+    )
+  ) {
     throw new ConflictError(POST_MESSAGES.mediaNotReady);
   }
   // Conteúdo exclusivo exige identidade verificada (§15.1).
@@ -298,13 +378,13 @@ export async function createPost(
   const { post, limits } = await deps.prisma.$transaction(async (tx) => {
     const creator = await requireCreator(tx, auth.userId);
     const limits = await getMediaLimits(tx);
-    const { media, preview } = await checkMedia(tx, auth.userId, null, input, limits);
+    const checked = await checkMedia(tx, auth.userId, null, input, limits);
     const created = await tx.post.create({
       data: {
         creatorId: creator.id,
         ...postData(input),
-        previewImageId: preview?.id ?? null,
-        media: { create: media.map((asset, position) => ({ mediaId: asset.id, position })) },
+        previewImageId: checked.preview?.id ?? null,
+        media: { create: mediaRows(checked) },
       },
       include: postInclude,
     });
@@ -326,11 +406,16 @@ export async function updatePost(
     const current = await loadOwnPost(tx, creator.id, postId);
     assertEditable(current);
     const limits = await getMediaLimits(tx);
-    const { media, preview } = await checkMedia(tx, auth.userId, current.id, input, limits);
+    const checked = await checkMedia(tx, auth.userId, current.id, input, limits);
+    const { preview } = checked;
 
-    const keep = new Set(media.map((asset) => asset.id));
+    // Arquivo ou capa que saiu do post é descartado (uma capa pode virar mídia e vice-versa).
+    const keep = new Set([
+      ...checked.media.map((asset) => asset.id),
+      ...[...checked.posters.values()].map((asset) => asset.id),
+    ]);
     const removedMedia = current.media
-      .map(({ media: asset }) => asset)
+      .flatMap(({ media: asset, poster }) => (poster ? [asset, poster] : [asset]))
       .filter((asset) => !keep.has(asset.id));
     const removedPreview =
       current.previewImage && current.previewImage.id !== preview?.id ? [current.previewImage] : [];
@@ -341,7 +426,7 @@ export async function updatePost(
       data: {
         ...postData(input),
         previewImage: preview ? { connect: { id: preview.id } } : { disconnect: true },
-        media: { create: media.map((asset, position) => ({ mediaId: asset.id, position })) },
+        media: { create: mediaRows(checked) },
       },
       include: postInclude,
     });
@@ -468,7 +553,9 @@ export async function deletePost(
     // Removido pela moderação: evidência preservada (§15).
     assertEditable(current);
     await tx.post.update({ where: { id: current.id }, data: { deletedAt: new Date() } });
-    const assets = current.media.map(({ media }) => media);
+    const assets = current.media.flatMap(({ media, poster }) =>
+      poster ? [media, poster] : [media],
+    );
     if (current.previewImage) assets.push(current.previewImage);
     const discarded = await discardMedia(tx, assets);
     await audit(tx, auth, "post.deleted", current, meta);

@@ -8,7 +8,7 @@ import {
   storage,
   verifiedSession,
 } from "../../test/auth-harness.js";
-import { apiPath, readyImage } from "../../test/media-helpers.js";
+import { apiPath, readyImage, readyVideo } from "../../test/media-helpers.js";
 import { publishDuePosts } from "./posts.service.js";
 
 setupAuthHarness();
@@ -203,6 +203,165 @@ describe("rascunho e regras de publicação", () => {
     expect(res.statusCode).toBe(200);
     const asset = await prisma.mediaAsset.findUniqueOrThrow({ where: { id: image } });
     expect(asset.status).toBe("DELETED");
+  });
+});
+
+describe("capa de vídeo (D64)", () => {
+  const put = (session: Session, id: string, overrides: Record<string, unknown>) =>
+    send({
+      method: "PUT",
+      url: `/v1/me/posts/${id}`,
+      headers: authed(session.token, session.csrf),
+      payload: draft(overrides),
+    });
+
+  it("só imagem própria, de post, ligada a um vídeo do mesmo post e fora da lista", async () => {
+    const creator = await readyCreator();
+    const other = await creatorSession();
+    const video = await readyVideo(creator);
+    const image = await readyImage(creator, "POST");
+    const cover = await readyImage(creator, "POST");
+    const invalid = [
+      // Capa em imagem, não em vídeo.
+      { mediaIds: [image], posters: [{ mediaId: image, posterId: cover }] },
+      // Vídeo fora do post.
+      { mediaIds: [image], posters: [{ mediaId: video, posterId: cover }] },
+      // Capa que também está na lista de mídia.
+      { mediaIds: [video, cover], posters: [{ mediaId: video, posterId: cover }] },
+      // Capa de outra pessoa, de outro tipo de envio ou que é um vídeo.
+      {
+        mediaIds: [video],
+        posters: [{ mediaId: video, posterId: await readyImage(other, "POST") }],
+      },
+      {
+        mediaIds: [video],
+        posters: [{ mediaId: video, posterId: await readyImage(creator, "POST_PREVIEW") }],
+      },
+      { mediaIds: [video], posters: [{ mediaId: video, posterId: await readyVideo(creator) }] },
+    ];
+    for (const overrides of invalid) {
+      const res = await send({
+        method: "POST",
+        url: "/v1/me/posts",
+        headers: authed(creator.token, creator.csrf),
+        payload: draft(overrides),
+      });
+      expect(res.statusCode).toBe(400);
+    }
+
+    const post = await createDraft(creator, {
+      mediaIds: [video],
+      posters: [{ mediaId: video, posterId: cover }],
+    });
+    const own = await send({
+      method: "GET",
+      url: `/v1/me/posts/${post.id}`,
+      headers: authed(creator.token),
+    });
+    expect(own.json().media[0]).toMatchObject({
+      id: video,
+      kind: "VIDEO",
+      poster: { id: cover, status: "READY" },
+    });
+    expect(own.json().media[0].poster.url).toMatch(/^\/api\/v1\/storage\/local\//);
+
+    // A mesma capa não serve para outro post, e não sai pela rota de mídia.
+    const video2 = await readyVideo(creator);
+    const reused = await send({
+      method: "POST",
+      url: "/v1/me/posts",
+      headers: authed(creator.token, creator.csrf),
+      payload: draft({ mediaIds: [video2], posters: [{ mediaId: video2, posterId: cover }] }),
+    });
+    expect(reused.statusCode).toBe(400);
+    const asMedia = await send({
+      method: "POST",
+      url: "/v1/me/posts",
+      headers: authed(creator.token, creator.csrf),
+      payload: draft({ mediaIds: [cover] }),
+    });
+    expect(asMedia.statusCode).toBe(400);
+    const del = await send({
+      method: "DELETE",
+      url: `/v1/media/${cover}`,
+      headers: authed(creator.token, creator.csrf),
+    });
+    expect(del.statusCode).toBe(409);
+  });
+
+  it("capa em processamento impede publicar; trocar ou excluir apaga a capa antiga", async () => {
+    const creator = await readyCreator();
+    const video = await readyVideo(creator);
+    const pending = await readyImage(creator, "POST", { process: false });
+    const post = await createDraft(creator, {
+      mediaIds: [video],
+      posters: [{ mediaId: video, posterId: pending }],
+    });
+    expect((await publish(creator, post.id)).statusCode).toBe(409);
+
+    const cover = await readyImage(creator, "POST");
+    const swapped = await put(creator, post.id, {
+      mediaIds: [video],
+      posters: [{ mediaId: video, posterId: cover }],
+    });
+    expect(swapped.statusCode).toBe(200);
+    const old = await prisma.mediaAsset.findUniqueOrThrow({ where: { id: pending } });
+    expect(old.status).toBe("DELETED");
+    expect((await publish(creator, post.id)).statusCode).toBe(200);
+
+    // Sem capa: o vídeo continua, a capa sai.
+    const cleared = await put(creator, post.id, { mediaIds: [video], posters: [] });
+    expect(cleared.json().media[0].poster).toBeNull();
+    expect((await prisma.mediaAsset.findUniqueOrThrow({ where: { id: cover } })).status).toBe(
+      "DELETED",
+    );
+
+    const another = await readyImage(creator, "POST");
+    await put(creator, post.id, {
+      mediaIds: [video],
+      posters: [{ mediaId: video, posterId: another }],
+    });
+    await send({
+      method: "DELETE",
+      url: `/v1/me/posts/${post.id}`,
+      headers: authed(creator.token, creator.csrf),
+    });
+    expect((await prisma.mediaAsset.findUniqueOrThrow({ where: { id: another } })).status).toBe(
+      "DELETED",
+    );
+  });
+
+  it("a capa segue a regra de acesso do vídeo: no exclusivo bloqueado, não sai", async () => {
+    const creator = await readyCreator({ kyc: true });
+    const openVideo = await readyVideo(creator);
+    const openCover = await readyImage(creator, "POST");
+    const lockedVideo = await readyVideo(creator);
+    const lockedCover = await readyImage(creator, "POST");
+    const open = await createDraft(creator, {
+      mediaIds: [openVideo],
+      posters: [{ mediaId: openVideo, posterId: openCover }],
+    });
+    const locked = await createDraft(creator, {
+      visibility: "ALL_SUBSCRIBERS",
+      mediaIds: [lockedVideo],
+      posters: [{ mediaId: lockedVideo, posterId: lockedCover }],
+    });
+    expect((await publish(creator, open.id)).statusCode).toBe(200);
+    expect((await publish(creator, locked.id)).statusCode).toBe(200);
+
+    const openRes = await visitorGet(`/v1/posts/${open.id}`);
+    const media = openRes.json().media[0];
+    expect(media).toMatchObject({ id: openVideo, kind: "VIDEO" });
+    expect(media.posterUrl).toMatch(/^\/api\/v1\/storage\/local\//);
+    expect((await visitorGet(apiPath(media.posterUrl))).statusCode).toBe(200);
+
+    const lockedRes = await visitorGet(`/v1/posts/${locked.id}`);
+    expect(lockedRes.json()).toMatchObject({ locked: true, media: [] });
+    const asset = await prisma.mediaAsset.findUniqueOrThrow({ where: { id: lockedCover } });
+    expect(lockedRes.body).not.toContain(lockedCover);
+    for (const variant of Object.values(asset.variants as Record<string, { key: string }>)) {
+      expect(lockedRes.body).not.toContain(variant.key);
+    }
   });
 });
 

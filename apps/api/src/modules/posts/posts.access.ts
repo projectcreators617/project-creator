@@ -39,7 +39,7 @@ const visibleCreatorWhere = {
 } satisfies Prisma.CreatorProfileWhereInput;
 
 const publicPostInclude = {
-  media: { include: { media: true }, orderBy: { position: "asc" } },
+  media: { include: { media: true, poster: true }, orderBy: { position: "asc" } },
   previewImage: true,
   creator: { select: { id: true, userId: true } },
 } satisfies Prisma.PostInclude;
@@ -97,9 +97,12 @@ async function toPublicPost(
   const media = await Promise.all(
     post.media
       .filter(({ media: asset }) => asset.status === "READY")
-      .map(async ({ media: asset }) => {
+      .map(async ({ media: asset, poster }) => {
         const { url, expiresAt } = await mediaUrl(deps, asset, "medium", limits);
         const variant = variantsOf(asset)["medium"];
+        // A capa só sai junto com o vídeo, para quem já pode vê-lo (mesma regra de acesso).
+        const posterUrl =
+          poster?.status === "READY" ? (await mediaUrl(deps, poster, "medium", limits)).url : null;
         return {
           id: asset.id,
           kind: asset.kind,
@@ -107,6 +110,7 @@ async function toPublicPost(
           height: variant?.height ?? asset.height,
           url,
           expiresAt,
+          posterUrl,
         };
       }),
   );

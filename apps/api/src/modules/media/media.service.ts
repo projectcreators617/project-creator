@@ -294,7 +294,10 @@ export async function deleteMedia(
   // Evidência preservada (§15.1): quem enviou não apaga.
   if (asset.status === "QUARANTINED") throw new ForbiddenError();
   // Arquivo de um post: sai pela edição do post, para o post não ficar com mídia quebrada.
-  const attached = await deps.prisma.postMedia.findUnique({ where: { mediaId: asset.id } });
+  const attached = await deps.prisma.postMedia.findFirst({
+    where: { OR: [{ mediaId: asset.id }, { posterId: asset.id }] },
+    select: { postId: true },
+  });
   if (attached)
     throw new ConflictError("Este arquivo está em um post. Tire-o pelo editor do post.");
   await deps.prisma.$transaction(async (tx) => {
