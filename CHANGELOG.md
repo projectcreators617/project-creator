@@ -18,6 +18,14 @@ O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, se
 - **Ledger de partidas dobradas** (ADR 0021): contas, transações idempotentes, lançamentos imutáveis e estorno; o banco recusa transação que não soma zero. Pagamento confirmado grava a divisão bruto/taxa/comissão/líquido com o percentual usado.
 - **Planos:** o criador vê a comissão que vale para ele e quanto recebe por pagamento, antes da taxa do provedor.
 - `docs/PAYMENTS.md` com o fluxo do dinheiro.
+- **Provedor de pagamento e simulador** (ADR 0022): interface única e simulador com Pix e cartão por token, taxas fictícias configuráveis, cenários de aprovado, recusado, pendente, expirado, aviso duplicado e fora de ordem. Tudo marcado como teste.
+- **Cobranças:** estado só muda pelo que o provedor confirma; confirmada grava taxa real e lançamentos no ledger; aviso antigo não volta o estado; dinheiro que chega fora de hora é registrado e marcado.
+- **Avisos do provedor (webhooks)** com assinatura conferida, recusa registrada, sem duplicidade e processamento em fila.
+- **Idempotência** nas criações: cabeçalho `Idempotency-Key` obrigatório para criar plano (o site envia sozinho).
+
+### Alterado
+
+- Nova variável `PAYMENTS_SANDBOX_WEBHOOK_SECRET`: rode `pnpm setup:env` para gerar o valor local.
 
 ## [Não publicado] — Fase 2: núcleo da plataforma
 

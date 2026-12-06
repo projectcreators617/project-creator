@@ -134,5 +134,6 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `PUT`    | `/v1/storage/local/{token}`                   | 200                    |
 | `GET`    | `/v1/storage/local/{token}`                   | 200                    |
 | `GET`    | `/v1/storage/public/{*}`                      | 200                    |
+| `POST`   | `/v1/webhooks/payments/{provider}`            | 200                    |
 
 <!-- endpoints:fim -->

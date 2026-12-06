@@ -358,6 +358,52 @@ erDiagram
 - **Partida dobrada conferida pelo banco** no COMMIT (gatilhos adiados `ledger_transaction_balanced` e `ledger_entry_balanced`, função `pc_ledger_check_transaction`): ao menos dois lançamentos, soma zero, pagamento sempre com divisão. `pc_ledger_same_xact` impede lançamento novo em transação já gravada.
 - **Divisão conferida por CHECK:** bruto = taxa + comissão + líquido, comissão arredondada para baixo (D32).
 
+```mermaid
+erDiagram
+  User ||--o{ Payment : "paga"
+  CreatorProfile ||--o{ Payment : "recebe"
+  Payment |o--o| LedgerTransaction : "confirmação"
+  User ||--o{ IdempotencyKey : "chaves"
+  Payment {
+    uuid id PK
+    PaymentMethod method "PIX, CARD"
+    PaymentStatus status "PENDING, CONFIRMED, FAILED, EXPIRED, CANCELED"
+    int amountCents
+    bool isTest
+    string provider
+    string providerChargeId "único por provedor"
+    int providerFeeCents "taxa real"
+    timestamptz lastEventAt "não regride"
+    bool lateConfirmation
+    string idempotencyKey UK
+  }
+  WebhookEvent {
+    uuid id PK
+    string provider
+    string eventId "único por provedor; nulo se recusado"
+    WebhookEventStatus status "RECEIVED, PROCESSED, IGNORED, REJECTED"
+    json payload "não muda"
+  }
+  IdempotencyKey {
+    uuid id PK
+    uuid userId FK
+    string scope "método e rota"
+    string key
+    string requestHash "SHA-256"
+    int responseStatus
+    json responseBody
+  }
+  SandboxCharge {
+    string id PK "sbx_ch_..."
+    int amountCents
+    int feeCents "taxa fictícia"
+    SandboxChargeStatus status
+  }
+```
+
+- **Cobrança confirmada** só com data, taxa e lançamentos no ledger (CHECK). Cobrança e aviso nunca são apagados; o conteúdo do aviso não muda (`pc_webhook_event_guard`).
+- **`SandboxCharge`** é o lado do provedor no simulador, nunca cobrança real.
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

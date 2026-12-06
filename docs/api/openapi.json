@@ -6737,6 +6737,26 @@
         }
       }
     },
+    "/v1/webhooks/payments/{provider}": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "in": "path",
+            "name": "provider",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/v1/storage/local/{token}": {
       "put": {
         "parameters": [

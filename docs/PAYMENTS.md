@@ -20,6 +20,37 @@ Documento vivo da Fase 3. **Provedor de pagamento ainda não escolhido (D39):** 
 
 Global e por criador, com histórico. Só `SUPER_ADMIN` altera, em **Administração → Comissão**, com motivo e auditoria. Detalhes no [ADR 0021](adr/0021-ledger-e-comissao.md).
 
+## Provedor e simulador (§10.2, §10.3)
+
+Interface `PaymentProvider` e simulador `SandboxPaymentProvider` ([ADR 0022](adr/0022-pagamentos-sandbox-webhooks-idempotencia.md)). O simulador:
+
+- usa taxas fictícias da configuração `payments.sandbox`;
+- marca tudo como teste;
+- assina os avisos que envia;
+- simula pagamento, recusa, expiração, aviso duplicado e aviso fora de ordem.
+
+O Pix do simulador mostra um "copia e cola" que não paga nada.
+
+### Cobrança
+
+| De                          | Para       | Quando                                            |
+| --------------------------- | ---------- | ------------------------------------------------- |
+| Pendente                    | Confirmada | Provedor confirma (aviso, resposta ou consulta)   |
+| Pendente                    | Recusada   | Cartão recusado                                   |
+| Pendente                    | Expirada   | Pix não pago no prazo (`firstPaymentExpiryHours`) |
+| Pendente                    | Cancelada  | Cancelada no provedor                             |
+| Recusada/Expirada/Cancelada | Confirmada | Dinheiro chegou fora de hora: aplicado e marcado  |
+
+Confirmada nunca volta. Aviso mais antigo que o último aplicado é ignorado.
+
+### Avisos (webhooks)
+
+`POST /v1/webhooks/payments/:provider`. A assinatura é conferida sobre o corpo cru. Inválido: 401 e registro da recusa. Válido: guardado uma vez, processado na fila. Repetido: 200 sem efeito.
+
+### Idempotência
+
+Criações da API exigem o cabeçalho `Idempotency-Key` (hoje: plano; a seguir: checkout). Repetir devolve a mesma resposta.
+
 ## Ledger (§10.5)
 
 Contas: `provider_clearing`, `provider_fees`, `platform_revenue`, `refunds`, `chargebacks` e, por criador, `creator_pending`, `creator_available` e `creator_paid_out`. Positivo = débito, negativo = crédito; cada transação soma zero, o que o banco confere no COMMIT. Código em `apps/api/src/modules/ledger`.
