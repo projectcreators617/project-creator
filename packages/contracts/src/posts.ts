@@ -21,6 +21,8 @@ export const POST_MESSAGES = {
   kycRequired: "Conclua a verificação de identidade para publicar conteúdo exclusivo.",
   contentPolicyRequired: "Aceite a Política de Conteúdo antes de publicar.",
   removedByModeration: "Este post foi removido pela moderação e não pode ser alterado.",
+  plansRequired: "Escolha ao menos um plano que libera este post.",
+  plansInvalid: "Um dos planos escolhidos não é seu.",
 } as const;
 
 export const POST_BODY_MAX = 20_000;
@@ -34,7 +36,7 @@ export const postStatusSchema = z.enum([
 ]);
 export type PostStatus = z.infer<typeof postStatusSchema>;
 
-export const postVisibilitySchema = z.enum(["PUBLIC", "ALL_SUBSCRIBERS"]);
+export const postVisibilitySchema = z.enum(["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]);
 export type PostVisibility = z.infer<typeof postVisibilitySchema>;
 
 export const postRatingSchema = z.enum(["GENERAL", "SENSITIVE"]);
@@ -88,6 +90,8 @@ export const postInputSchema = z.object({
   previewImageId: z.uuid().nullable(),
   /** Mídia do post (purpose POST), na ordem de exibição. */
   mediaIds: z.array(z.uuid()).max(50),
+  /** Planos que liberam o post quando a visibilidade é PLANS (vazio nos outros casos). */
+  planIds: z.array(z.uuid()).max(20).default([]),
   /**
    * Capa de cada vídeo (D64): uma imagem do criador, enviada como mídia de post, que não
    * entra na lista de mídia. Vídeo sem capa mostra o primeiro quadro.
@@ -134,6 +138,7 @@ export const ownPostSchema = z.object({
   previewText: z.string().nullable(),
   previewImage: imageRefSchema.nullable(),
   media: z.array(ownPostMediaSchema),
+  planIds: z.array(z.uuid()),
   scheduledAt: z.iso.datetime().nullable(),
   publishedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
@@ -168,6 +173,8 @@ export const publicPostSchema = z.object({
   visibility: postVisibilitySchema,
   rating: postRatingSchema,
   locked: z.boolean(),
+  /** Planos que liberam o post (visibilidade PLANS); vazio nos outros casos. */
+  plans: z.array(z.object({ id: z.uuid(), name: z.string() })),
   title: z.string().nullable(),
   bodyHtml: z.string().nullable(),
   media: z.array(publicPostMediaSchema),

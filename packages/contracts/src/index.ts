@@ -13,3 +13,4 @@ export * from "#src/brazil";
 export * from "#src/finance";
 export * from "#src/plans";
 export * from "#src/commission";
+export * from "#src/subscriptions";
