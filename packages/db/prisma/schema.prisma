@@ -64,6 +64,9 @@ model User {
   createdInvites          CreatorInvite[]          @relation("InviteCreatedBy")
   usedInvites             CreatorInvite[]          @relation("InviteUsedBy")
   mediaAssets             MediaAsset[]
+  favorites               Favorite[]
+  notifications           Notification[]
+  reportsFiled            Report[]                 @relation("ReportReporter")
 }
 
 model Session {
@@ -245,6 +248,8 @@ model CreatorProfile {
   categories       CreatorCategory[]
   kycVerifications KycVerification[]
   posts            Post[]
+  favoritedBy      Favorite[]
+  reports          Report[]
   participants     ParticipantConsent[]
 
   @@index([status])
@@ -486,7 +491,8 @@ model Post {
   createdAt      DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
 
-  media PostMedia[]
+  media   PostMedia[]
+  reports Report[]
 
   @@index([creatorId, status, publishedAt])
   @@index([status, scheduledAt])
@@ -573,4 +579,102 @@ model FeatureFlag {
   description String
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+}
+
+// --- Favoritos, notificações e denúncias (Fase 2) ----------------------------------
+
+/// Criador salvo por um usuário (§4.3). Não é assinatura e não libera conteúdo.
+model Favorite {
+  user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId    String         @db.Uuid
+  /// O favorito some junto com o perfil.
+  creator   CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creatorId String         @db.Uuid
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@id([userId, creatorId])
+  @@index([userId, createdAt])
+  @@index([creatorId])
+}
+
+/// Eventos com aviso na central (§11). Novos tipos entram com os eventos de cada fase.
+enum NotificationType {
+  KYC_APPROVED
+  KYC_REJECTED
+  CREATOR_APPLICATION_APPROVED
+  CREATOR_APPLICATION_REJECTED
+  REPORT_RECEIVED
+}
+
+/// Aviso da central dentro do app (D20). Texto já pronto, sem dados sensíveis.
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  /// Caminho interno do site (CHECK: começa com "/" e não com "//"). Nunca endereço externo.
+  link      String?
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, readAt, createdAt])
+  @@index([userId, createdAt])
+}
+
+enum ReportTargetType {
+  PROFILE
+  POST
+}
+
+/// Categorias da denúncia (§15.3). A prioridade sai da categoria (§15.2).
+enum ReportCategory {
+  MINOR_SAFETY
+  VIOLENCE_THREAT
+  HATE_HARASSMENT
+  FRAUD_SCAM
+  COPYRIGHT
+  PRIVACY
+  ADULT_CONTENT
+  SPAM
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+/// Denúncia de perfil ou post (§15.3). Visitantes também denunciam (reporter vazio).
+/// As ações de moderação chegam na Fase 4; a denúncia é preservada como evidência.
+model Report {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  /// Número entregue a quem denunciou (ex.: DEN-2026-48213907).
+  protocol       String           @unique
+  reporter       User?            @relation("ReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict)
+  reporterUserId String?          @db.Uuid
+  targetType     ReportTargetType
+  creator        CreatorProfile   @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId      String           @db.Uuid
+  /// Preenchido só quando targetType = POST (CHECK no banco).
+  post           Post?            @relation(fields: [postId], references: [id], onDelete: Restrict)
+  postId         String?          @db.Uuid
+  category       ReportCategory
+  /// 1 = crítica. Fila de moderação ordena por prioridade e depois por data.
+  priority       Int
+  description    String
+  status         ReportStatus     @default(OPEN)
+  resolvedAt     DateTime?        @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([status, priority, createdAt])
+  @@index([reporterUserId, createdAt])
+  @@index([creatorId])
+  @@index([postId])
 }
