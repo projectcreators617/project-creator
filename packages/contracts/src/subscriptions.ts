@@ -24,6 +24,8 @@ export const paymentStatusSchema = z.enum([
   "FAILED",
   "EXPIRED",
   "CANCELED",
+  "REFUNDED",
+  "CHARGED_BACK",
 ]);
 export type PaymentStatusValue = z.infer<typeof paymentStatusSchema>;
 
@@ -78,6 +80,17 @@ export const checkoutInputSchema = z
   });
 export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
 
+export const refundStatusSchema = z.enum(["REQUESTED", "SUCCEEDED", "FAILED"]);
+export type RefundStatusValue = z.infer<typeof refundStatusSchema>;
+
+export const refundReasonSchema = z.enum([
+  "FIRST_CHARGE_WINDOW",
+  "ADMIN_GRANTED",
+  "DUPLICATE_PAYMENT",
+  "PAYMENT_AFTER_END",
+]);
+export type RefundReasonValue = z.infer<typeof refundReasonSchema>;
+
 export const subscriptionPaymentSchema = z.object({
   id: z.uuid(),
   status: paymentStatusSchema,
@@ -87,6 +100,8 @@ export const subscriptionPaymentSchema = z.object({
   pixCopyPaste: z.string().nullable(),
   expiresAt: z.iso.datetime().nullable(),
   failureReason: z.string().nullable(),
+  /** Andamento do reembolso desta cobrança, se houver. */
+  refundStatus: refundStatusSchema.nullable(),
 });
 export type SubscriptionPayment = z.infer<typeof subscriptionPaymentSchema>;
 
@@ -104,6 +119,11 @@ export const subscriptionDetailSchema = z.object({
   /** Ações que a API aceita agora (D50): cancelar e desfazer o cancelamento. */
   canCancel: z.boolean(),
   canReactivate: z.boolean(),
+  /**
+   * Até quando o assinante pode pedir o reembolso integral da primeira cobrança (D51). Nulo
+   * quando não cabe (fora do prazo, renovação, já pedido).
+   */
+  refundableUntil: z.iso.datetime().nullable(),
   /** Cobrança mais recente desta assinatura. */
   payment: subscriptionPaymentSchema.nullable(),
   sandbox: z.boolean(),
@@ -111,7 +131,7 @@ export const subscriptionDetailSchema = z.object({
 export type SubscriptionDetail = z.infer<typeof subscriptionDetailSchema>;
 
 /** Cenários que a tela de teste oferece (o simulador tem outros, usados nos testes). */
-export const sandboxScenarioSchema = z.enum(["pay", "fail", "expire"]);
+export const sandboxScenarioSchema = z.enum(["pay", "fail", "expire", "chargeback"]);
 export type SandboxScenarioValue = z.infer<typeof sandboxScenarioSchema>;
 
 export const ownSubscriptionsResponseSchema = z.object({
