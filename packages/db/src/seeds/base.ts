@@ -97,6 +97,15 @@ export const BASE_CATEGORIES = [
 ] as const;
 
 /** Cria flags e configurações que faltam. Devolve quantos registros foram criados. */
+/**
+ * Comissão inicial (D30, PROVISÓRIA): 15% sobre o bruto. Só entra se ainda não houver regra
+ * global; depois disso, mudanças são feitas pela administração e ficam no histórico.
+ */
+export const BASE_GLOBAL_COMMISSION = {
+  basisPoints: 1500,
+  reason: "Comissão inicial (D30, provisória).",
+};
+
 export async function seedBase(prisma: PrismaClient): Promise<number> {
   let created = 0;
   for (const flag of BASE_FEATURE_FLAGS) {
@@ -115,5 +124,17 @@ export async function seedBase(prisma: PrismaClient): Promise<number> {
     skipDuplicates: true,
   });
   created += categories.count;
+  const hasGlobal = await prisma.commissionRule.findFirst({ where: { scope: "GLOBAL" } });
+  if (!hasGlobal) {
+    await prisma.commissionRule.create({
+      data: {
+        scope: "GLOBAL",
+        basisPoints: BASE_GLOBAL_COMMISSION.basisPoints,
+        reason: BASE_GLOBAL_COMMISSION.reason,
+        effectiveFrom: new Date("2026-01-01T00:00:00Z"),
+      },
+    });
+    created += 1;
+  }
   return created;
 }

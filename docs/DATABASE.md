@@ -308,6 +308,56 @@ Regras importantes desta parte:
 - **Dinheiro em centavos inteiros** (`Int`), nunca `Float`. Faixa de preço (D37) e limite de planos ativos vêm de `PlatformSetting` (`finance.parameters` e `plan.limits`), não do código.
 - **CHECKs escritos à mão** na migration `20261206200000_plans` (tamanhos, benefícios pela função `pc_plan_benefits_ok`, valor positivo, moeda).
 
+```mermaid
+erDiagram
+  CreatorProfile ||--o{ CommissionRule : "exceções"
+  CommissionRule ||--o{ RevenueSplit : "usada em"
+  LedgerTransaction ||--|{ LedgerEntry : "lançamentos"
+  LedgerAccount ||--o{ LedgerEntry : "movimenta"
+  LedgerTransaction ||--o| RevenueSplit : "divisão"
+  LedgerTransaction ||--o| LedgerTransaction : "estorna"
+  CommissionRule {
+    uuid id PK
+    CommissionScope scope "GLOBAL, CREATOR"
+    uuid creatorId FK "só em CREATOR"
+    int basisPoints "0 a 10000; nulo = volta à global"
+    timestamptz effectiveFrom
+    string reason
+  }
+  LedgerAccount {
+    uuid id PK
+    string code UK "tipo ou tipo:criador"
+    LedgerAccountType type
+    uuid creatorId FK
+  }
+  LedgerTransaction {
+    uuid id PK
+    LedgerTransactionKind kind "PAYMENT_CAPTURED, REVERSAL"
+    string idempotencyKey UK
+    uuid reversesId FK,UK
+    timestamptz occurredAt
+  }
+  LedgerEntry {
+    uuid id PK
+    uuid transactionId FK
+    uuid accountId FK
+    int amountCents "débito +, crédito −, nunca 0"
+  }
+  RevenueSplit {
+    uuid transactionId PK,FK
+    uuid creatorId FK
+    int grossCents
+    int providerFeeCents
+    int commissionBasisPoints
+    int commissionCents
+    int creatorNetCents
+  }
+```
+
+- **Ledger imutável** (ADR 0021): UPDATE, DELETE e TRUNCATE bloqueados em comissão, contas, transações, lançamentos e divisões.
+- **Partida dobrada conferida pelo banco** no COMMIT (gatilhos adiados `ledger_transaction_balanced` e `ledger_entry_balanced`, função `pc_ledger_check_transaction`): ao menos dois lançamentos, soma zero, pagamento sempre com divisão. `pc_ledger_same_xact` impede lançamento novo em transação já gravada.
+- **Divisão conferida por CHECK:** bruto = taxa + comissão + líquido, comissão arredondada para baixo (D32).
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

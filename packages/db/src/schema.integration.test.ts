@@ -247,6 +247,280 @@ describe("planos e preços", () => {
   });
 });
 
+describe("ledger e comissão", () => {
+  type AccountType = "PROVIDER_CLEARING" | "PLATFORM_REVENUE" | "PROVIDER_FEES" | "CREATOR_PENDING";
+
+  function account(type: AccountType, creatorId: string | null = null) {
+    const code = type.toLowerCase() + (creatorId ? `:${creatorId}` : "");
+    return prisma.ledgerAccount.upsert({
+      where: { code },
+      create: { code, type, creatorId },
+      update: {},
+    });
+  }
+
+  async function newCreator() {
+    const user = await newUser();
+    return prisma.creatorProfile.create({
+      data: { userId: user.id, handle: `l_${user.id.slice(-12)}`, publicName: "Criador" },
+    });
+  }
+
+  /** Regra de criador (não global): testes não mexem na comissão de todo mundo. */
+  function creatorRule(creatorId: string) {
+    return prisma.commissionRule.create({
+      data: {
+        scope: "CREATOR",
+        creatorId,
+        basisPoints: 1500,
+        reason: "teste",
+        effectiveFrom: new Date(),
+      },
+    });
+  }
+
+  /** Pagamento de R$ 19,90 com taxa de R$ 1,00 e 15%: comissão 298, líquido 1592. */
+  async function capture(key = `k-${Math.random()}`) {
+    const creator = await newCreator();
+    const rule = await creatorRule(creator.id);
+    const [clearing, fees, revenue, pending] = await Promise.all([
+      account("PROVIDER_CLEARING"),
+      account("PROVIDER_FEES"),
+      account("PLATFORM_REVENUE"),
+      account("CREATOR_PENDING", creator.id),
+    ]);
+    const transaction = await prisma.$transaction(async (tx) => {
+      const created = await tx.ledgerTransaction.create({
+        data: {
+          kind: "PAYMENT_CAPTURED",
+          idempotencyKey: key,
+          description: "teste",
+          occurredAt: new Date(),
+          entries: {
+            create: [
+              { accountId: clearing.id, amountCents: 1990 },
+              { accountId: fees.id, amountCents: -100 },
+              { accountId: revenue.id, amountCents: -298 },
+              { accountId: pending.id, amountCents: -1592 },
+            ],
+          },
+        },
+      });
+      await tx.revenueSplit.create({
+        data: {
+          transactionId: created.id,
+          creatorId: creator.id,
+          grossCents: 1990,
+          providerFeeCents: 100,
+          commissionBasisPoints: 1500,
+          commissionCents: 298,
+          creatorNetCents: 1592,
+          commissionRuleId: rule.id,
+        },
+      });
+      return created;
+    });
+    return { transaction, creator, rule, clearing, revenue };
+  }
+
+  it("aceita transação equilibrada, com a divisão gravada", async () => {
+    const { transaction } = await capture();
+    const sum = await prisma.ledgerEntry.aggregate({
+      where: { transactionId: transaction.id },
+      _sum: { amountCents: true },
+    });
+    expect(sum._sum.amountCents).toBe(0);
+  });
+
+  it("recusa no commit lançamentos que não somam zero ou lançamento único", async () => {
+    const { clearing, revenue } = await capture();
+    await expect(
+      prisma.ledgerTransaction.create({
+        data: {
+          kind: "REVERSAL",
+          reversesId: null,
+          idempotencyKey: `x-${Math.random()}`,
+          description: "desequilibrada",
+          occurredAt: new Date(),
+          entries: {
+            create: [
+              { accountId: clearing.id, amountCents: 100 },
+              { accountId: revenue.id, amountCents: -99 },
+            ],
+          },
+        },
+      }),
+    ).rejects.toThrow();
+    const { transaction } = await capture();
+    await expect(
+      prisma.ledgerTransaction.create({
+        data: {
+          kind: "REVERSAL",
+          reversesId: transaction.id,
+          idempotencyKey: `x-${Math.random()}`,
+          description: "desequilibrada",
+          occurredAt: new Date(),
+          entries: {
+            create: [
+              { accountId: clearing.id, amountCents: 100 },
+              { accountId: revenue.id, amountCents: -99 },
+            ],
+          },
+        },
+      }),
+    ).rejects.toThrow(/somam/);
+    await expect(
+      prisma.ledgerTransaction.create({
+        data: {
+          kind: "REVERSAL",
+          reversesId: transaction.id,
+          idempotencyKey: `x-${Math.random()}`,
+          description: "vazia",
+          occurredAt: new Date(),
+        },
+      }),
+    ).rejects.toThrow(/dois lançamentos/);
+  });
+
+  it("pagamento capturado sem divisão é recusado", async () => {
+    const creator = await newCreator();
+    const clearing = await account("PROVIDER_CLEARING");
+    const pending = await account("CREATOR_PENDING", creator.id);
+    await expect(
+      prisma.ledgerTransaction.create({
+        data: {
+          kind: "PAYMENT_CAPTURED",
+          idempotencyKey: `x-${Math.random()}`,
+          description: "sem divisão",
+          occurredAt: new Date(),
+          entries: {
+            create: [
+              { accountId: clearing.id, amountCents: 500 },
+              { accountId: pending.id, amountCents: -500 },
+            ],
+          },
+        },
+      }),
+    ).rejects.toThrow(/divisão/);
+  });
+
+  it("transação gravada não ganha lançamentos depois", async () => {
+    const { transaction, clearing, revenue } = await capture();
+    await expect(
+      prisma.ledgerEntry.createMany({
+        data: [
+          { transactionId: transaction.id, accountId: clearing.id, amountCents: 50 },
+          { transactionId: transaction.id, accountId: revenue.id, amountCents: -50 },
+        ],
+      }),
+    ).rejects.toThrow(/estorno/);
+  });
+
+  it("nada do ledger nem da comissão muda ou some", async () => {
+    const { transaction, rule } = await capture();
+    const entry = await prisma.ledgerEntry.findFirstOrThrow({
+      where: { transactionId: transaction.id },
+    });
+    await expect(
+      prisma.ledgerEntry.update({ where: { id: entry.id }, data: { amountCents: 1 } }),
+    ).rejects.toThrow(/registro protegido/);
+    await expect(prisma.ledgerEntry.delete({ where: { id: entry.id } })).rejects.toThrow(
+      /registro protegido/,
+    );
+    await expect(
+      prisma.ledgerTransaction.update({
+        where: { id: transaction.id },
+        data: { description: "outra" },
+      }),
+    ).rejects.toThrow(/registro protegido/);
+    await expect(
+      prisma.revenueSplit.update({
+        where: { transactionId: transaction.id },
+        data: { commissionCents: 0 },
+      }),
+    ).rejects.toThrow(/registro protegido/);
+    await expect(
+      prisma.commissionRule.update({ where: { id: rule.id }, data: { basisPoints: 0 } }),
+    ).rejects.toThrow(/registro protegido/);
+    const truncates = [
+      prisma.$executeRaw`TRUNCATE "LedgerEntry" CASCADE`,
+      prisma.$executeRaw`TRUNCATE "LedgerTransaction" CASCADE`,
+      prisma.$executeRaw`TRUNCATE "CommissionRule" CASCADE`,
+      prisma.$executeRaw`TRUNCATE "RevenueSplit" CASCADE`,
+    ];
+    for (const truncate of truncates) {
+      await expect(truncate).rejects.toThrow(/registro protegido/);
+    }
+  });
+
+  it("divisão confere: soma, arredondamento para baixo (D32) e nada negativo", async () => {
+    const { transaction, creator, rule } = await capture();
+    const base = {
+      transactionId: transaction.id,
+      creatorId: creator.id,
+      commissionRuleId: rule.id,
+      grossCents: 1990,
+      providerFeeCents: 100,
+      commissionBasisPoints: 1500,
+    };
+    // Cada tentativa falha antes da unicidade por transactionId: as CHECKs vêm primeiro.
+    await expect(
+      prisma.revenueSplit.create({
+        data: { ...base, commissionCents: 299, creatorNetCents: 1591 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.revenueSplit.create({
+        data: { ...base, commissionCents: 298, creatorNetCents: 1500 },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("regras de comissão: global com valor, criador pode voltar à global, faixa 0 a 100%", async () => {
+    const creator = await newCreator();
+    const now = new Date();
+    await expect(
+      prisma.commissionRule.create({
+        data: { scope: "GLOBAL", basisPoints: null, reason: "x", effectiveFrom: now },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.commissionRule.create({
+        data: { scope: "GLOBAL", basisPoints: 10001, reason: "x", effectiveFrom: now },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.commissionRule.create({
+        data: { scope: "CREATOR", basisPoints: 1000, reason: "x", effectiveFrom: now },
+      }),
+    ).rejects.toThrow();
+    const cleared = await prisma.commissionRule.create({
+      data: {
+        scope: "CREATOR",
+        creatorId: creator.id,
+        basisPoints: null,
+        reason: "volta à global",
+        effectiveFrom: now,
+      },
+    });
+    expect(cleared.basisPoints).toBeNull();
+  });
+
+  it("conta tem código derivado do tipo e do criador", async () => {
+    const creator = await newCreator();
+    await expect(
+      prisma.ledgerAccount.create({ data: { code: "outra", type: "PLATFORM_REVENUE" } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.ledgerAccount.create({
+        data: { code: "creator_pending", type: "CREATOR_PENDING" },
+      }),
+    ).rejects.toThrow();
+    const pending = await account("CREATOR_PENDING", creator.id);
+    expect(pending.code).toBe(`creator_pending:${creator.id}`);
+  });
+});
+
 describe("tipos de coluna", () => {
   it("nenhuma coluna de data/hora sem fuso (§3.3: timestamptz)", async () => {
     const rows = await prisma.$queryRaw<{ table_name: string; column_name: string }[]>`

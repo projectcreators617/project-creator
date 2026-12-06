@@ -67,6 +67,7 @@ model User {
   favorites               Favorite[]
   notifications           Notification[]
   reportsFiled            Report[]                 @relation("ReportReporter")
+  commissionRules         CommissionRule[]
 }
 
 model Session {
@@ -252,6 +253,9 @@ model CreatorProfile {
   reports          Report[]
   participants     ParticipantConsent[]
   plans            Plan[]
+  commissionRules  CommissionRule[]
+  ledgerAccounts   LedgerAccount[]
+  revenueSplits    RevenueSplit[]
 
   @@index([status])
   /// Busca tolerante a erros de digitação no @handle (§8). Os índices de texto do nome e da
@@ -734,4 +738,113 @@ model PlanPrice {
   createdAt   DateTime        @default(now()) @db.Timestamptz(3)
 
   @@index([planId, createdAt])
+}
+
+// --- Comissão e ledger (Fase 3) -----------------------------------------------------------
+
+enum CommissionScope {
+  GLOBAL
+  CREATOR
+}
+
+/// Regra de comissão (D30). Só inserção: mudar a comissão cria uma regra nova, e o histórico
+/// fica. Vale a regra mais recente com `effectiveFrom` até a data do pagamento: a do criador,
+/// se houver e não for nula; senão a global. Regra de criador com `basisPoints` nulo remove a
+/// exceção (volta a valer a global).
+model CommissionRule {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  scope           CommissionScope
+  creator         CreatorProfile? @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId       String?         @db.Uuid
+  /// Pontos-base: 1500 = 15%. Inteiro, nunca Float.
+  basisPoints     Int?
+  effectiveFrom   DateTime        @db.Timestamptz(3)
+  reason          String
+  /// Nulo só na regra inicial do seed:base.
+  createdBy       User?           @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdByUserId String?         @db.Uuid
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  revenueSplits   RevenueSplit[]
+
+  @@index([scope, creatorId, effectiveFrom])
+}
+
+/// Contas do ledger (§10.5). `code` é derivado do tipo (e do criador): "provider_clearing",
+/// "creator_pending:<uuid>". Conta não muda nem é apagada.
+enum LedgerAccountType {
+  PROVIDER_CLEARING
+  PLATFORM_REVENUE
+  PROVIDER_FEES
+  REFUNDS
+  CHARGEBACKS
+  CREATOR_PENDING
+  CREATOR_AVAILABLE
+  CREATOR_PAID_OUT
+}
+
+model LedgerAccount {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  code      String            @unique
+  type      LedgerAccountType
+  creator   CreatorProfile?   @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId String?           @db.Uuid
+  currency  String            @default("BRL")
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+  entries   LedgerEntry[]
+}
+
+enum LedgerTransactionKind {
+  PAYMENT_CAPTURED
+  REVERSAL
+}
+
+/// Um fato financeiro. Seus lançamentos somam zero (conferido pelo banco no commit) e nada
+/// muda depois: correção é estorno (`REVERSAL`, que aponta para o original).
+model LedgerTransaction {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  kind           LedgerTransactionKind
+  /// Repetir a mesma operação não duplica lançamentos (§10.8).
+  idempotencyKey String                @unique
+  description    String
+  occurredAt     DateTime              @db.Timestamptz(3)
+  reverses       LedgerTransaction?    @relation("LedgerReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversesId     String?               @unique @db.Uuid
+  reversedBy     LedgerTransaction?    @relation("LedgerReversal")
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  entries        LedgerEntry[]
+  revenueSplit   RevenueSplit?
+}
+
+/// Lançamento: positivo = débito, negativo = crédito. Nunca zero.
+model LedgerEntry {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  transactionId String            @db.Uuid
+  account       LedgerAccount     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  accountId     String            @db.Uuid
+  amountCents   Int
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([accountId, createdAt])
+  @@index([transactionId])
+}
+
+/// Divisão de um pagamento (§10.6), gravada junto com os lançamentos: bruto, taxa real do
+/// provedor, percentual vigente, comissão e líquido do criador. Imutável.
+model RevenueSplit {
+  id                    String            @id @default(uuid(7)) @db.Uuid
+  transaction           LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  transactionId         String            @unique @db.Uuid
+  creator               CreatorProfile    @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId             String            @db.Uuid
+  grossCents            Int
+  providerFeeCents      Int
+  commissionBasisPoints Int
+  commissionCents       Int
+  creatorNetCents       Int
+  commissionRule        CommissionRule    @relation(fields: [commissionRuleId], references: [id], onDelete: Restrict)
+  commissionRuleId      String            @db.Uuid
+  createdAt             DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([creatorId, createdAt])
 }
