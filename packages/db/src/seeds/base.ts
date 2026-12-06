@@ -1,7 +1,7 @@
 /**
  * seed:base — dados mínimos de configuração, válidos em QUALQUER ambiente (PRODUCT_SPEC §16.2).
  * Idempotente: cria o que falta e NUNCA sobrescreve valores já existentes (podem ter sido
- * alterados pelo admin). A comissão (Fase 3) entra na sua fase.
+ * alterados pelo admin). A comissão tem tabela própria, com histórico (Fase 3).
  */
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 
@@ -52,6 +52,26 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
     },
     description:
       "Mídia (§7.2, D64): tamanhos máximos, itens por post, cota por criador, validade das URLs assinadas (envio e leitura, em segundos) e prazo para limpar envios abandonados.",
+  },
+  {
+    key: "finance.parameters",
+    value: {
+      planPriceMinCents: 500,
+      planPriceMaxCents: 100_000,
+      balanceReleaseDays: 14,
+      payoutMinCents: 5_000,
+      payoutDetailsLockHours: 48,
+      pastDueGraceDays: 3,
+      pastDueKeepsAccess: true,
+      pixRenewalLeadDays: 3,
+      firstPaymentExpiryHours: 24,
+      allowNegativeCreatorBalance: true,
+      firstChargeRefundDays: 7,
+      // Reembolso automático move dinheiro sem decisão humana: o padrão é só avisar a equipe.
+      duplicatePaymentAction: "ALERT",
+    },
+    description:
+      "Parâmetros financeiros provisórios (D33–D38, D51): limites de preço, prazo de liberação do saldo, repasse mínimo, carência, renovação Pix e reembolso. Valores em centavos, dias ou horas.",
   },
 ];
 

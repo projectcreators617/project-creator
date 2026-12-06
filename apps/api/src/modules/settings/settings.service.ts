@@ -1,3 +1,4 @@
+import { financeParametersSchema, type FinanceParameters } from "@pc/contracts";
 import { z } from "zod";
 import type { Db } from "../../shared/db.js";
 
@@ -17,4 +18,13 @@ export async function getLegalVersions(db: Db): Promise<LegalVersions> {
     throw new Error("Configuração legal.document_versions ausente: rode `pnpm db:seed`.");
   }
   return legalVersionsSchema.parse(setting.value);
+}
+
+/** Parâmetros financeiros vigentes (PlatformSetting `finance.parameters`, criado pelo seed:base). */
+export async function getFinanceParameters(db: Db): Promise<FinanceParameters> {
+  const setting = await db.platformSetting.findUnique({ where: { key: "finance.parameters" } });
+  if (!setting) {
+    throw new Error("Configuração finance.parameters ausente: rode `pnpm db:seed`.");
+  }
+  return financeParametersSchema.parse(setting.value);
 }
