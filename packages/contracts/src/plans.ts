@@ -3,6 +3,7 @@
  * inteiros. Os limites de preço e de planos ativos vêm da configuração, conferidos na API.
  */
 import { z } from "zod";
+import { effectiveCommissionSchema } from "#src/commission";
 
 export const PLAN_BENEFITS_MAX = 10;
 
@@ -74,6 +75,8 @@ export type PlanLimits = z.infer<typeof planLimitsSchema>;
 export const ownPlansResponseSchema = z.object({
   plans: z.array(ownPlanSchema),
   limits: planLimitsSchema,
+  /** Comissão em vigor para este criador hoje (D30), para mostrar quanto ele recebe. */
+  commission: effectiveCommissionSchema,
 });
 export type OwnPlansResponse = z.infer<typeof ownPlansResponseSchema>;
 

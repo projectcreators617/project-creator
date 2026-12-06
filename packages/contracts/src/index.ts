@@ -12,3 +12,4 @@ export * from "#src/money";
 export * from "#src/brazil";
 export * from "#src/finance";
 export * from "#src/plans";
+export * from "#src/commission";

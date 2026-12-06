@@ -3,10 +3,13 @@ import {
   addCents,
   assertBasisPoints,
   assertCents,
+  basisPointsToInput,
   breakdownTransaction,
   centsToInput,
+  formatBasisPoints,
   formatBRL,
   MoneyError,
+  parseBasisPointsInput,
   parseBRLInput,
   percentOfCents,
   subtractCents,
@@ -132,5 +135,35 @@ describe("formatação e leitura em reais", () => {
     expect(centsToInput(5)).toBe("0,05");
     expect(centsToInput(-105)).toBe("-1,05");
     expect(() => centsToInput(0.5)).toThrow(MoneyError);
+  });
+});
+
+describe("percentual em pontos-base", () => {
+  it("formata para exibir", () => {
+    expect(formatBasisPoints(1500)).toBe("15%");
+    expect(formatBasisPoints(1250)).toBe("12,5%");
+    expect(formatBasisPoints(1)).toBe("0,01%");
+    expect(formatBasisPoints(0)).toBe("0%");
+    expect(formatBasisPoints(10_000)).toBe("100%");
+    expect(() => formatBasisPoints(10_001)).toThrow(MoneyError);
+  });
+
+  it("lê o que a pessoa digita", () => {
+    expect(parseBasisPointsInput("15")).toBe(1500);
+    expect(parseBasisPointsInput(" 12,5 ")).toBe(1250);
+    expect(parseBasisPointsInput("7,25 %")).toBe(725);
+    expect(parseBasisPointsInput("0")).toBe(0);
+    expect(parseBasisPointsInput("100")).toBe(10_000);
+    for (const invalid of ["", "100,01", "101", "-1", "1,234", "12.5", "abc", "1,"]) {
+      expect(parseBasisPointsInput(invalid)).toBeNull();
+    }
+  });
+
+  it("volta para o campo de edição", () => {
+    expect(basisPointsToInput(1500)).toBe("15");
+    expect(basisPointsToInput(1250)).toBe("12,5");
+    expect(basisPointsToInput(725)).toBe("7,25");
+    expect(basisPointsToInput(5)).toBe("0,05");
+    expect(() => basisPointsToInput(-1)).toThrow(MoneyError);
   });
 });

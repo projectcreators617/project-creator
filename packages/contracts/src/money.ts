@@ -132,3 +132,34 @@ export function centsToInput(cents: number): string {
   const abs = Math.abs(cents);
   return `${sign}${Math.trunc(abs / 100)},${String(abs % 100).padStart(2, "0")}`;
 }
+
+const PERCENT = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+
+/** "15%", "12,5%" ou "0,01%" a partir de pontos-base (1500 = 15%). */
+export function formatBasisPoints(basisPoints: number): string {
+  assertBasisPoints(basisPoints);
+  // Divisão só para exibir: pontos-base inteiros têm no máximo duas casas em percentual.
+  return `${PERCENT.format(basisPoints / 100)}%`;
+}
+
+/**
+ * Lê um percentual digitado ("15", "12,5", "7,25 %") e devolve pontos-base (0 a 10000).
+ * Recusa mais de duas casas, sinais e valores acima de 100%. Devolve null se inválido.
+ */
+export function parseBasisPointsInput(text: string): number | null {
+  const match = /^(\d{1,3})(?:,(\d{1,2}))?\s*%?$/.exec(text.trim());
+  if (!match) return null;
+  const [, whole = "", decimals = ""] = match;
+  const basisPoints = Number(whole) * 100 + Number(decimals.padEnd(2, "0") || "0");
+  return basisPoints > BASIS_POINTS_TOTAL ? null : basisPoints;
+}
+
+/** "12,5" para preencher um campo de edição de percentual. */
+export function basisPointsToInput(basisPoints: number): string {
+  assertBasisPoints(basisPoints);
+  const whole = Math.trunc(basisPoints / 100);
+  const decimals = String(basisPoints % 100)
+    .padStart(2, "0")
+    .replace(/0+$/, "");
+  return decimals ? `${whole},${decimals}` : String(whole);
+}
