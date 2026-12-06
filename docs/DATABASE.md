@@ -404,6 +404,52 @@ erDiagram
 - **Cobrança confirmada** só com data, taxa e lançamentos no ledger (CHECK). Cobrança e aviso nunca são apagados; o conteúdo do aviso não muda (`pc_webhook_event_guard`).
 - **`SandboxCharge`** é o lado do provedor no simulador, nunca cobrança real.
 
+### Assinaturas
+
+```mermaid
+erDiagram
+  User ||--o{ Subscription : "assina"
+  CreatorProfile ||--o{ Subscription : "recebe"
+  Plan ||--o{ Subscription : "plano"
+  PlanPrice ||--o{ Subscription : "preço contratado"
+  Subscription ||--o{ SubscriptionEvent : "histórico"
+  Subscription ||--o{ Payment : "cobranças"
+  Post ||--o{ PostPlan : "liberado para"
+  Plan ||--o{ PostPlan : "libera"
+  Subscription {
+    uuid id PK
+    SubscriptionStatus status "7 estados (§9.2)"
+    int amountCents "preço contratado"
+    PaymentMethod method "PIX, CARD"
+    bool isTest
+    timestamptz currentPeriodStart
+    timestamptz currentPeriodEnd
+    timestamptz activatedAt
+    timestamptz canceledAt
+    timestamptz endedAt
+  }
+  SubscriptionEvent {
+    uuid id PK
+    SubscriptionStatus fromStatus "nulo na criação"
+    SubscriptionStatus toStatus
+    string reason
+    SubscriptionEventSource source "PAYMENT, USER, SYSTEM, ADMIN"
+    string sourceId
+    timestamptz occurredAt
+  }
+  PostPlan {
+    uuid postId PK
+    uuid planId PK
+  }
+```
+
+- **Uma assinatura em aberto** por usuário e criador (índice único parcial `Subscription_one_open_per_creator`).
+- **Período e estado coerentes** (CHECK): com acesso, há período e data de ativação; aguardando pagamento, não há período; terminada tem `endedAt`.
+- **`pc_subscription_guard`**: plano do criador, preço do plano, ninguém assina a si mesmo; depois de criada, dono, criador, plano, preço e valor não mudam.
+- **`pc_payment_subscription_guard`**: cobrança da assinatura com o mesmo pagador e criador; não troca de assinatura.
+- **`pc_post_plan_guard`**: post só liga a plano do próprio criador. Visibilidade `PLANS` ganhou valor no enum `PostVisibility`.
+- Assinatura e histórico nunca são apagados; o histórico também não muda.
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

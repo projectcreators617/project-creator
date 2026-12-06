@@ -11,7 +11,7 @@ O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, se
 - **Base financeira:** utilitários de dinheiro em centavos (soma, porcentagem com arredondamento para baixo, divisão bruto/taxa/comissão/líquido, formato e leitura de valores em reais), validação de CPF, CNPJ (inclusive alfanumérico), telefone e chave Pix.
 - **Parâmetros financeiros configuráveis** (`finance.parameters`): faixa de preço dos planos, prazos de liberação de saldo e de saque, carência de inadimplência e reembolso, entre outros, com valores provisórios marcados como tal.
 - **Planos de assinatura:** o criador cria, edita, desativa e reativa planos mensais com nome, descrição, benefícios e preço dentro da faixa configurada; limite de planos ativos configurável (`plan.limits`). Mudar o preço vale para novas assinaturas. Tudo auditado.
-- **Planos no perfil público** `/@handle`, só para criador ativo com identidade verificada. O botão de assinar chega com o checkout.
+- **Planos no perfil público** `/@handle`, só para criador ativo com identidade verificada.
 - **Painel do criador:** item "Planos" no menu e "Criar o primeiro plano de assinatura" nos primeiros passos.
 - **Dados de demonstração:** os 10 criadores fictícios ganharam dois planos cada.
 - **Comissão da plataforma** (D30): global e por criador, com histórico e motivo; tela **Administração → Comissão** (só super administrador altera, com confirmação e auditoria). Regra inicial de 15% no seed:base.
@@ -22,6 +22,11 @@ O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, se
 - **Cobranças:** estado só muda pelo que o provedor confirma; confirmada grava taxa real e lançamentos no ledger; aviso antigo não volta o estado; dinheiro que chega fora de hora é registrado e marcado.
 - **Avisos do provedor (webhooks)** com assinatura conferida, recusa registrada, sem duplicidade e processamento em fila.
 - **Idempotência** nas criações: cabeçalho `Idempotency-Key` obrigatório para criar plano (o site envia sozinho).
+- **Assinaturas e checkout** (ADR 0023): botão "Assinar" nos planos do perfil, tela de checkout com resumo, próxima cobrança e política de cancelamento e reembolso vinda da configuração; pagamento por Pix ("copia e cola") ou cartão de teste. A assinatura só fica ativa quando o provedor confirma; a tela da assinatura se atualiza sozinha e, no ambiente de teste, tem um simulador de pagamento.
+- **Máquina de estados da assinatura** com todas as transições da §9.2, histórico imutável e auditoria. Assinatura cuja primeira cobrança passa do prazo é encerrada por um job.
+- **Posts por plano:** o criador escolhe os planos que liberam cada post; quem assina outro plano vê só a prévia, com o botão para assinar o plano certo.
+- **Acesso aos posts exclusivos** calculado no servidor pela assinatura válida (estado e período).
+- Ninguém assina o próprio perfil, e só há uma assinatura em aberto por pessoa e criador (regras na API e no banco).
 
 ### Alterado
 

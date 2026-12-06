@@ -49,7 +49,27 @@ Confirmada nunca volta. Aviso mais antigo que o último aplicado é ignorado.
 
 ### Idempotência
 
-Criações da API exigem o cabeçalho `Idempotency-Key` (hoje: plano; a seguir: checkout). Repetir devolve a mesma resposta.
+Criações da API exigem o cabeçalho `Idempotency-Key` (hoje: plano e checkout). Repetir devolve a mesma resposta.
+
+## Assinatura (§9.2)
+
+Detalhes em [ADR 0023](adr/0023-assinaturas-checkout-e-acesso.md). O estado só muda por evento confirmado no backend; o histórico fica em `SubscriptionEvent`.
+
+| De                        | Para                     | Quando                                        | Tarefa |
+| ------------------------- | ------------------------ | --------------------------------------------- | ------ |
+| Aguardando pagamento      | Ativa                    | Primeira cobrança confirmada                  | T5     |
+| Aguardando pagamento      | Encerrada                | Primeira cobrança recusada, expirada ou prazo | T5     |
+| Ativa ou atrasada         | Ativa (novo período)     | Renovação paga                                | T6     |
+| Ativa                     | Atrasada                 | Falha na renovação                            | T6     |
+| Atrasada                  | Encerrada                | Carência esgotada (D36)                       | T6     |
+| Ativa                     | Cancelada no fim         | Assinante cancelou (D50)                      | T6     |
+| Cancelada no fim          | Ativa                    | Assinante reativou                            | T6     |
+| Cancelada no fim          | Encerrada                | Fim do período                                | T6     |
+| Ativa ou cancelada no fim | Reembolsada / Contestada | Reembolso ou chargeback (acesso revogado)     | T7     |
+
+**Acesso:** ativa ou cancelada no fim até o fim do período; atrasada só na carência, se a configuração permitir. Calculado no servidor a cada leitura.
+
+**Checkout:** resumo, próxima cobrança, política vinda da configuração, Pix ("copia e cola") ou cartão por token. No sandbox, a tela da assinatura tem um simulador para aprovar, expirar ou recusar a cobrança. Ninguém assina o próprio perfil, e há só uma assinatura em aberto por pessoa e criador.
 
 ## Ledger (§10.5)
 

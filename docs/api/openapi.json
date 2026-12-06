@@ -2356,7 +2356,7 @@
                           },
                           "visibility": {
                             "type": "string",
-                            "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                            "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                           },
                           "rating": {
                             "type": "string",
@@ -2458,6 +2458,14 @@
                               "additionalProperties": false
                             }
                           },
+                          "planIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
                           "scheduledAt": {
                             "nullable": true,
                             "type": "string",
@@ -2500,6 +2508,7 @@
                           "previewText",
                           "previewImage",
                           "media",
+                          "planIds",
                           "scheduledAt",
                           "publishedAt",
                           "createdAt",
@@ -2537,7 +2546,7 @@
                   },
                   "visibility": {
                     "type": "string",
-                    "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                    "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                   },
                   "rating": {
                     "type": "string",
@@ -2561,6 +2570,16 @@
                   },
                   "mediaIds": {
                     "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "planIds": {
+                    "default": [],
+                    "maxItems": 20,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -2629,7 +2648,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -2731,6 +2750,14 @@
                         "additionalProperties": false
                       }
                     },
+                    "planIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
                     "scheduledAt": {
                       "nullable": true,
                       "type": "string",
@@ -2773,6 +2800,7 @@
                     "previewText",
                     "previewImage",
                     "media",
+                    "planIds",
                     "scheduledAt",
                     "publishedAt",
                     "createdAt",
@@ -2826,7 +2854,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -2928,6 +2956,14 @@
                         "additionalProperties": false
                       }
                     },
+                    "planIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
                     "scheduledAt": {
                       "nullable": true,
                       "type": "string",
@@ -2970,6 +3006,7 @@
                     "previewText",
                     "previewImage",
                     "media",
+                    "planIds",
                     "scheduledAt",
                     "publishedAt",
                     "createdAt",
@@ -3002,7 +3039,7 @@
                   },
                   "visibility": {
                     "type": "string",
-                    "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                    "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                   },
                   "rating": {
                     "type": "string",
@@ -3026,6 +3063,16 @@
                   },
                   "mediaIds": {
                     "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "planIds": {
+                    "default": [],
+                    "maxItems": 20,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -3106,7 +3153,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -3208,6 +3255,14 @@
                         "additionalProperties": false
                       }
                     },
+                    "planIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
                     "scheduledAt": {
                       "nullable": true,
                       "type": "string",
@@ -3250,6 +3305,7 @@
                     "previewText",
                     "previewImage",
                     "media",
+                    "planIds",
                     "scheduledAt",
                     "publishedAt",
                     "createdAt",
@@ -3355,7 +3411,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -3457,6 +3513,14 @@
                         "additionalProperties": false
                       }
                     },
+                    "planIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
                     "scheduledAt": {
                       "nullable": true,
                       "type": "string",
@@ -3499,6 +3563,7 @@
                     "previewText",
                     "previewImage",
                     "media",
+                    "planIds",
                     "scheduledAt",
                     "publishedAt",
                     "createdAt",
@@ -3552,7 +3617,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -3654,6 +3719,14 @@
                         "additionalProperties": false
                       }
                     },
+                    "planIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
                     "scheduledAt": {
                       "nullable": true,
                       "type": "string",
@@ -3696,6 +3769,7 @@
                     "previewText",
                     "previewImage",
                     "media",
+                    "planIds",
                     "scheduledAt",
                     "publishedAt",
                     "createdAt",
@@ -3749,7 +3823,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -3851,6 +3925,14 @@
                         "additionalProperties": false
                       }
                     },
+                    "planIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
                     "scheduledAt": {
                       "nullable": true,
                       "type": "string",
@@ -3893,6 +3975,7 @@
                     "previewText",
                     "previewImage",
                     "media",
+                    "planIds",
                     "scheduledAt",
                     "publishedAt",
                     "createdAt",
@@ -3946,7 +4029,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -4048,6 +4131,14 @@
                         "additionalProperties": false
                       }
                     },
+                    "planIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
                     "scheduledAt": {
                       "nullable": true,
                       "type": "string",
@@ -4090,6 +4181,7 @@
                     "previewText",
                     "previewImage",
                     "media",
+                    "planIds",
                     "scheduledAt",
                     "publishedAt",
                     "createdAt",
@@ -4152,7 +4244,7 @@
                           },
                           "visibility": {
                             "type": "string",
-                            "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                            "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                           },
                           "rating": {
                             "type": "string",
@@ -4160,6 +4252,24 @@
                           },
                           "locked": {
                             "type": "boolean"
+                          },
+                          "plans": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "name"],
+                              "additionalProperties": false
+                            }
                           },
                           "title": {
                             "nullable": true,
@@ -4248,6 +4358,7 @@
                           "visibility",
                           "rating",
                           "locked",
+                          "plans",
                           "title",
                           "bodyHtml",
                           "media",
@@ -4306,7 +4417,7 @@
                     },
                     "visibility": {
                       "type": "string",
-                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS"]
+                      "enum": ["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]
                     },
                     "rating": {
                       "type": "string",
@@ -4314,6 +4425,24 @@
                     },
                     "locked": {
                       "type": "boolean"
+                    },
+                    "plans": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false
+                      }
                     },
                     "title": {
                       "nullable": true,
@@ -4402,6 +4531,7 @@
                     "visibility",
                     "rating",
                     "locked",
+                    "plans",
                     "title",
                     "bodyHtml",
                     "media",
@@ -6753,6 +6883,543 @@
         "responses": {
           "200": {
             "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/checkout/plans/{planId}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "planId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "benefits": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "priceCents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991
+                        },
+                        "interval": {
+                          "type": "string",
+                          "enum": ["MONTHLY"]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "description",
+                        "benefits",
+                        "priceCents",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "creator": {
+                      "type": "object",
+                      "properties": {
+                        "handle": {
+                          "type": "string"
+                        },
+                        "publicName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["handle", "publicName"],
+                      "additionalProperties": false
+                    },
+                    "nextChargeAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "policy": {
+                      "type": "object",
+                      "properties": {
+                        "firstChargeRefundDays": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "pixExpiryHours": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["firstChargeRefundDays", "pixExpiryHours"],
+                      "additionalProperties": false
+                    },
+                    "methods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["PIX", "CARD"]
+                      }
+                    },
+                    "blocker": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["self", "exists", "unavailable"]
+                    },
+                    "existingSubscriptionId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "sandbox": {
+                      "type": "boolean"
+                    },
+                    "sandboxCards": {
+                      "nullable": true,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "token": {
+                            "type": "string"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": ["approve", "decline", "pending"]
+                          }
+                        },
+                        "required": ["token", "outcome"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "plan",
+                    "creator",
+                    "nextChargeAt",
+                    "policy",
+                    "methods",
+                    "blocker",
+                    "existingSubscriptionId",
+                    "sandbox",
+                    "sandboxCards"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/checkout": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "planId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": ["PIX", "CARD"]
+                  },
+                  "cardToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": ["planId", "method"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING_PAYMENT",
+                        "ACTIVE",
+                        "PAST_DUE",
+                        "CANCELED_AT_PERIOD_END",
+                        "EXPIRED",
+                        "REFUNDED",
+                        "CHARGEBACK"
+                      ]
+                    },
+                    "plan": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name"],
+                      "additionalProperties": false
+                    },
+                    "creator": {
+                      "type": "object",
+                      "properties": {
+                        "handle": {
+                          "type": "string"
+                        },
+                        "publicName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["handle", "publicName"],
+                      "additionalProperties": false
+                    },
+                    "amountCents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991
+                    },
+                    "method": {
+                      "type": "string",
+                      "enum": ["PIX", "CARD"]
+                    },
+                    "currentPeriodEnd": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "payment": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["PENDING", "CONFIRMED", "FAILED", "EXPIRED", "CANCELED"]
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": ["PIX", "CARD"]
+                        },
+                        "amountCents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991
+                        },
+                        "pixCopyPaste": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "failureReason": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "method",
+                        "amountCents",
+                        "pixCopyPaste",
+                        "expiresAt",
+                        "failureReason"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sandbox": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "plan",
+                    "creator",
+                    "amountCents",
+                    "method",
+                    "currentPeriodEnd",
+                    "payment",
+                    "sandbox"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/subscriptions/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING_PAYMENT",
+                        "ACTIVE",
+                        "PAST_DUE",
+                        "CANCELED_AT_PERIOD_END",
+                        "EXPIRED",
+                        "REFUNDED",
+                        "CHARGEBACK"
+                      ]
+                    },
+                    "plan": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name"],
+                      "additionalProperties": false
+                    },
+                    "creator": {
+                      "type": "object",
+                      "properties": {
+                        "handle": {
+                          "type": "string"
+                        },
+                        "publicName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["handle", "publicName"],
+                      "additionalProperties": false
+                    },
+                    "amountCents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991
+                    },
+                    "method": {
+                      "type": "string",
+                      "enum": ["PIX", "CARD"]
+                    },
+                    "currentPeriodEnd": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "payment": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["PENDING", "CONFIRMED", "FAILED", "EXPIRED", "CANCELED"]
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": ["PIX", "CARD"]
+                        },
+                        "amountCents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991
+                        },
+                        "pixCopyPaste": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "failureReason": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "method",
+                        "amountCents",
+                        "pixCopyPaste",
+                        "expiresAt",
+                        "failureReason"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sandbox": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "plan",
+                    "creator",
+                    "amountCents",
+                    "method",
+                    "currentPeriodEnd",
+                    "payment",
+                    "sandbox"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandbox/payments/{paymentId}/simulate": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scenario": {
+                    "type": "string",
+                    "enum": ["pay", "fail", "expire"]
+                  }
+                },
+                "required": ["scenario"]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "paymentId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "boolean",
+                      "enum": [true]
+                    }
+                  },
+                  "required": ["accepted"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
       }

@@ -84,6 +84,8 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/auth/verify-email`                       | 200                    |
 | `GET`    | `/v1/categories`                              | 200                    |
 | `GET`    | `/v1/categories/{slug}`                       | 200                    |
+| `POST`   | `/v1/checkout`                                | 201                    |
+| `GET`    | `/v1/checkout/plans/{planId}`                 | 200                    |
 | `GET`    | `/v1/creators`                                | 200                    |
 | `GET`    | `/v1/creators/{handle}`                       | 200                    |
 | `GET`    | `/v1/creators/{handle}/plans`                 | 200                    |
@@ -122,6 +124,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/posts/{id}/unarchive`                 | 200                    |
 | `POST`   | `/v1/me/posts/{id}/unschedule`                | 200                    |
 | `GET`    | `/v1/me/reports`                              | 200                    |
+| `GET`    | `/v1/me/subscriptions/{id}`                   | 200                    |
 | `GET`    | `/v1/media/{id}`                              | 200                    |
 | `DELETE` | `/v1/media/{id}`                              | 200                    |
 | `POST`   | `/v1/media/{id}/complete`                     | 200                    |
@@ -130,6 +133,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `GET`    | `/v1/posts/{id}`                              | 200                    |
 | `GET`    | `/v1/posts/{id}/media/{mediaId}/url`          | 200                    |
 | `POST`   | `/v1/reports`                                 | 201                    |
+| `POST`   | `/v1/sandbox/payments/{paymentId}/simulate`   | 202                    |
 | `GET`    | `/v1/sitemap`                                 | 200                    |
 | `PUT`    | `/v1/storage/local/{token}`                   | 200                    |
 | `GET`    | `/v1/storage/local/{token}`                   | 200                    |
