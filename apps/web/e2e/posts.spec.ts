@@ -110,3 +110,59 @@ test("critério de saída: post público e exclusivo, exclusivo bloqueado inclus
   expect(owned.status()).toBe(200);
   expect(errors).toEqual([]);
 });
+
+/** Só o cabeçalho de um MP4: basta para a conferência de tipo (vídeo não é transcodificado, D64). */
+const TINY_MP4 = Buffer.concat([
+  Buffer.from([0, 0, 0, 0x20]),
+  Buffer.from("ftypisom", "latin1"),
+  Buffer.alloc(24),
+]);
+
+test("capa de vídeo escolhida pelo criador aparece no post publicado (D64)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const stamp = Date.now().toString(36);
+  const handle = `e2e_v${stamp}`;
+  const title = `Vídeo com capa ${stamp}`;
+
+  const email = await createVerifiedAccount(page, "video");
+  await makeCreator(email, handle);
+  await signIn(page, email);
+
+  await page.goto("/criador/posts/novo");
+  await expect(page.getByRole("heading", { name: "Novo post", level: 1 })).toBeVisible();
+  await page.getByLabel("Título (opcional)").fill(title);
+  await page
+    .locator("#post-media")
+    .setInputFiles({ name: "aula.mp4", mimeType: "video/mp4", buffer: TINY_MP4 });
+  const cover = page.getByRole("region", { name: "Capa do vídeo" });
+  await expect(cover).toBeVisible({ timeout: 30_000 });
+  await expect(cover.getByText("Sem capa: aparece o primeiro quadro.")).toBeVisible();
+  // Vídeo sai sem conversão (D64): o editor avisa sobre os dados internos do arquivo.
+  await expect(page.getByText(/publicado como foi enviado/)).toBeVisible();
+  await cover
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "capa.png", mimeType: "image/png", buffer: TINY_PNG });
+  await expect(cover.getByRole("img", { name: "Capa do vídeo" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Vídeo", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expectNoSeriousA11yViolations(page);
+
+  await page.getByRole("button", { name: "Publicar agora" }).click();
+  const dialog = page.getByRole("dialog", { name: "Política de Conteúdo" });
+  await dialog.getByLabel("Li e aceito a Política de Conteúdo").check();
+  await dialog.getByRole("button", { name: "Aceitar e publicar" }).click();
+  await expect(page).toHaveURL(/\/criador\/posts$/);
+
+  // Quem visita vê o vídeo com a capa escolhida (URL assinada e curta).
+  const visitor = await browser.newContext();
+  const visitorPage = await visitor.newPage();
+  await visitorPage.goto(`/@${handle}`);
+  const video = visitorPage.locator("main video");
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute("poster", /\/api\/v1\/storage\/local\//);
+  const poster = await video.getAttribute("poster");
+  expect((await visitorPage.request.get(poster ?? "")).status()).toBe(200);
+  await visitor.close();
+});

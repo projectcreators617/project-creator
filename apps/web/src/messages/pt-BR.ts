@@ -708,6 +708,15 @@ export const MESSAGES = {
       videoItem: "Vídeo",
       imageItem: (n: number) => `Imagem ${n}`,
       removeMedia: (label: string) => `Remover ${label}`,
+      videoCover: (n: number | null) => (n ? `Capa do vídeo ${n}` : "Capa do vídeo"),
+      videoCoverHint:
+        "Imagem JPG, PNG ou WebP mostrada antes de o vídeo começar. Sem capa, aparece o primeiro quadro do vídeo.",
+      videoCoverEmpty: "Sem capa: aparece o primeiro quadro.",
+      videoMetadataWarning:
+        "O vídeo é publicado como foi enviado, com os dados internos do arquivo, que podem incluir o local da gravação. Se o seu celular grava a localização, desative isso antes de gravar ou exporte o vídeo sem ela.",
+      chooseVideoCover: "Escolher imagem de capa",
+      replaceVideoCover: "Trocar imagem de capa",
+      removeVideoCover: (label: string) => `Remover ${label.toLowerCase()}`,
       visibility: "Quem pode ver",
       visibilityPublic: "Todos",
       visibilityPublicHint: "Aparece completo no seu perfil, para qualquer pessoa.",

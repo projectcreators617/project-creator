@@ -107,6 +107,11 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
       previewText: values.previewText.trim() || null,
       previewImageId: previewImage?.id ?? null,
       mediaIds: media.map((item) => item.id),
+      posters: media.flatMap((item) =>
+        item.kind === "VIDEO" && item.poster
+          ? [{ mediaId: item.id, posterId: item.poster.id }]
+          : [],
+      ),
     };
   }
 
@@ -200,8 +205,21 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
         : null;
     setMedia((current) => [
       ...current,
-      { id: asset.id, kind: asset.kind, status: asset.status, url },
+      { id: asset.id, kind: asset.kind, status: asset.status, url, poster: null },
     ]);
+  }
+
+  /** Capa de um vídeo (D64): imagem enviada como mídia de post, ligada ao vídeo. */
+  async function uploadVideoCover(videoId: string, file: File, controller: UploadController) {
+    const asset = await uploadMedia(file, "POST", controller);
+    const { url } = await api<MediaUrlResponse>(`/media/${asset.id}/url?variant=thumb`);
+    setVideoCover(videoId, { id: asset.id, status: asset.status, url });
+  }
+
+  function setVideoCover(videoId: string, poster: MediaItem["poster"]) {
+    setMedia((current) =>
+      current.map((item) => (item.id === videoId ? { ...item, poster } : item)),
+    );
   }
 
   async function uploadPreviewImage(file: File, controller: UploadController) {
@@ -223,6 +241,7 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
 
   const imageCount = (index: number) =>
     media.slice(0, index + 1).filter((item) => item.kind === "IMAGE").length;
+  const videos = media.filter((item) => item.kind === "VIDEO");
 
   return (
     <form
@@ -311,6 +330,48 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
           multiple
           upload={uploadPostMedia}
         />
+        {videos.length > 0 ? <Alert kind="warning">{t.videoMetadataWarning}</Alert> : null}
+        {videos.map((video, index) => {
+          const label = t.videoCover(videos.length > 1 ? index + 1 : null);
+          return (
+            <section
+              key={video.id}
+              aria-labelledby={`cover-${video.id}`}
+              className="flex flex-col gap-3 border-t border-border pt-4"
+            >
+              <h3 id={`cover-${video.id}`} className="font-semibold text-text">
+                {label}
+              </h3>
+              {video.poster ? (
+                <div className="flex flex-wrap items-end gap-3">
+                  {video.poster.url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- URL assinada e curta da API
+                    <img
+                      src={video.poster.url}
+                      alt={label}
+                      className="aspect-video w-40 rounded-md border border-border object-cover"
+                    />
+                  ) : (
+                    <span className="text-sm text-text-muted">{t.mediaProcessing}</span>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={() => setVideoCover(video.id, null)}>
+                    {t.removeVideoCover(label)}
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm text-text-muted">{t.videoCoverEmpty}</p>
+              )}
+              <Uploader
+                id={`post-cover-${video.id}`}
+                label={video.poster ? t.replaceVideoCover : t.chooseVideoCover}
+                hint={t.videoCoverHint}
+                accept={IMAGE_ACCEPT}
+                maxBytes={IMAGE_MAX_BYTES}
+                upload={(file, controller) => uploadVideoCover(video.id, file, controller)}
+              />
+            </section>
+          );
+        })}
       </Card>
 
       <Card padding="lg" className="flex flex-col gap-5">

@@ -179,6 +179,8 @@ export function PostCard({ post, onMediaError }: { post: PublicPost; onMediaErro
                   <video
                     key={item.id}
                     src={item.url}
+                    // Capa escolhida pelo criador (D64); sem ela, o navegador mostra o 1º quadro.
+                    poster={item.posterUrl ?? undefined}
                     controls
                     preload="metadata"
                     aria-label={t.videoLabel}
