@@ -71,6 +71,8 @@ model User {
   payments                Payment[]
   idempotencyKeys         IdempotencyKey[]
   subscriptions           Subscription[]
+  refundsRequested        Refund[]                 @relation("RefundRequestedBy")
+  issuesResolved          ReconciliationIssue[]    @relation("IssueResolvedBy")
 }
 
 model Session {
@@ -631,6 +633,11 @@ enum NotificationType {
   CREATOR_NEW_SUBSCRIBER
   CREATOR_SUBSCRIPTION_CANCELED
   CREATOR_SUBSCRIPTION_ENDED
+  SUBSCRIPTION_REFUNDED
+  SUBSCRIPTION_CHARGEBACK
+  PAYMENT_REFUNDED
+  CREATOR_SUBSCRIPTION_REFUNDED
+  CREATOR_CHARGEBACK
 }
 
 /// Aviso da central dentro do app (D20). Texto já pronto, sem dados sensíveis.
@@ -816,6 +823,10 @@ model LedgerAccount {
 enum LedgerTransactionKind {
   PAYMENT_CAPTURED
   REVERSAL
+  /// Dinheiro devolvido ao pagador (T7): desfaz a divisão do pagamento.
+  REFUND
+  /// Contestação no cartão (T7): o provedor retira o valor; o criador pode ficar negativo (D38).
+  CHARGEBACK
 }
 
 /// Um fato financeiro. Seus lançamentos somam zero (conferido pelo banco no commit) e nada
@@ -834,6 +845,8 @@ model LedgerTransaction {
   entries        LedgerEntry[]
   revenueSplit   RevenueSplit?
   payment        Payment?
+  refund         Refund?
+  chargeback     Chargeback?
 }
 
 /// Lançamento: positivo = débito, negativo = crédito. Nunca zero.
@@ -884,53 +897,62 @@ enum PaymentMethod {
 }
 
 /// Estados da cobrança. Só mudam por evento confirmado do provedor (webhook validado ou
-/// consulta), nunca pelo navegador. Reembolso e chargeback entram na T7.
+/// consulta), nunca pelo navegador. Reembolsado e contestado só vêm de confirmado.
 enum PaymentStatus {
   PENDING
   CONFIRMED
   FAILED
   EXPIRED
   CANCELED
+  REFUNDED
+  CHARGED_BACK
 }
 
 /// Uma cobrança. Nunca guarda dados de cartão: só o token do provedor, e nem ele fica aqui.
 model Payment {
-  id                  String             @id @default(uuid(7)) @db.Uuid
-  payer               User               @relation(fields: [payerUserId], references: [id], onDelete: Restrict)
-  payerUserId         String             @db.Uuid
-  creator             CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Restrict)
-  creatorId           String             @db.Uuid
-  type                PaymentType        @default(SUBSCRIPTION)
-  method              PaymentMethod
-  status              PaymentStatus      @default(PENDING)
-  amountCents         Int
-  currency            String             @default("BRL")
+  id                   String                @id @default(uuid(7)) @db.Uuid
+  payer                User                  @relation(fields: [payerUserId], references: [id], onDelete: Restrict)
+  payerUserId          String                @db.Uuid
+  creator              CreatorProfile        @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId            String                @db.Uuid
+  type                 PaymentType           @default(SUBSCRIPTION)
+  method               PaymentMethod
+  status               PaymentStatus         @default(PENDING)
+  amountCents          Int
+  currency             String                @default("BRL")
   /// Registro de teste (sandbox): fica fora de relatórios reais (§10.3).
-  isTest              Boolean
-  provider            String
-  providerChargeId    String?
+  isTest               Boolean
+  provider             String
+  providerChargeId     String?
   /// Taxa real informada pelo provedor na confirmação (D31).
-  providerFeeCents    Int?
+  providerFeeCents     Int?
   /// "Copia e cola" do Pix (no sandbox, um texto que não paga nada).
-  pixCopyPaste        String?
-  expiresAt           DateTime?          @db.Timestamptz(3)
-  confirmedAt         DateTime?          @db.Timestamptz(3)
-  failedAt            DateTime?          @db.Timestamptz(3)
-  failureReason       String?
+  pixCopyPaste         String?
+  expiresAt            DateTime?             @db.Timestamptz(3)
+  confirmedAt          DateTime?             @db.Timestamptz(3)
+  failedAt             DateTime?             @db.Timestamptz(3)
+  failureReason        String?
   /// Data do evento mais recente aplicado: evento mais antigo não volta o estado (§10.8).
-  lastEventAt         DateTime?          @db.Timestamptz(3)
+  lastEventAt          DateTime?             @db.Timestamptz(3)
   /// Confirmado depois de expirar ou ser cancelado: dinheiro recebido fora de hora, a tratar.
-  lateConfirmation    Boolean            @default(false)
-  ledgerTransaction   LedgerTransaction? @relation(fields: [ledgerTransactionId], references: [id], onDelete: Restrict)
-  ledgerTransactionId String?            @unique @db.Uuid
-  idempotencyKey      String             @unique
+  lateConfirmation     Boolean               @default(false)
+  /// Confirmado sem ter onde entrar (período já pago ou assinatura terminada): a devolver.
+  surplus              Boolean               @default(false)
+  refundedAt           DateTime?             @db.Timestamptz(3)
+  chargedBackAt        DateTime?             @db.Timestamptz(3)
+  refund               Refund?
+  chargeback           Chargeback?
+  reconciliationIssues ReconciliationIssue[]
+  ledgerTransaction    LedgerTransaction?    @relation(fields: [ledgerTransactionId], references: [id], onDelete: Restrict)
+  ledgerTransactionId  String?               @unique @db.Uuid
+  idempotencyKey       String                @unique
   /// Assinatura que esta cobrança paga (primeira cobrança ou renovação).
-  subscription        Subscription?      @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
-  subscriptionId      String?            @db.Uuid
+  subscription         Subscription?         @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  subscriptionId       String?               @db.Uuid
   /// Início do período que esta cobrança paga (renovação). Nulo na primeira cobrança.
-  periodStart         DateTime?          @db.Timestamptz(3)
-  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+  periodStart          DateTime?             @db.Timestamptz(3)
+  createdAt            DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
 
   @@unique([provider, providerChargeId])
   @@index([subscriptionId, createdAt])
@@ -994,6 +1016,8 @@ enum SandboxChargeStatus {
   FAILED
   EXPIRED
   CANCELED
+  REFUNDED
+  CHARGEBACK
 }
 
 /// Lado do PROVEDOR no simulador (sandbox): o que um provedor real guardaria do lado dele.
@@ -1115,6 +1139,12 @@ enum SubscriptionNoticeKind {
   PAST_DUE
   CANCELED
   EXPIRED
+  /// Assinatura encerrada por reembolso (acesso revogado).
+  REFUNDED
+  /// Assinatura encerrada por contestação no cartão (acesso revogado).
+  CHARGEBACK
+  /// Pagamento excedente devolvido; a assinatura não muda.
+  PAYMENT_REFUNDED
 }
 
 model SubscriptionNotice {
@@ -1129,4 +1159,110 @@ model SubscriptionNotice {
 
   @@index([emailSentAt, createdAt])
   @@index([subscriptionId])
+}
+
+// --- Reembolso, contestação e conciliação (Fase 3, T7) -------------------------------------
+
+/// Por que o dinheiro volta (D51, D52, §10.8).
+enum RefundReason {
+  /// Pedido do assinante dentro do prazo da primeira cobrança (D51).
+  FIRST_CHARGE_WINDOW
+  /// Concedido pela administração (D52), com motivo.
+  ADMIN_GRANTED
+  /// Pagamento em dobro para o mesmo período (§10.8).
+  DUPLICATE_PAYMENT
+  /// Dinheiro que chegou depois de a assinatura terminar.
+  PAYMENT_AFTER_END
+}
+
+enum RefundStatus {
+  /// Registrado; o pedido ao provedor sai em seguida (ou na próxima rodada do job).
+  REQUESTED
+  SUCCEEDED
+  FAILED
+}
+
+/// Reembolso integral de uma cobrança. Um por cobrança; falha pode ser tentada de novo.
+model Refund {
+  id                  String             @id @default(uuid(7)) @db.Uuid
+  payment             Payment            @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  paymentId           String             @unique @db.Uuid
+  reason              RefundReason
+  status              RefundStatus       @default(REQUESTED)
+  amountCents         Int
+  isTest              Boolean
+  /// Quem pediu (assinante ou admin). Nulo quando foi automático.
+  requestedBy         User?              @relation("RefundRequestedBy", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  requestedByUserId   String?            @db.Uuid
+  /// Motivo escrito (obrigatório quando concedido pela administração).
+  note                String?
+  attempts            Int                @default(0)
+  failureReason       String?
+  ledgerTransaction   LedgerTransaction? @relation(fields: [ledgerTransactionId], references: [id], onDelete: Restrict)
+  ledgerTransactionId String?            @unique @db.Uuid
+  completedAt         DateTime?          @db.Timestamptz(3)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+}
+
+/// Contestação no cartão informada pelo provedor. O valor sai na hora (estorno no ledger) e
+/// o acesso é revogado. Disputa (ganhar a contestação) depende do provedor escolhido (D39).
+model Chargeback {
+  id                  String            @id @default(uuid(7)) @db.Uuid
+  payment             Payment           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  paymentId           String            @unique @db.Uuid
+  amountCents         Int
+  isTest              Boolean
+  ledgerTransaction   LedgerTransaction @relation(fields: [ledgerTransactionId], references: [id], onDelete: Restrict)
+  ledgerTransactionId String            @unique @db.Uuid
+  occurredAt          DateTime          @db.Timestamptz(3)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([occurredAt])
+}
+
+enum ReconciliationIssueKind {
+  /// Provedor e plataforma discordam do estado da cobrança.
+  STATUS_MISMATCH
+  /// Valor no provedor diferente do nosso.
+  AMOUNT_MISMATCH
+  /// Cobrança no provedor sem cobrança nossa correspondente.
+  UNKNOWN_CHARGE
+  /// Pagamento em dobro para o mesmo período (configuração: alertar).
+  DUPLICATE_PAYMENT
+  /// Dinheiro que chegou depois de a assinatura terminar.
+  PAYMENT_AFTER_END
+  /// Reembolso que o provedor recusou.
+  REFUND_FAILED
+  /// Soma do ledger diferente de zero.
+  LEDGER_UNBALANCED
+}
+
+enum ReconciliationIssueStatus {
+  OPEN
+  RESOLVED
+}
+
+/// Divergência para a administração tratar (§10.9). Nunca apagada; resolver exige nota.
+model ReconciliationIssue {
+  id               String                    @id @default(uuid(7)) @db.Uuid
+  kind             ReconciliationIssueKind
+  status           ReconciliationIssueStatus @default(OPEN)
+  /// Mesma divergência encontrada de novo não vira outro item.
+  dedupeKey        String                    @unique
+  payment          Payment?                  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  paymentId        String?                   @db.Uuid
+  providerChargeId String?
+  /// O que foi encontrado (valores e estados dos dois lados), sem dado pessoal.
+  details          Json
+  resolvedBy       User?                     @relation("IssueResolvedBy", fields: [resolvedByUserId], references: [id], onDelete: Restrict)
+  resolvedByUserId String?                   @db.Uuid
+  resolvedAt       DateTime?                 @db.Timestamptz(3)
+  resolutionNote   String?
+  createdAt        DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime                  @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
 }

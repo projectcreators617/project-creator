@@ -616,6 +616,86 @@ describe("cobranças, avisos e idempotência", () => {
   });
 });
 
+describe("reembolso, contestação e conciliação", () => {
+  async function pendingPayment() {
+    const payer = await newUser();
+    const owner = await newUser();
+    const creator = await prisma.creatorProfile.create({
+      data: { userId: owner.id, handle: `rf_${owner.id.slice(-12)}`, publicName: "Criador" },
+    });
+    return prisma.payment.create({
+      data: {
+        payerUserId: payer.id,
+        creatorId: creator.id,
+        method: "CARD",
+        amountCents: 1990,
+        isTest: true,
+        provider: "sandbox",
+        idempotencyKey: `rf-${payer.id}`,
+      },
+    });
+  }
+
+  it("só cobrança confirmada é reembolsada; reembolsada e contestada exigem data", async () => {
+    const payment = await pendingPayment();
+    await expect(
+      prisma.refund.create({
+        data: {
+          paymentId: payment.id,
+          reason: "DUPLICATE_PAYMENT",
+          amountCents: 1990,
+          isTest: true,
+        },
+      }),
+    ).rejects.toThrow(/confirmada/);
+    await expect(
+      prisma.payment.update({
+        where: { id: payment.id },
+        data: { refundedAt: new Date() },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.payment.update({ where: { id: payment.id }, data: { surplus: true } }),
+    ).rejects.toThrow();
+  });
+
+  it("divergência: resolvida só com nota e quem resolveu, depois não muda nem some", async () => {
+    const admin = await newUser();
+    const issue = await prisma.reconciliationIssue.create({
+      data: { kind: "UNKNOWN_CHARGE", dedupeKey: `t:${admin.id}`, details: { amountCents: 10 } },
+    });
+    await expect(
+      prisma.reconciliationIssue.create({
+        data: { kind: "UNKNOWN_CHARGE", dedupeKey: `t:${admin.id}`, details: {} },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.reconciliationIssue.update({ where: { id: issue.id }, data: { status: "RESOLVED" } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.reconciliationIssue.update({ where: { id: issue.id }, data: { details: {} } }),
+    ).rejects.toThrow(/não muda/);
+    await prisma.reconciliationIssue.update({
+      where: { id: issue.id },
+      data: {
+        status: "RESOLVED",
+        resolvedAt: new Date(),
+        resolvedByUserId: admin.id,
+        resolutionNote: "Conferido no painel do provedor.",
+      },
+    });
+    await expect(
+      prisma.reconciliationIssue.update({
+        where: { id: issue.id },
+        data: { resolutionNote: "Outra nota qualquer." },
+      }),
+    ).rejects.toThrow(/não muda/);
+    await expect(prisma.reconciliationIssue.delete({ where: { id: issue.id } })).rejects.toThrow(
+      /registro protegido/,
+    );
+  });
+});
+
 describe("tipos de coluna", () => {
   it("nenhuma coluna de data/hora sem fuso (§3.3: timestamptz)", async () => {
     const rows = await prisma.$queryRaw<{ table_name: string; column_name: string }[]>`
