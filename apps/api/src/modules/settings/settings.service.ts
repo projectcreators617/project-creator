@@ -28,3 +28,13 @@ export async function getFinanceParameters(db: Db): Promise<FinanceParameters> {
   }
   return financeParametersSchema.parse(setting.value);
 }
+
+const planLimitsSettingSchema = z.object({ maxActivePlans: z.number().int().min(1).max(50) });
+export type PlanLimitsSetting = z.infer<typeof planLimitsSettingSchema>;
+
+/** Limite de planos ativos por criador (PlatformSetting `plan.limits`, D11). */
+export async function getPlanLimitsSetting(db: Db): Promise<PlanLimitsSetting> {
+  const setting = await db.platformSetting.findUnique({ where: { key: "plan.limits" } });
+  if (!setting) throw new Error("Configuração plan.limits ausente: rode `pnpm db:seed`.");
+  return planLimitsSettingSchema.parse(setting.value);
+}

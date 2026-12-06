@@ -82,6 +82,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `GET`    | `/v1/categories/{slug}`                       | 200                    |
 | `GET`    | `/v1/creators`                                | 200                    |
 | `GET`    | `/v1/creators/{handle}`                       | 200                    |
+| `GET`    | `/v1/creators/{handle}/plans`                 | 200                    |
 | `GET`    | `/v1/creators/{handle}/posts`                 | 200                    |
 | `GET`    | `/v1/me/content-policy`                       | 200                    |
 | `POST`   | `/v1/me/content-policy/accept`                | 200                    |
@@ -102,6 +103,11 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/notifications/{id}/read`              | 200                    |
 | `POST`   | `/v1/me/notifications/read-all`               | 200                    |
 | `GET`    | `/v1/me/notifications/unread-count`           | 200                    |
+| `GET`    | `/v1/me/plans`                                | 200                    |
+| `POST`   | `/v1/me/plans`                                | 201                    |
+| `PUT`    | `/v1/me/plans/{id}`                           | 200                    |
+| `POST`   | `/v1/me/plans/{id}/activate`                  | 200                    |
+| `POST`   | `/v1/me/plans/{id}/deactivate`                | 200                    |
 | `GET`    | `/v1/me/posts`                                | 200                    |
 | `POST`   | `/v1/me/posts`                                | 201                    |
 | `GET`    | `/v1/me/posts/{id}`                           | 200                    |
