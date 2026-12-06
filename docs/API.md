@@ -86,6 +86,9 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/creator/application`                  | 201                    |
 | `POST`   | `/v1/me/creator/application/withdraw`         | 200                    |
 | `POST`   | `/v1/me/creator/invite/accept`                | 201                    |
+| `GET`    | `/v1/me/creator/kyc`                          | 200                    |
+| `POST`   | `/v1/me/creator/kyc`                          | 200                    |
+| `POST`   | `/v1/me/creator/kyc/sandbox-decision`         | 200                    |
 | `GET`    | `/v1/me/creator/profile`                      | 200                    |
 | `PATCH`  | `/v1/me/creator/profile`                      | 200                    |
 | `GET`    | `/v1/me/posts`                                | 200                    |

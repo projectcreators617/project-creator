@@ -5,3 +5,4 @@ export * from "#src/auth";
 export * from "#src/creators";
 export * from "#src/media";
 export * from "#src/posts";
+export * from "#src/kyc";

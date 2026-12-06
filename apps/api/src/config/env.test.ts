@@ -112,6 +112,21 @@ describe("loadConfig", () => {
     expect(loadConfig(base).STORAGE_DRIVER).toBe("local");
   });
 
+  it("recusa verificação de identidade simulada em produção (D66)", () => {
+    const issues = issuesOf({
+      ...base,
+      APP_ENV: "production",
+      NODE_ENV: "production",
+      EMAIL_PROVIDER: "smtp",
+      COOKIE_SECURE: "true",
+    });
+    expect(issues).toContainEqual(expect.stringMatching(/^KYC_PROVIDER:/));
+    // Em staging o sandbox continua permitido (ambiente de teste).
+    expect(
+      issuesOf({ ...base, APP_ENV: "staging", EMAIL_PROVIDER: "smtp", COOKIE_SECURE: "true" }),
+    ).not.toContainEqual(expect.stringMatching(/^KYC_PROVIDER:/));
+  });
+
   it("recusa segredo de CSRF curto e inatividade maior que o prazo absoluto", () => {
     expect(issuesOf({ ...base, CSRF_SECRET: "curto" })[0]).toMatch(/^CSRF_SECRET:/);
     expect(
@@ -132,9 +147,10 @@ describe("loadConfig", () => {
       EMAIL_PROVIDER: "smtp",
       COOKIE_SECURE: "true",
     });
-    expect(issues).toHaveLength(2);
+    expect(issues).toHaveLength(3);
     expect(issues).toContainEqual(expect.stringMatching(/^NODE_ENV:/));
     expect(issues).toContainEqual(expect.stringMatching(/^STORAGE_DRIVER:/));
+    expect(issues).toContainEqual(expect.stringMatching(/^KYC_PROVIDER:/));
   });
 
   it("não expõe o valor recebido na mensagem de erro", () => {

@@ -107,6 +107,11 @@ const envSchema = z
     STORAGE_DRIVER: z.enum(["local"]).default("local"),
     /** Pasta do armazenamento local. Caminho relativo parte da raiz do monorepo. */
     STORAGE_LOCAL_DIR: z.string().min(1).default(".storage"),
+    /**
+     * Provedor de verificação de identidade (D66). Só "sandbox" por enquanto: simula o
+     * resultado e nunca vale como verificação real. O provedor real entra na Fase 6.
+     */
+    KYC_PROVIDER: z.enum(["sandbox"]).default("sandbox"),
   })
   .superRefine((env, ctx) => {
     // Regra inegociável 6 (PROMPT.md) e PRODUCT_SPEC §10.3: "live" exige credenciais de produção
@@ -149,6 +154,14 @@ const envSchema = z
         path: ["STORAGE_DRIVER"],
         message:
           "STORAGE_DRIVER=local só é permitido nos ambientes local e test. O Cloudflare R2 (D63) precisa ser configurado antes.",
+      });
+    }
+    if (env.KYC_PROVIDER === "sandbox" && env.APP_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["KYC_PROVIDER"],
+        message:
+          "KYC_PROVIDER=sandbox não é permitido em produção: a verificação seria simulada. Configure o provedor real (D66).",
       });
     }
     if (!env.COOKIE_SECURE && (env.APP_ENV === "production" || env.APP_ENV === "staging")) {

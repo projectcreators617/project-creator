@@ -308,3 +308,41 @@ export function creatorInviteMessage(input: {
     footer: "Se você não esperava este convite, ignore este e-mail.",
   });
 }
+
+export function kycApprovedMessage(input: {
+  to: string;
+  displayName: string;
+  panelUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Identidade verificada — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      "Sua verificação de identidade foi aprovada.",
+      "Agora você pode publicar conteúdo exclusivo para assinantes, e seu perfil passa a aparecer na busca.",
+    ],
+    action: { label: "Abrir o painel do criador", url: input.panelUrl },
+    footer: CREATOR_FOOTER,
+  });
+}
+
+export function kycRejectedMessage(input: {
+  to: string;
+  displayName: string;
+  reason: string;
+  verificationUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Verificação de identidade não aprovada — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      "Sua verificação de identidade não foi aprovada.",
+      `Motivo: ${input.reason}`,
+      "Você pode iniciar uma nova verificação pelo painel do criador.",
+    ],
+    action: { label: "Verificar de novo", url: input.verificationUrl },
+    footer: CREATOR_FOOTER,
+  });
+}
