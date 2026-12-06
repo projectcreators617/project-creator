@@ -68,6 +68,8 @@ model User {
   notifications           Notification[]
   reportsFiled            Report[]                 @relation("ReportReporter")
   commissionRules         CommissionRule[]
+  payments                Payment[]
+  idempotencyKeys         IdempotencyKey[]
 }
 
 model Session {
@@ -256,6 +258,7 @@ model CreatorProfile {
   commissionRules  CommissionRule[]
   ledgerAccounts   LedgerAccount[]
   revenueSplits    RevenueSplit[]
+  paymentsReceived Payment[]
 
   @@index([status])
   /// Busca tolerante a erros de digitação no @handle (§8). Os índices de texto do nome e da
@@ -813,6 +816,7 @@ model LedgerTransaction {
   createdAt      DateTime              @default(now()) @db.Timestamptz(3)
   entries        LedgerEntry[]
   revenueSplit   RevenueSplit?
+  payment        Payment?
 }
 
 /// Lançamento: positivo = débito, negativo = crédito. Nunca zero.
@@ -847,4 +851,139 @@ model RevenueSplit {
   createdAt             DateTime          @default(now()) @db.Timestamptz(3)
 
   @@index([creatorId, createdAt])
+}
+
+// --- Pagamentos (Fase 3, T4) ---------------------------------------------------------------
+
+enum PaymentType {
+  SUBSCRIPTION
+  TIP
+  PPV
+}
+
+enum PaymentMethod {
+  PIX
+  CARD
+}
+
+/// Estados da cobrança. Só mudam por evento confirmado do provedor (webhook validado ou
+/// consulta), nunca pelo navegador. Reembolso e chargeback entram na T7.
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  EXPIRED
+  CANCELED
+}
+
+/// Uma cobrança. Nunca guarda dados de cartão: só o token do provedor, e nem ele fica aqui.
+model Payment {
+  id                  String             @id @default(uuid(7)) @db.Uuid
+  payer               User               @relation(fields: [payerUserId], references: [id], onDelete: Restrict)
+  payerUserId         String             @db.Uuid
+  creator             CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId           String             @db.Uuid
+  type                PaymentType        @default(SUBSCRIPTION)
+  method              PaymentMethod
+  status              PaymentStatus      @default(PENDING)
+  amountCents         Int
+  currency            String             @default("BRL")
+  /// Registro de teste (sandbox): fica fora de relatórios reais (§10.3).
+  isTest              Boolean
+  provider            String
+  providerChargeId    String?
+  /// Taxa real informada pelo provedor na confirmação (D31).
+  providerFeeCents    Int?
+  /// "Copia e cola" do Pix (no sandbox, um texto que não paga nada).
+  pixCopyPaste        String?
+  expiresAt           DateTime?          @db.Timestamptz(3)
+  confirmedAt         DateTime?          @db.Timestamptz(3)
+  failedAt            DateTime?          @db.Timestamptz(3)
+  failureReason       String?
+  /// Data do evento mais recente aplicado: evento mais antigo não volta o estado (§10.8).
+  lastEventAt         DateTime?          @db.Timestamptz(3)
+  /// Confirmado depois de expirar ou ser cancelado: dinheiro recebido fora de hora, a tratar.
+  lateConfirmation    Boolean            @default(false)
+  ledgerTransaction   LedgerTransaction? @relation(fields: [ledgerTransactionId], references: [id], onDelete: Restrict)
+  ledgerTransactionId String?            @unique @db.Uuid
+  idempotencyKey      String             @unique
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@unique([provider, providerChargeId])
+  @@index([payerUserId, createdAt])
+  @@index([creatorId, status, createdAt])
+  @@index([status, expiresAt])
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  REJECTED
+}
+
+/// Aviso recebido do provedor (§10.8). Único por (provedor, id do evento): repetido é
+/// ignorado. Assinatura inválida fica registrada como REJECTED, sem id de evento.
+model WebhookEvent {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  provider    String
+  eventId     String?
+  type        String?
+  status      WebhookEventStatus
+  /// Evento como o provedor enviou (validado). Nos rejeitados, só o motivo.
+  payload     Json
+  occurredAt  DateTime?          @db.Timestamptz(3)
+  receivedAt  DateTime           @default(now()) @db.Timestamptz(3)
+  processedAt DateTime?          @db.Timestamptz(3)
+  /// Resultado do processamento ou motivo da recusa.
+  note        String?
+  attempts    Int                @default(0)
+
+  @@unique([provider, eventId])
+  @@index([status, receivedAt])
+}
+
+/// Chave de idempotência das criações da nossa API (§10.8): repetir a mesma requisição
+/// devolve a mesma resposta, sem criar de novo.
+model IdempotencyKey {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String   @db.Uuid
+  /// Método e rota ("POST /v1/me/plans").
+  scope          String
+  key            String
+  /// SHA-256 do corpo: a mesma chave com outro conteúdo é recusada.
+  requestHash    String
+  /// Nulo enquanto a primeira requisição está em andamento.
+  responseStatus Int?
+  responseBody   Json?
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime @db.Timestamptz(3)
+
+  @@unique([userId, scope, key])
+  @@index([expiresAt])
+}
+
+enum SandboxChargeStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  CANCELED
+}
+
+/// Lado do PROVEDOR no simulador (sandbox): o que um provedor real guardaria do lado dele.
+/// Existe só para simular consultas, eventos e conciliação. Nunca é cobrança real.
+model SandboxCharge {
+  id                String              @id
+  method            PaymentMethod
+  amountCents       Int
+  feeCents          Int
+  status            SandboxChargeStatus @default(PENDING)
+  /// Nosso Payment.id, como um provedor real guardaria a referência externa.
+  externalReference String
+  idempotencyKey    String              @unique
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
 }

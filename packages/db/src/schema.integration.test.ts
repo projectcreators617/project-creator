@@ -521,6 +521,101 @@ describe("ledger e comissão", () => {
   });
 });
 
+describe("cobranças, avisos e idempotência", () => {
+  async function newPayment() {
+    const payer = await newUser();
+    const owner = await newUser();
+    const creator = await prisma.creatorProfile.create({
+      data: { userId: owner.id, handle: `pg_${owner.id.slice(-12)}`, publicName: "Criador" },
+    });
+    return prisma.payment.create({
+      data: {
+        payerUserId: payer.id,
+        creatorId: creator.id,
+        method: "PIX",
+        amountCents: 1990,
+        isTest: true,
+        provider: "sandbox",
+        idempotencyKey: `t-${payer.id}`,
+      },
+    });
+  }
+
+  it("confirmada só com taxa, data e lançamentos; nunca apagada", async () => {
+    const payment = await newPayment();
+    await expect(
+      prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: "CONFIRMED", confirmedAt: new Date(), providerFeeCents: 10 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.payment.update({ where: { id: payment.id }, data: { providerFeeCents: 5000 } }),
+    ).rejects.toThrow();
+    await expect(prisma.payment.delete({ where: { id: payment.id } })).rejects.toThrow(
+      /registro protegido/,
+    );
+  });
+
+  it("aviso: id único por provedor, conteúdo recebido não muda, recusado sem id", async () => {
+    const eventId = `evt_${Math.random()}`;
+    const event = await prisma.webhookEvent.create({
+      data: { provider: "sandbox", eventId, type: "charge.paid", status: "RECEIVED", payload: {} },
+    });
+    await expect(
+      prisma.webhookEvent.create({
+        data: {
+          provider: "sandbox",
+          eventId,
+          type: "charge.paid",
+          status: "RECEIVED",
+          payload: {},
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.webhookEvent.update({ where: { id: event.id }, data: { payload: { x: 1 } } }),
+    ).rejects.toThrow(/registro protegido/);
+    const done = await prisma.webhookEvent.update({
+      where: { id: event.id },
+      data: { status: "PROCESSED", processedAt: new Date(), note: "ok" },
+    });
+    expect(done.status).toBe("PROCESSED");
+    await expect(prisma.webhookEvent.delete({ where: { id: event.id } })).rejects.toThrow(
+      /registro protegido/,
+    );
+    await expect(
+      prisma.webhookEvent.create({
+        data: { provider: "sandbox", eventId: "x", type: "t", status: "REJECTED", payload: {} },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("chave de idempotência tem formato e hash válidos", async () => {
+    const user = await newUser();
+    const base = {
+      userId: user.id,
+      scope: "POST /v1/me/plans",
+      requestHash: "a".repeat(64),
+      expiresAt: new Date(Date.now() + 60_000),
+    };
+    await expect(
+      prisma.idempotencyKey.create({ data: { ...base, key: "curta" } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.idempotencyKey.create({ data: { ...base, key: "chave valida com espaço" } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.idempotencyKey.create({ data: { ...base, key: "chave-ok-123", requestHash: "x" } }),
+    ).rejects.toThrow();
+    const ok = await prisma.idempotencyKey.create({ data: { ...base, key: "chave-ok-123" } });
+    expect(ok.responseStatus).toBeNull();
+  });
+});
+
 describe("tipos de coluna", () => {
   it("nenhuma coluna de data/hora sem fuso (§3.3: timestamptz)", async () => {
     const rows = await prisma.$queryRaw<{ table_name: string; column_name: string }[]>`

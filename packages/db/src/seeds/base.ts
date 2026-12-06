@@ -54,6 +54,17 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
       "Mídia (§7.2, D64): tamanhos máximos, itens por post, cota por criador, validade das URLs assinadas (envio e leitura, em segundos) e prazo para limpar envios abandonados.",
   },
   {
+    key: "payments.sandbox",
+    value: {
+      pixFeeBasisPoints: 99,
+      pixFeeFixedCents: 0,
+      cardFeeBasisPoints: 399,
+      cardFeeFixedCents: 39,
+    },
+    description:
+      "Taxas FICTÍCIAS do simulador de pagamentos (sandbox), só para testar a divisão de valores. Não são as taxas de nenhum provedor real (D39).",
+  },
+  {
     key: "plan.limits",
     value: { maxActivePlans: 5 },
     description: "Planos (D11): quantos planos ativos cada criador pode ter ao mesmo tempo.",
