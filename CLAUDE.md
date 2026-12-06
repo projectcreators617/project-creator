@@ -4,7 +4,7 @@ Plataforma brasileira de assinaturas para criadores. Leia antes de qualquer tare
 
 ## Fase atual
 
-**2 — núcleo da plataforma** (branch `feat/phase-2`): tarefas T1 a T9 concluídas e relatório da fase entregue em 06/12/2026. **Aguardando aprovação do fundador**; não comece a Fase 3 antes disso. `PAYMENTS_MODE=sandbox` sempre.
+**3 — monetização** (branch `feat/phase-3`, criada a partir da `feat/phase-2`). Fase 2 aprovada pelo fundador em 06/12/2026. Primeira tarefa: comparativo de provedores de pagamento (D39, ABERTA); nenhuma integração antes da decisão do fundador. `PAYMENTS_MODE=sandbox` sempre.
 
 GitHub: só a conta `projectcreators617` (repositório `projectcreators617/project-creator`). Push só com autorização do fundador.
 
