@@ -35,7 +35,7 @@ test("criador completa o perfil e a página pública /@handle mostra só o que �
 
   await page.goto("/criador");
   await expect(page.getByRole("heading", { name: "Painel do criador", level: 1 })).toBeVisible();
-  await expect(page.getByText("0 de 2")).toBeVisible();
+  await expect(page.getByText("0 de 3")).toBeVisible();
   await expect(page.getByText(`/@${handle}`)).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -66,7 +66,7 @@ test("criador completa o perfil e a página pública /@handle mostra só o que �
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
 
   await page.goto("/criador");
-  await expect(page.getByText("1 de 2")).toBeVisible();
+  await expect(page.getByText("1 de 3")).toBeVisible();
 
   // Visitante sem sessão vê a página pública, renderizada no servidor.
   const visitor = await browser.newContext();

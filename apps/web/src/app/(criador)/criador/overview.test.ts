@@ -26,11 +26,11 @@ describe("onboarding do criador", () => {
       avatar: { id: "01a24842-e479-752a-ab9d-7c7cd5cbad7d", url: "/x.webp" },
     };
     expect(isProfileComplete(complete)).toBe(true);
-    expect(onboardingSteps(complete, false).map((step) => step.status)).toEqual([
-      "done",
-      "current",
-    ]);
-    expect(onboardingSteps(base, false).map((step) => step.status)).toEqual(["current", "todo"]);
-    expect(onboardingSteps(base, true).map((step) => step.status)).toEqual(["current", "done"]);
+    const steps = (profile: OwnCreatorProfile, published: boolean) =>
+      onboardingSteps(profile, published).map((step) => step.status);
+    expect(steps(complete, false)).toEqual(["done", "current", "todo"]);
+    expect(steps({ ...complete, kycApproved: true }, false)).toEqual(["done", "done", "current"]);
+    expect(steps(base, false)).toEqual(["current", "todo", "todo"]);
+    expect(steps(base, true)).toEqual(["current", "todo", "done"]);
   });
 });

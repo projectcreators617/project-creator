@@ -19,12 +19,16 @@ export function isProfileComplete(profile: OwnCreatorProfile): boolean {
 }
 
 /**
- * Etapas do onboarding (§4.2). Entram só as que já têm tela; as próximas tarefas
- * acrescentam verificação de identidade e primeiro post.
+ * Etapas do onboarding (§4.2). Entram só as que já têm tela; recebimento e planos chegam
+ * na Fase 3.
  */
 export function onboardingSteps(profile: OwnCreatorProfile, hasPublished: boolean): Step[] {
-  const done = { profile: isProfileComplete(profile), firstPost: hasPublished };
-  const order = ["profile", "firstPost"] as const;
+  const done = {
+    profile: isProfileComplete(profile),
+    identity: profile.kycApproved,
+    firstPost: hasPublished,
+  };
+  const order = ["profile", "identity", "firstPost"] as const;
   // A etapa atual é a primeira que falta; as seguintes ficam "a fazer".
   const current = order.find((id) => !done[id]);
   return order.map((id) => ({
@@ -75,6 +79,11 @@ function Checklist({ profile }: { profile: OwnCreatorProfile }) {
         <ButtonLink href="/criador/perfil" variant="secondary">
           {t.editProfile}
         </ButtonLink>
+        {profile.kycApproved ? null : (
+          <ButtonLink href="/criador/verificacao" variant="secondary">
+            {t.verifyIdentity}
+          </ButtonLink>
+        )}
         <ButtonLink href="/criador/posts/novo" variant="secondary">
           {t.newPost}
         </ButtonLink>

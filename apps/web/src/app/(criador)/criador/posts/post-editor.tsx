@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -239,7 +240,19 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
           ) : null}
         </div>
       ) : null}
-      {formError ? <Alert kind={kycHint ? "warning" : "error"}>{formError}</Alert> : null}
+      {formError ? (
+        <Alert kind={kycHint ? "warning" : "error"}>
+          {formError}
+          {kycHint ? (
+            <>
+              {" "}
+              <Link href="/criador/verificacao" className="font-semibold text-brand underline">
+                {t.verifyIdentity}
+              </Link>
+            </>
+          ) : null}
+        </Alert>
+      ) : null}
 
       <Card padding="lg" className="flex flex-col gap-5">
         <FormField id="post-title" label={t.title} error={errors.title?.message}>

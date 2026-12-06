@@ -20,6 +20,7 @@ export const CREATOR_NAV: readonly NavItem[] = [
   { href: "/criador", label: MESSAGES.layout.creatorNav.overview, icon: <IconHome /> },
   { href: "/criador/posts", label: MESSAGES.layout.creatorNav.posts, icon: <IconUpload /> },
   { href: "/criador/perfil", label: MESSAGES.layout.creatorNav.profile, icon: <IconUser /> },
+  { href: "/criador/verificacao", label: MESSAGES.layout.creatorNav.kyc, icon: <IconShield /> },
 ];
 
 /** Painel administrativo (§4.4). A API exige papel administrativo e 2FA em cada rota. */
