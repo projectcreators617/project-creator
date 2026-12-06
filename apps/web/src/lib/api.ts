@@ -36,6 +36,11 @@ export class ApiError extends Error {
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  /**
+   * Chave de idempotência das criações (§10.8). Gere uma por tentativa de criação (não por
+   * clique): repetir o envio com a mesma chave não cria duas vezes.
+   */
+  idempotencyKey?: string;
 }
 
 /**
@@ -62,6 +67,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const headers: Record<string, string> = { accept: "application/json" };
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (currentCsrfToken) headers["x-csrf-token"] = currentCsrfToken;
+  if (options.idempotencyKey) headers["idempotency-key"] = options.idempotencyKey;
 
   let response: Response;
   try {

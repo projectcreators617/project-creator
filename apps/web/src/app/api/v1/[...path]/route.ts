@@ -13,6 +13,8 @@ const REQUEST_HEADERS = [
   "accept",
   "content-type",
   "cookie",
+  // Criações idempotentes (§10.8): sem ele, a API recusa a criação.
+  "idempotency-key",
   "origin",
   "sec-fetch-site",
   "user-agent",
@@ -20,7 +22,13 @@ const REQUEST_HEADERS = [
   "x-request-id",
 ] as const;
 
-const RESPONSE_HEADERS = ["content-type", "retry-after", "x-request-id", "cache-control"] as const;
+const RESPONSE_HEADERS = [
+  "content-type",
+  "retry-after",
+  "x-request-id",
+  "cache-control",
+  "idempotent-replayed",
+] as const;
 
 /** Corpo máximo repassado (a API aceita até 1 MB de JSON). */
 const MAX_BODY_BYTES = 1_048_576;

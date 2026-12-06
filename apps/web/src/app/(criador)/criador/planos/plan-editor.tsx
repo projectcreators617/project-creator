@@ -111,6 +111,8 @@ function PlanEditor({ initial, limits }: { initial: OwnPlan | null; limits: Plan
   const router = useRouter();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
+  // Uma chave por plano novo: reenviar (duplo clique, rede lenta) não cria dois planos.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const {
     register,
     control,
@@ -135,7 +137,7 @@ function PlanEditor({ initial, limits }: { initial: OwnPlan | null; limits: Plan
       if (initial) {
         await api<OwnPlan>(`/me/plans/${initial.id}`, { method: "PUT", body });
       } else {
-        await api<OwnPlan>("/me/plans", { body });
+        await api<OwnPlan>("/me/plans", { body, idempotencyKey });
       }
       toast.show({ tone: "success", title: initial ? t.saved : t.created });
       router.push("/criador/planos");

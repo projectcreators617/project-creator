@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { ApiError, errorMessage } from "./api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api, ApiError, errorMessage } from "./api";
 
 describe("ApiError", () => {
   it("converte o campo da API (body.x) no nome do campo do formulário", () => {
@@ -32,5 +32,26 @@ describe("ApiError", () => {
     expect(errorMessage(new Error("stack interno"))).toBe(
       "Ocorreu um erro inesperado. Tente novamente em instantes.",
     );
+  });
+});
+
+describe("api()", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("envia a chave de idempotência só quando pedida", async () => {
+    const calls: Headers[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        calls.push(new Headers(init.headers));
+        return new Response("{}", { status: 201, headers: { "content-type": "application/json" } });
+      }),
+    );
+    await api("/me/plans", { body: { a: 1 }, idempotencyKey: "chave-de-teste-123" });
+    await api("/me/plans");
+    expect(calls[0]?.get("idempotency-key")).toBe("chave-de-teste-123");
+    expect(calls[1]?.has("idempotency-key")).toBe(false);
   });
 });
