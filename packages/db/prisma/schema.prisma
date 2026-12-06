@@ -436,7 +436,8 @@ model MediaAsset {
 
   avatarOf  CreatorProfile? @relation("CreatorAvatar")
   coverOf   CreatorProfile? @relation("CreatorCover")
-  postMedia PostMedia?
+  postMedia PostMedia?      @relation("PostMediaFile")
+  posterOf  PostMedia?      @relation("PostMediaPoster")
   previewOf Post?           @relation("PostPreviewImage")
 
   @@index([ownerId, createdAt])
@@ -500,11 +501,15 @@ model Post {
 
 /// Mídia de um post, em ordem. Cada arquivo pertence a um único post.
 model PostMedia {
-  post     Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
-  postId   String     @db.Uuid
-  media    MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  mediaId  String     @unique @db.Uuid
+  post     Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId   String      @db.Uuid
+  media    MediaAsset  @relation("PostMediaFile", fields: [mediaId], references: [id], onDelete: Restrict)
+  mediaId  String      @unique @db.Uuid
   position Int
+  /// Capa escolhida pelo criador para um vídeo (D64): imagem do próprio criador, enviada
+  /// como mídia de post (bucket privado). Só vale para vídeo (conferido na API).
+  poster   MediaAsset? @relation("PostMediaPoster", fields: [posterId], references: [id], onDelete: Restrict)
+  posterId String?     @unique @db.Uuid
 
   @@id([postId, mediaId])
   @@unique([postId, position])
