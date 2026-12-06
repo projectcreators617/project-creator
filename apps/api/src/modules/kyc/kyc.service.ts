@@ -14,6 +14,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from "../../shared/error
 import type { AuthContext } from "../auth/auth.plugin.js";
 import { isUniqueViolation } from "../auth/auth.service.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { notify } from "../notifications/notifications.service.js";
 import type { CreatorDeps } from "../creators/creators.service.js";
 
 export interface KycDeps extends CreatorDeps {
@@ -157,6 +158,24 @@ export async function applyKycDecision(
       resourceId: verification.id,
       after: { provider: input.provider },
     });
+    await notify(
+      tx,
+      input.decision === "APPROVED"
+        ? {
+            userId: creator.userId,
+            type: "KYC_APPROVED",
+            title: "Identidade verificada",
+            body: "Você já pode publicar conteúdo exclusivo, e seu perfil aparece na busca.",
+            link: "/criador",
+          }
+        : {
+            userId: creator.userId,
+            type: "KYC_REJECTED",
+            title: "Verificação de identidade não aprovada",
+            body: `Motivo: ${input.reason ?? "Não informado."} Você pode tentar de novo.`,
+            link: "/criador/verificacao",
+          },
+    );
     const panel = (path: string) => new URL(path, deps.config.APP_WEB_URL).toString();
     await enqueueEmail(
       deps,

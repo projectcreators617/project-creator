@@ -7,3 +7,4 @@ export * from "#src/media";
 export * from "#src/posts";
 export * from "#src/kyc";
 export * from "#src/discovery";
+export * from "#src/engagement";

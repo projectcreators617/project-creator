@@ -157,6 +157,11 @@ describe("revisão pelo admin", () => {
     expect(user.role).toBe("CREATOR");
     expect(user.creatorProfile).toMatchObject({ handle: body.desiredHandle, status: "ONBOARDING" });
     expect(user.creatorProfile?.categories).toHaveLength(2);
+    // Aviso na central, além do e-mail.
+    const notice = await prisma.notification.findFirst({
+      where: { userId: user.id, type: "CREATOR_APPLICATION_APPROVED" },
+    });
+    expect(notice?.link).toBe("/criador");
 
     const audit = await prisma.auditLog.findFirst({
       where: { action: "creator.application.approved", resourceId: application.id },

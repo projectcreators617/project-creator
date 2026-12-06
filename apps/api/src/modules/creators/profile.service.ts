@@ -182,7 +182,14 @@ export async function updateOwnProfile(
 }
 
 /** Perfis que podem ser vistos por qualquer pessoa. Suspenso ou encerrado: 404. */
-const VISIBLE_STATUSES = ["ONBOARDING", "ACTIVE"] as const;
+/** Perfis que abrem pelo link (em configuração ou ativos). */
+export const VISIBLE_STATUSES = ["ONBOARDING", "ACTIVE"] as const;
+
+/** Filtro Prisma do perfil que abre pelo link, com a conta ativa. */
+export const visibleCreatorWhere = {
+  status: { in: [...VISIBLE_STATUSES] },
+  user: { status: "ACTIVE", deletedAt: null },
+} satisfies Prisma.CreatorProfileWhereInput;
 
 export async function getPublicCreator(
   deps: Pick<CreatorDeps, "prisma" | "storage">,

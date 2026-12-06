@@ -58,6 +58,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/admin/creator-applications/{id}/approve` | 200                    |
 | `POST`   | `/v1/admin/creator-applications/{id}/reject`  | 200                    |
 | `POST`   | `/v1/admin/creator-invites`                   | 202                    |
+| `GET`    | `/v1/admin/reports`                           | 200                    |
 | `POST`   | `/v1/auth/email/change`                       | 202                    |
 | `POST`   | `/v1/auth/email/confirm`                      | 200                    |
 | `POST`   | `/v1/auth/login`                              | 200                    |
@@ -93,6 +94,14 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/creator/kyc/sandbox-decision`         | 200                    |
 | `GET`    | `/v1/me/creator/profile`                      | 200                    |
 | `PATCH`  | `/v1/me/creator/profile`                      | 200                    |
+| `GET`    | `/v1/me/favorites`                            | 200                    |
+| `GET`    | `/v1/me/favorites/{handle}`                   | 200                    |
+| `PUT`    | `/v1/me/favorites/{handle}`                   | 200                    |
+| `DELETE` | `/v1/me/favorites/{handle}`                   | 200                    |
+| `GET`    | `/v1/me/notifications`                        | 200                    |
+| `POST`   | `/v1/me/notifications/{id}/read`              | 200                    |
+| `POST`   | `/v1/me/notifications/read-all`               | 200                    |
+| `GET`    | `/v1/me/notifications/unread-count`           | 200                    |
 | `GET`    | `/v1/me/posts`                                | 200                    |
 | `POST`   | `/v1/me/posts`                                | 201                    |
 | `GET`    | `/v1/me/posts/{id}`                           | 200                    |
@@ -102,6 +111,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/posts/{id}/publish`                   | 200                    |
 | `POST`   | `/v1/me/posts/{id}/unarchive`                 | 200                    |
 | `POST`   | `/v1/me/posts/{id}/unschedule`                | 200                    |
+| `GET`    | `/v1/me/reports`                              | 200                    |
 | `GET`    | `/v1/media/{id}`                              | 200                    |
 | `DELETE` | `/v1/media/{id}`                              | 200                    |
 | `POST`   | `/v1/media/{id}/complete`                     | 200                    |
@@ -109,6 +119,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/media/uploads`                           | 201                    |
 | `GET`    | `/v1/posts/{id}`                              | 200                    |
 | `GET`    | `/v1/posts/{id}/media/{mediaId}/url`          | 200                    |
+| `POST`   | `/v1/reports`                                 | 201                    |
 | `GET`    | `/v1/sitemap`                                 | 200                    |
 | `PUT`    | `/v1/storage/local/{token}`                   | 200                    |
 | `GET`    | `/v1/storage/local/{token}`                   | 200                    |

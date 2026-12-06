@@ -39,6 +39,7 @@ import { generateToken, hashToken } from "../../shared/security/tokens.js";
 import type { AuthContext } from "../auth/auth.plugin.js";
 import { isUniqueViolation } from "../auth/auth.service.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { notify } from "../notifications/notifications.service.js";
 
 export interface CreatorDeps {
   config: Config;
@@ -326,6 +327,13 @@ export async function approveApplication(
       },
       meta,
     );
+    await notify(tx, {
+      userId: applicant.id,
+      type: "CREATOR_APPLICATION_APPROVED",
+      title: "Candidatura aprovada",
+      body: "Seu perfil de criador foi criado. Complete o perfil e verifique sua identidade.",
+      link: "/criador",
+    });
     await enqueueEmail(
       deps,
       creatorApplicationApprovedMessage({
@@ -369,6 +377,13 @@ export async function rejectApplication(
       },
       meta,
     );
+    await notify(tx, {
+      userId: application.user.id,
+      type: "CREATOR_APPLICATION_REJECTED",
+      title: "Candidatura não aprovada",
+      body: "Veja o motivo na página da candidatura.",
+      link: "/conta/criador",
+    });
     await enqueueEmail(
       deps,
       creatorApplicationRejectedMessage({

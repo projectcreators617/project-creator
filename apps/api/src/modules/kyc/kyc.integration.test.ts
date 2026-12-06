@@ -98,6 +98,10 @@ describe("verificação de identidade (sandbox)", () => {
       orderBy: { createdAt: "desc" },
     });
     expect(audit?.actorType).toBe("SYSTEM");
+    const notice = await prisma.notification.findFirst({
+      where: { userId: creator.userId, type: "KYC_APPROVED" },
+    });
+    expect(notice).not.toBeNull();
 
     // Já verificada: nem nova verificação, nem nova decisão.
     expect((await start(creator)).statusCode).toBe(409);

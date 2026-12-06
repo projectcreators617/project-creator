@@ -41,6 +41,27 @@ function excerpt(bio: string | null): string | null {
   return flat.length <= BIO_EXCERPT_MAX ? flat : `${flat.slice(0, BIO_EXCERPT_MAX - 1).trimEnd()}…`;
 }
 
+export const creatorCardInclude = {
+  avatar: true,
+  categories: { include: { category: true } },
+} satisfies Prisma.CreatorProfileInclude;
+
+type CardRow = Prisma.CreatorProfileGetPayload<{ include: typeof creatorCardInclude }>;
+
+/** Cartão público do criador (descoberta e favoritos). */
+export function toCreatorCard(storage: StorageProvider, row: CardRow): CreatorCard {
+  return {
+    handle: row.handle,
+    publicName: row.publicName,
+    bioExcerpt: excerpt(row.bio),
+    avatarUrl: imageUrl(storage, row.avatar, "thumb"),
+    categories: row.categories
+      .filter(({ category }) => category.active)
+      .sort((a, b) => a.category.sortOrder - b.category.sortOrder)
+      .map(({ category }) => ({ slug: category.slug, name: category.name })),
+  };
+}
+
 export async function searchCreators(
   deps: DiscoveryDeps,
   input: {
@@ -98,24 +119,12 @@ export async function searchCreators(
   const ids = rows.slice(0, DISCOVERY_PAGE_SIZE).map((row) => row.id);
   const profiles = await deps.prisma.creatorProfile.findMany({
     where: { id: { in: ids } },
-    include: { avatar: true, categories: { include: { category: true } } },
+    include: creatorCardInclude,
   });
   const byId = new Map(profiles.map((profile) => [profile.id, profile]));
   const creators: CreatorCard[] = ids.flatMap((id) => {
     const row = byId.get(id);
-    if (!row) return [];
-    return [
-      {
-        handle: row.handle,
-        publicName: row.publicName,
-        bioExcerpt: excerpt(row.bio),
-        avatarUrl: imageUrl(deps.storage, row.avatar, "thumb"),
-        categories: row.categories
-          .filter(({ category }) => category.active)
-          .sort((a, b) => a.category.sortOrder - b.category.sortOrder)
-          .map(({ category }) => ({ slug: category.slug, name: category.name })),
-      },
-    ];
+    return row ? [toCreatorCard(deps.storage, row)] : [];
   });
   return { creators, page: input.page, hasMore, sort };
 }
