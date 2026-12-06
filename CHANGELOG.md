@@ -14,6 +14,10 @@ O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, se
 - **Planos no perfil público** `/@handle`, só para criador ativo com identidade verificada. O botão de assinar chega com o checkout.
 - **Painel do criador:** item "Planos" no menu e "Criar o primeiro plano de assinatura" nos primeiros passos.
 - **Dados de demonstração:** os 10 criadores fictícios ganharam dois planos cada.
+- **Comissão da plataforma** (D30): global e por criador, com histórico e motivo; tela **Administração → Comissão** (só super administrador altera, com confirmação e auditoria). Regra inicial de 15% no seed:base.
+- **Ledger de partidas dobradas** (ADR 0021): contas, transações idempotentes, lançamentos imutáveis e estorno; o banco recusa transação que não soma zero. Pagamento confirmado grava a divisão bruto/taxa/comissão/líquido com o percentual usado.
+- **Planos:** o criador vê a comissão que vale para ele e quanto recebe por pagamento, antes da taxa do provedor.
+- `docs/PAYMENTS.md` com o fluxo do dinheiro.
 
 ## [Não publicado] — Fase 2: núcleo da plataforma
 

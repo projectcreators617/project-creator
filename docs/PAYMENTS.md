@@ -1,0 +1,33 @@
+# Pagamentos e fluxo do dinheiro
+
+Documento vivo da Fase 3. **Provedor de pagamento ainda não escolhido (D39):** tudo roda em sandbox (`PAYMENTS_MODE=sandbox`) e nenhum adaptador real existe. Comparativo em [PAYMENT_PROVIDERS.md](PAYMENT_PROVIDERS.md).
+
+## Regras que não mudam
+
+- Dinheiro em centavos inteiros (`Int`), nunca `Float`. Utilitário único em `packages/contracts/src/money.ts`.
+- Parâmetros financeiros vêm da configuração (`finance.parameters`, `plan.limits` e `CommissionRule`), nunca fixos no código.
+- Lançamentos imutáveis; correção é estorno.
+
+## Divisão de um pagamento (§10.6, D30–D32)
+
+`líquido do criador = bruto − taxa do provedor − comissão`
+
+- A taxa é o valor real informado pelo provedor e é paga pelo criador (D31).
+- A comissão é o percentual vigente na data do pagamento, arredondado para baixo; o centavo que sobra fica com o criador (D32).
+- Exemplo: R$ 19,90 com taxa de R$ 1,00 e 15% → comissão R$ 2,98 (de 2,985), líquido R$ 15,92.
+
+## Comissão (D30)
+
+Global e por criador, com histórico. Só `SUPER_ADMIN` altera, em **Administração → Comissão**, com motivo e auditoria. Detalhes no [ADR 0021](adr/0021-ledger-e-comissao.md).
+
+## Ledger (§10.5)
+
+Contas: `provider_clearing`, `provider_fees`, `platform_revenue`, `refunds`, `chargebacks` e, por criador, `creator_pending`, `creator_available` e `creator_paid_out`. Positivo = débito, negativo = crédito; cada transação soma zero, o que o banco confere no COMMIT. Código em `apps/api/src/modules/ledger`.
+
+| Operação               | Situação                                |
+| ---------------------- | --------------------------------------- |
+| Pagamento confirmado   | Pronto (T3), aguardando o checkout (T5) |
+| Estorno de lançamento  | Pronto (T3)                             |
+| Liberação de saldo     | T8                                      |
+| Reembolso e chargeback | T7                                      |
+| Repasse simulado       | T8                                      |
