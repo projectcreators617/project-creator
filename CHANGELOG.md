@@ -6,6 +6,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 
 ### Adicionado
 
+- Relatório de segurança da Fase 5 (`docs/SECURITY_REPORT_PHASE5.md`): revisão de §13 a §15 e achados abertos.
 - **Conta → Privacidade:** o titular pede uma cópia dos dados (JSON completo e resumo em texto), gerada em segundo plano, avisada por e-mail e disponível por 7 dias; um pedido a cada 24 horas (`privacy.parameters`).
 - **Correção de dados pessoais:** o titular corrige nome e data de nascimento na Conta, com a senha.
 - **Exclusão da conta** pelo titular, com anonimização dos dados pessoais e guarda dos registros financeiros (D72); criador com dinheiro a receber precisa pedir o repasse antes.

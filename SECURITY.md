@@ -67,5 +67,4 @@ Estado: ✅ implementado e testado na Fase 1A · 🔜 planejado (fase indicada).
 
 ## Pendências conhecidas
 
-- Auditoria de dependências (`pnpm audit`) e varredura de segredos (gitleaks) no CI desde a Fase 5.
-- Plano de resposta a incidentes (Fase 5).
+Achados abertos, com gravidade e dono, no [relatório de segurança da Fase 5](docs/SECURITY_REPORT_PHASE5.md). Resposta a incidentes: [docs/runbooks](docs/runbooks/README.md).
