@@ -1,9 +1,11 @@
 import {
   financeParametersSchema,
   moderationParametersSchema,
+  privacyParametersSchema,
   riskParametersSchema,
   type FinanceParameters,
   type ModerationParameters,
+  type PrivacyParameters,
   type RiskParameters,
 } from "@pc/contracts";
 import { z } from "zod";
@@ -73,4 +75,11 @@ export async function getModerationParameters(db: Db): Promise<ModerationParamet
   const setting = await db.platformSetting.findUnique({ where: { key: "moderation.parameters" } });
   if (!setting) throw new Error("Configuração moderation.parameters ausente: rode `pnpm db:seed`.");
   return moderationParametersSchema.parse(setting.value);
+}
+
+/** Prazos da cópia dos dados (PlatformSetting `privacy.parameters`, §14). */
+export async function getPrivacyParameters(db: Db): Promise<PrivacyParameters> {
+  const setting = await db.platformSetting.findUnique({ where: { key: "privacy.parameters" } });
+  if (!setting) throw new Error("Configuração privacy.parameters ausente: rode `pnpm db:seed`.");
+  return privacyParametersSchema.parse(setting.value);
 }

@@ -4,6 +4,7 @@
  */
 import { BRAND } from "@pc/contracts";
 import type { EmailMessage } from "../providers/email/index.js";
+import { formatDateTimeSaoPaulo } from "../shared/dates.js";
 
 export function escapeHtml(value: string): string {
   return value
@@ -382,5 +383,24 @@ export function creatorFinanceNoticeMessage(input: {
     paragraphs: [input.body],
     action: { label: "Abrir o financeiro", url: input.url },
     footer: CREATOR_FOOTER,
+  });
+}
+
+export function dataExportReadyMessage(input: {
+  to: string;
+  displayName: string;
+  expiresAt: Date;
+  panelUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Sua cópia dos dados está pronta — ${BRAND.name}`,
+    greeting: `Olá, ${input.displayName}!`,
+    paragraphs: [
+      "A cópia dos seus dados que você pediu está pronta para baixar no painel, em Conta → Privacidade.",
+      `Ela fica disponível até ${formatDateTimeSaoPaulo(input.expiresAt)} e depois é apagada. Por segurança, o link de download só aparece com você logado.`,
+    ],
+    action: { label: "Abrir Privacidade", url: input.panelUrl },
+    footer: SECURITY_FOOTER,
   });
 }

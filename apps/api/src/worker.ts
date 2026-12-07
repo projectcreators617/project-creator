@@ -24,6 +24,8 @@ import { processPendingRefunds } from "./modules/refunds/refunds.service.js";
 import { runReconciliation } from "./modules/reconciliation/reconciliation.service.js";
 import { processPendingPayouts, releaseDueBalances } from "./modules/payouts/payouts.service.js";
 import { runRiskScan } from "./modules/risk/risk.service.js";
+import { processDataExports } from "./modules/privacy/data-export.service.js";
+import { BRAND } from "@pc/contracts";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
 
@@ -189,6 +191,22 @@ async function main(): Promise<void> {
     if (!job) return;
     const opened = await runRiskScan(prisma);
     if (opened > 0) log.warn({ jobId: job.id, opened }, "alertas de antifraude abertos");
+  });
+
+  // Cópias de dados pedidas pelos titulares (§14) e limpeza das vencidas.
+  await boss.schedule(QUEUE.dataExportRun, "* * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.dataExportRun, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const generated = await processDataExports({
+      prisma,
+      storage,
+      boss,
+      encryptor,
+      config,
+      brandName: BRAND.name,
+      log,
+    });
+    if (generated > 0) log.info({ jobId: job.id, generated }, "cópias de dados geradas");
   });
 
   log.info(

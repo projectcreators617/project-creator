@@ -54,6 +54,9 @@ export const CONTENT_TYPES: Readonly<Record<string, string>> = {
   webp: "image/webp",
   mp4: "video/mp4",
   mov: "video/quicktime",
+  // Cópia dos dados do titular (§14).
+  json: "application/json",
+  txt: "text/plain; charset=utf-8",
 };
 
 export const EXTENSIONS: Readonly<Record<string, string>> = {
