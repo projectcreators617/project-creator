@@ -69,7 +69,7 @@ export interface LoginResult {
   sessionId: string;
   token: string;
   expiresAt: Date;
-  user: Pick<User, "id" | "email" | "displayName" | "role" | "emailVerifiedAt"> & {
+  user: Pick<User, "id" | "email" | "displayName" | "role" | "adminRoles" | "emailVerifiedAt"> & {
     twoFactorEnabled: boolean;
   };
 }
@@ -420,6 +420,7 @@ export async function establishSession(
       email: user.email,
       displayName: user.displayName,
       role: user.role,
+      adminRoles: user.adminRoles,
       emailVerifiedAt: user.emailVerifiedAt,
       twoFactorEnabled: method !== "password",
     },

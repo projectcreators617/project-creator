@@ -186,12 +186,16 @@ export async function verifiedSession(email = uniqueEmail()) {
  * Sessão de administrador pronta para o painel (§4.4): papel ADMIN e verificação em duas
  * etapas confirmada nesta sessão.
  */
-export async function adminSession(role: "ADMIN" | "SUPER_ADMIN" = "ADMIN") {
+export async function adminSession(
+  role: "ADMIN" | "SUPER_ADMIN" = "ADMIN",
+  // Padrão: moderação, o que um ADMIN fazia antes dos papéis da Fase 4 (ADR 0028).
+  adminRoles: ("SUPPORT" | "MODERATOR" | "FINANCE")[] = role === "ADMIN" ? ["MODERATOR"] : [],
+) {
   const email = uniqueEmail("admin");
   await registerUser(email);
   await prisma.user.update({
     where: { email },
-    data: { role, emailVerifiedAt: new Date() },
+    data: { role, adminRoles, emailVerifiedAt: new Date() },
   });
   const { token, csrf } = await loginAs(email);
   const setup = await send({

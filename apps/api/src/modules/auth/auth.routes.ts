@@ -17,6 +17,7 @@ import {
   sessionResponseSchema,
   tokenRequestSchema,
   type SessionResponse,
+  adminPermissionsFor,
 } from "@pc/contracts";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -84,7 +85,7 @@ function sessionResponse(
   sessionId: string,
   user: Pick<
     AuthContext["user"],
-    "id" | "email" | "displayName" | "role" | "emailVerifiedAt" | "twoFactorEnabled"
+    "id" | "email" | "displayName" | "role" | "adminRoles" | "emailVerifiedAt" | "twoFactorEnabled"
   >,
   csrfSecret: string,
 ): SessionResponse {
@@ -97,6 +98,7 @@ function sessionResponse(
       emailVerified: user.emailVerifiedAt !== null,
       twoFactorEnabled: user.twoFactorEnabled,
       twoFactorSetupRequired: twoFactorSetupRequired(user, user.twoFactorEnabled),
+      adminPermissions: adminPermissionsFor(user.role, user.adminRoles),
     },
     csrfToken: csrfTokenFor(sessionId, csrfSecret),
   };

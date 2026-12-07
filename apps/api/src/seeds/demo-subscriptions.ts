@@ -31,6 +31,7 @@ export async function seedDemoSubscriptions(
       email: user.email,
       displayName: user.displayName,
       role: user.role,
+      adminRoles: user.adminRoles,
       emailVerifiedAt: user.emailVerifiedAt,
       twoFactorEnabled: false,
     },

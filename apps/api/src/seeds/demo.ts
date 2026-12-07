@@ -108,6 +108,7 @@ export async function seedDemo(
         birthDate: new Date("1990-01-01T00:00:00Z"),
         emailVerifiedAt: new Date(),
         role: account.role,
+        adminRoles: account.role === "ADMIN" ? ["MODERATOR"] : [],
         isDemo: true,
       },
     });

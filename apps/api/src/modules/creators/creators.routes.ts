@@ -18,7 +18,13 @@ import {
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { NotFoundError, UnauthorizedError } from "../../shared/errors.js";
-import { requestMeta, requireAdmin, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
+import {
+  requestMeta,
+  requireAdmin,
+  requireAuth,
+  requirePermission,
+  type AuthContext,
+} from "../auth/auth.plugin.js";
 import {
   acceptInvite,
   applyAsCreator,
@@ -161,7 +167,7 @@ export const creatorsRoutes: FastifyPluginAsyncZod<{ deps: CreatorDeps }> = asyn
   app.post(
     "/admin/creator-applications/:id/approve",
     {
-      preHandler: requireAdmin,
+      preHandler: requirePermission("creators.review"),
       schema: { params: idParams, response: { 200: creatorProfileCreatedResponseSchema } },
     },
     async (request) =>
@@ -171,7 +177,7 @@ export const creatorsRoutes: FastifyPluginAsyncZod<{ deps: CreatorDeps }> = asyn
   app.post(
     "/admin/creator-applications/:id/reject",
     {
-      preHandler: requireAdmin,
+      preHandler: requirePermission("creators.review"),
       schema: {
         params: idParams,
         body: rejectApplicationRequestSchema,
@@ -193,7 +199,7 @@ export const creatorsRoutes: FastifyPluginAsyncZod<{ deps: CreatorDeps }> = asyn
   app.post(
     "/admin/creator-invites",
     {
-      preHandler: requireAdmin,
+      preHandler: requirePermission("creators.review"),
       config: { rateLimit: { max: 30, timeWindow: "1 hour" } },
       schema: { body: createInviteRequestSchema, response: { 202: messageResponseSchema } },
     },

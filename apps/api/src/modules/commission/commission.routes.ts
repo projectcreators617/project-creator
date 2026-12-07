@@ -11,7 +11,7 @@ import { UnauthorizedError } from "../../shared/errors.js";
 import {
   requestMeta,
   requireAdmin,
-  requireSuperAdmin,
+  requirePermission,
   type AuthContext,
 } from "../auth/auth.plugin.js";
 import {
@@ -48,7 +48,7 @@ export const commissionRoutes: FastifyPluginAsyncZod<{ deps: CommissionDeps }> =
   app.put(
     "/admin/commission/global",
     {
-      preHandler: requireSuperAdmin,
+      preHandler: requirePermission("settings.manage"),
       config: WRITE_LIMIT,
       schema: {
         body: globalCommissionInputSchema,
@@ -76,7 +76,7 @@ export const commissionRoutes: FastifyPluginAsyncZod<{ deps: CommissionDeps }> =
   app.put(
     "/admin/commission/creators/:handle",
     {
-      preHandler: requireSuperAdmin,
+      preHandler: requirePermission("settings.manage"),
       config: WRITE_LIMIT,
       schema: {
         params: handleParams,

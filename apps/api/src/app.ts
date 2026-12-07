@@ -28,6 +28,7 @@ import { notificationsRoutes } from "./modules/notifications/notifications.route
 import { reportsRoutes } from "./modules/reports/reports.routes.js";
 import { plansRoutes } from "./modules/plans/plans.routes.js";
 import { commissionRoutes } from "./modules/commission/commission.routes.js";
+import { staffRoutes } from "./modules/staff/staff.routes.js";
 import { createKycProvider } from "./providers/kyc/kyc-provider.js";
 import { createPaymentProvider, type PaymentProvider } from "./providers/payments/index.js";
 import { ingestWebhook } from "./modules/payments/webhooks.service.js";
@@ -155,6 +156,7 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
         await v1.register(reportsRoutes, { deps });
         await v1.register(plansRoutes, { deps });
         await v1.register(commissionRoutes, { deps });
+        await v1.register(staffRoutes, { deps });
         await v1.register(kycRoutes, { deps: { ...deps, kyc: createKycProvider(config) } });
         // O simulador entrega os avisos que gera pelo mesmo caminho do endpoint de webhook.
         const payments: PaymentProvider = createPaymentProvider(

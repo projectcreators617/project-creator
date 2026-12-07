@@ -1,6 +1,7 @@
 import cookie from "@fastify/cookie";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { PrismaClient } from "@pc/db";
+import { adminPermissionsFor, type AdminPermission } from "@pc/contracts";
 import type { Config } from "../../config/env.js";
 import type { RequestMeta } from "../../shared/db.js";
 import { ForbiddenError, UnauthorizedError } from "../../shared/errors.js";
@@ -73,12 +74,18 @@ export async function requireAdmin(request: FastifyRequest): Promise<void> {
 }
 
 /**
- * Configurações da plataforma, como a comissão (§4.4: "SUPER_ADMIN, inclusive permissões e
- * configurações"): só SUPER_ADMIN, também com 2FA.
+ * Decisões do painel por permissão (§4.4, ADR 0028): consultar é de toda a administração;
+ * decidir depende do papel (moderação, financeiro) e configurações e equipe só do SUPER_ADMIN.
+ * Sempre com 2FA, como `requireAdmin`.
  */
-export async function requireSuperAdmin(request: FastifyRequest): Promise<void> {
-  await requireAdmin(request);
-  if (request.auth?.user.role !== "SUPER_ADMIN") throw new ForbiddenError();
+export function requirePermission(permission: AdminPermission) {
+  return async (request: FastifyRequest): Promise<void> => {
+    await requireAdmin(request);
+    const user = request.auth?.user;
+    if (!user || !adminPermissionsFor(user.role, user.adminRoles).includes(permission)) {
+      throw new ForbiddenError();
+    }
+  };
 }
 
 /** Use em preHandler das rotas que exigem login. */

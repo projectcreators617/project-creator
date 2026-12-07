@@ -13,7 +13,7 @@ import { NotFoundError, UnauthorizedError } from "../../shared/errors.js";
 import {
   requestMeta,
   requireAdmin,
-  requireSuperAdmin,
+  requirePermission,
   type AuthContext,
 } from "../auth/auth.plugin.js";
 import {
@@ -59,7 +59,7 @@ export const adminFinanceRoutes: FastifyPluginAsyncZod<{ deps: RefundDeps }> = a
   app.post(
     "/admin/payments/:id/refund",
     {
-      preHandler: requireSuperAdmin,
+      preHandler: requirePermission("finance.act"),
       config: WRITE_LIMIT,
       schema: {
         params: idParams,
@@ -100,7 +100,7 @@ export const adminFinanceRoutes: FastifyPluginAsyncZod<{ deps: RefundDeps }> = a
   app.post(
     "/admin/reconciliation/:id/resolve",
     {
-      preHandler: requireSuperAdmin,
+      preHandler: requirePermission("finance.act"),
       config: WRITE_LIMIT,
       schema: { params: idParams, body: resolveIssueInputSchema, response: { 204: z.null() } },
     },
@@ -120,7 +120,7 @@ export const adminFinanceRoutes: FastifyPluginAsyncZod<{ deps: RefundDeps }> = a
   app.post(
     "/admin/reconciliation/run",
     {
-      preHandler: requireSuperAdmin,
+      preHandler: requirePermission("finance.act"),
       config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
       schema: {
         response: {

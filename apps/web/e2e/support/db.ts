@@ -19,8 +19,10 @@ export function testDb(): PrismaClient {
 export async function promoteToAdmin(
   email: string,
   role: "ADMIN" | "SUPER_ADMIN" = "ADMIN",
+  // Padrão: moderação, o que um ADMIN fazia antes dos papéis da Fase 4 (ADR 0028).
+  adminRoles: ("SUPPORT" | "MODERATOR" | "FINANCE")[] = role === "ADMIN" ? ["MODERATOR"] : [],
 ): Promise<void> {
-  await testDb().user.update({ where: { email }, data: { role } });
+  await testDb().user.update({ where: { email }, data: { role, adminRoles } });
 }
 
 /** Torna a conta criadora direto no banco (a aprovação pela tela já tem o próprio teste). */

@@ -29,6 +29,8 @@ export interface ResolvedSession {
     email: string;
     displayName: string;
     role: "USER" | "CREATOR" | "ADMIN" | "SUPER_ADMIN";
+    /** Papéis administrativos (§4.4); vazio fora de ADMIN. */
+    adminRoles: ("SUPPORT" | "MODERATOR" | "FINANCE")[];
     emailVerifiedAt: Date | null;
     twoFactorEnabled: boolean;
   };
@@ -124,6 +126,7 @@ export async function resolveSession(
       email: session.user.email,
       displayName: session.user.displayName,
       role: session.user.role,
+      adminRoles: session.user.adminRoles,
       emailVerifiedAt: session.user.emailVerifiedAt,
       twoFactorEnabled: Boolean(session.user.twoFactorSecret?.confirmedAt),
     },

@@ -18,8 +18,8 @@ import { createIdempotency } from "../../shared/idempotency.js";
 import {
   requestMeta,
   requireAdmin,
+  requirePermission,
   requireAuth,
-  requireSuperAdmin,
   type AuthContext,
 } from "../auth/auth.plugin.js";
 import { getCreatorMetrics, getCreatorStatement } from "./creator-metrics.service.js";
@@ -131,7 +131,7 @@ export const payoutsRoutes: FastifyPluginAsyncZod<{ deps: PayoutDeps }> = async 
   app.post(
     "/admin/payouts/:id/approve",
     {
-      preHandler: requireSuperAdmin,
+      preHandler: requirePermission("finance.act"),
       config: ADMIN_LIMIT,
       schema: { params: idParams, response: { 200: adminPayoutSchema } },
     },
@@ -142,7 +142,7 @@ export const payoutsRoutes: FastifyPluginAsyncZod<{ deps: PayoutDeps }> = async 
   app.post(
     "/admin/payouts/:id/reject",
     {
-      preHandler: requireSuperAdmin,
+      preHandler: requirePermission("finance.act"),
       config: ADMIN_LIMIT,
       schema: {
         params: idParams,
