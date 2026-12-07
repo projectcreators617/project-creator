@@ -103,6 +103,11 @@ export const accountDeletionRoutes: FastifyPluginAsyncZod<{
     },
     async (request, reply) => {
       await deleteOwnAccount(deps, authOf(request).userId, request.body, requestMeta(request));
+      // Só o id: depois de restaurar um backup, os logs dizem quem excluir de novo.
+      request.log.info(
+        { event: "privacy.account.deleted", userId: authOf(request).userId },
+        "conta excluída",
+      );
       clearSessionCookie(reply, deps.config);
       return reply.code(204).send();
     },

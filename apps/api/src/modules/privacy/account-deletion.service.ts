@@ -55,6 +55,7 @@ export const ACCOUNT_DELETION_MESSAGES = {
 
 const OPEN_PAYOUT = ["REQUESTED", "APPROVED", "PROCESSING"] as const;
 const REASON = "Conta excluída pelo titular";
+const REAPPLY_REASON = "Exclusão reaplicada depois de restaurar um backup";
 
 export async function deleteOwnAccount(
   deps: AccountDeletionDeps,
@@ -96,6 +97,34 @@ export async function deleteOwnAccount(
     if (openPayout > 0) throw new ConflictError(ACCOUNT_DELETION_MESSAGES.payout);
   }
 
+  await anonymizeAccount(deps, user.id, { now, meta, actor: "USER" });
+}
+
+export interface AnonymizeOptions {
+  now: Date;
+  meta: RequestMeta;
+  /** USER: o titular pediu agora. SYSTEM: reaplicação depois de restaurar um backup. */
+  actor: "USER" | "SYSTEM";
+}
+
+/**
+ * Anonimiza a conta e encerra o que depende dela. Sem conferências de senha, saldo ou repasse:
+ * quem chama decide (o titular pelo painel, ou a reaplicação de uma exclusão já feita).
+ */
+export async function anonymizeAccount(
+  deps: AccountDeletionDeps,
+  userId: string,
+  options: AnonymizeOptions,
+): Promise<void> {
+  const { prisma } = deps;
+  const { now, meta } = options;
+  const reason = options.actor === "USER" ? REASON : REAPPLY_REASON;
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    include: { creatorProfile: true },
+  });
+  const creator = user.creatorProfile;
+
   // Assinaturas: as do titular deixam de renovar; as dos assinantes do criador terminam no fim
   // do período pago. Fora da transação principal: cada uma conversa com o provedor.
   const own = await prisma.subscription.findMany({
@@ -108,16 +137,16 @@ export async function deleteOwnAccount(
         transitionSubscription(tx, {
           subscriptionId: subscription.id,
           event: "USER_CANCELED",
-          reason: REASON,
-          source: "USER",
-          actorUserId: user.id,
+          reason,
+          source: options.actor === "USER" ? "USER" : "SYSTEM",
+          actorUserId: options.actor === "USER" ? user.id : null,
           occurredAt: now,
         }),
       );
     }
     await cancelPendingRenewals(deps, subscription.id);
   }
-  if (creator) await endCreatorSubscriptions(deps, creator.id, user.id, REASON, now);
+  if (creator) await endCreatorSubscriptions(deps, creator.id, user.id, reason, now);
 
   const exports = await prisma.dataExport.findMany({
     where: { userId: user.id, OR: [{ jsonKey: { not: null } }, { textKey: { not: null } }] },
@@ -166,12 +195,15 @@ export async function deleteOwnAccount(
       await tx.favorite.deleteMany({ where: { creatorId: creator.id } });
     }
 
-    // Aviso para o endereço antigo, enviado só se a exclusão for gravada.
-    await enqueueEmail(
-      deps,
-      accountDeletedMessage({ to: oldEmail, displayName: oldName, brandName: BRAND.name }),
-      { tx },
-    );
+    // Aviso para o endereço antigo, enviado só se a exclusão for gravada (e uma vez só: a
+    // reaplicação depois de restaurar um backup não avisa de novo).
+    if (options.actor === "USER") {
+      await enqueueEmail(
+        deps,
+        accountDeletedMessage({ to: oldEmail, displayName: oldName, brandName: BRAND.name }),
+        { tx },
+      );
+    }
 
     await tx.session.updateMany({
       where: { userId: user.id, revokedAt: null },
@@ -205,9 +237,12 @@ export async function deleteOwnAccount(
     await recordAudit(
       tx,
       {
-        action: "privacy.account.deleted",
-        actorType: "USER",
-        actorUserId: user.id,
+        action:
+          options.actor === "USER"
+            ? "privacy.account.deleted"
+            : "privacy.account.deletion_reapplied",
+        actorType: options.actor,
+        actorUserId: options.actor === "USER" ? user.id : null,
         resourceType: "User",
         resourceId: user.id,
         after: { creator: Boolean(creator) },

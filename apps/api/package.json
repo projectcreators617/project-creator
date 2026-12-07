@@ -13,7 +13,8 @@
     "start:worker": "node --env-file-if-exists=../../.env dist/worker.js",
     "seed:demo": "tsx --env-file-if-exists=../../.env src/seeds/run-demo.ts",
     "openapi": "tsx src/openapi/generate.ts && pnpm -w exec prettier --write docs/API.md docs/api/openapi.json",
-    "reencrypt": "tsx --env-file-if-exists=../../.env src/reencrypt.ts"
+    "reencrypt": "tsx --env-file-if-exists=../../.env src/reencrypt.ts",
+    "reapply-deletions": "tsx --env-file-if-exists=../../.env src/reapply-deletions.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
