@@ -143,7 +143,26 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
   await app.register(healthRoutes, { readinessChecks: options.readinessChecks });
 
   const deps = options.deps ? { ...options.deps, config } : undefined;
-  if (deps) await registerAuth(app, deps);
+  if (deps) {
+    await registerAuth(app, deps);
+    // Limite por usuário logado em todas as rotas (§13), além do limite por IP acima. A sessão
+    // já foi lida no onRequest. Arquivos do armazenamento local ficam de fora: uma página com
+    // muitas imagens não deve esgotar o limite (em produção eles vêm direto do R2).
+    // createRateLimit, e não rateLimit(): este marca a requisição como já limitada e seria
+    // ignorado depois do limite global.
+    const perUser = app.createRateLimit({
+      max: config.RATE_LIMIT_USER_PER_MINUTE,
+      timeWindow: "1 minute",
+      keyGenerator: (request) => `user:${request.auth?.userId ?? ""}`,
+    });
+    app.addHook("preHandler", async (request) => {
+      if (!request.auth || request.url.startsWith(`${API_PREFIX}/storage/`)) return;
+      const result = await perUser(request);
+      if (!result.isAllowed && result.isExceeded) {
+        throw new RateLimitedError(Math.max(1, result.ttlInSeconds));
+      }
+    });
+  }
 
   await app.register(
     async (v1) => {
