@@ -60,7 +60,7 @@ O sistema já envia por SMTP comum (nodemailer); qualquer um abaixo serve sem c�
 - **Só a Fly.io tem região em São Paulo** entre as hospedagens de container comparadas. Railway e Render deixariam API e worker nos EUA ou na Europa; com banco em São Paulo, cada consulta atravessaria o continente. Railway e Render só fazem sentido com o banco na mesma região deles.
 - **Banco:** Neon e Supabase têm São Paulo. O Neon é o único com `pg_trgm` e `unaccent` confirmados para o PostgreSQL 17 e já inclui restauração a qualquer ponto em 7 dias no plano de entrada. No Supabase isso custa US$ 100/mês a mais.
 - **Combinação mais barata com tudo em São Paulo** (pelas páginas lidas): API e worker na Fly.io (`gru`), banco no Neon (`aws-sa-east-1`), e-mail no Amazon SES ou no Resend (`sa-east-1`), site na Vercel com função em `gru1`. Ordem de grandeza: menos de US$ 50/mês no começo, sem contar R2 e domínio. Isso **não é decisão**: depende do orçamento (D68) e da leitura dos termos de uso.
-- **Site na Vercel e API em outro provedor:** hoje a API fica em rede interna e só o site a alcança (ADR 0012). Com provedores diferentes, a API precisa de endereço público. Antes do staging, decidir como restringir esse acesso (por exemplo, um segredo compartilhado entre site e API, ou site e API no mesmo provedor). É tarefa de código que segue depois da escolha.
+- **Site na Vercel e API em outro provedor:** hoje a API fica em rede interna e só o site a alcança (ADR 0012). Com provedores diferentes, a API precisa de endereço público. Isso já está pronto: o segredo compartilhado entre site e API (ADR 0036) recusa quem chama a API sem passar pelo site.
 - **Resend grátis** limita a 100 e-mails por dia: dá para o staging, não para o lançamento.
 
 ## Riscos e o que falta confirmar

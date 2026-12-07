@@ -19,14 +19,14 @@ Staging pode subir assim que existirem hospedagem, banco, R2, SMTP e domínio. P
 
 ## Partes do sistema
 
-| Parte    | Comando de build              | Comando de execução                  | Porta / observação                                                    |
-| -------- | ----------------------------- | ------------------------------------ | --------------------------------------------------------------------- |
-| Site     | `pnpm --filter @pc/web build` | `pnpm --filter @pc/web start`        | 3000. Único ponto público: repassa `/api/v1/*` para a API (ADR 0012). |
-| API      | `pnpm --filter @pc/api build` | `pnpm --filter @pc/api start`        | 4000. Rede interna: só o site precisa alcançá-la.                     |
-| Worker   | (mesmo build da API)          | `pnpm --filter @pc/api start:worker` | Sem porta. Uma instância basta no começo (pg-boss coordena as filas). |
-| Banco    | —                             | PostgreSQL 17 gerenciado (D62)       | Backups automáticos do provedor, mais `pnpm db:backup` (abaixo).      |
-| Arquivos | —                             | Cloudflare R2 (D63)                  | Dois buckets: privado (mídia) e público (prévias e avatares).         |
-| E-mail   | —                             | SMTP do provedor (D65)               | Domínio com SPF, DKIM e DMARC (abaixo).                               |
+| Parte    | Comando de build              | Comando de execução                  | Porta / observação                                                                                 |
+| -------- | ----------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Site     | `pnpm --filter @pc/web build` | `pnpm --filter @pc/web start`        | 3000. Único ponto público: repassa `/api/v1/*` para a API (ADR 0012).                              |
+| API      | `pnpm --filter @pc/api build` | `pnpm --filter @pc/api start`        | 4000. Só o site precisa alcançá-la: rede interna ou, se for pública, `SITE_API_SECRET` (ADR 0036). |
+| Worker   | (mesmo build da API)          | `pnpm --filter @pc/api start:worker` | Sem porta. Uma instância basta no começo (pg-boss coordena as filas).                              |
+| Banco    | —                             | PostgreSQL 17 gerenciado (D62)       | Backups automáticos do provedor, mais `pnpm db:backup` (abaixo).                                   |
+| Arquivos | —                             | Cloudflare R2 (D63)                  | Dois buckets: privado (mídia) e público (prévias e avatares).                                      |
+| E-mail   | —                             | SMTP do provedor (D65)               | Domínio com SPF, DKIM e DMARC (abaixo).                                                            |
 
 Ordem a cada versão: build → `pnpm db:migrate` (aplica migrations; nunca `migrate dev` nem `reset`) → `pnpm db:seed` (só cria configurações que faltam; preserva as existentes) → API → worker → site. Migration que falhar para o deploy; o runbook de restauração cobre o pior caso.
 
@@ -36,24 +36,25 @@ Gere segredos com `pnpm setup:env` numa máquina segura e guarde no cofre de seg
 
 ### API e worker
 
-| Variável                                                                 | Staging                                   | Produção                             |
-| ------------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------ |
-| `APP_ENV` / `NODE_ENV`                                                   | `staging` / `production`                  | `production` / `production`          |
-| `PAYMENTS_MODE`                                                          | `sandbox`                                 | `sandbox` até a aprovação de `live`  |
-| `DATABASE_URL`                                                           | banco de staging (com SSL)                | banco de produção (com SSL)          |
-| `API_HOST` / `API_PORT`                                                  | `0.0.0.0` / porta da hospedagem           | idem                                 |
-| `CORS_ORIGINS`                                                           | endereço do site de staging               | endereço do site                     |
-| `TRUST_PROXY`                                                            | endereço interno do site                  | idem                                 |
-| `APP_WEB_URL`                                                            | `https://staging.<domínio>`               | `https://<domínio>`                  |
-| `CSRF_SECRET`, `DATA_ENCRYPTION_KEYS`, `PAYMENTS_SANDBOX_WEBHOOK_SECRET` | novos, só de staging                      | novos, só de produção                |
-| `DATA_ENCRYPTION_ACTIVE_KEY_VERSION`                                     | `1`                                       | `1` (rotação: runbook de credencial) |
-| `COOKIE_SECURE`                                                          | `true`                                    | `true`                               |
-| `EMAIL_PROVIDER`, `EMAIL_FROM`, `SMTP_*`                                 | `smtp`, remetente do domínio, credenciais | idem                                 |
-| `ALERT_EMAILS`                                                           | equipe técnica                            | equipe técnica e fundador            |
-| `STORAGE_DRIVER`                                                         | `r2` (quando existir o adaptador)         | idem                                 |
-| `KYC_PROVIDER`                                                           | `sandbox`                                 | provedor real (D66)                  |
-| `LOG_LEVEL`                                                              | `info`                                    | `info`                               |
-| `RATE_LIMIT_*`                                                           | padrão                                    | padrão                               |
+| Variável                                                                 | Staging                                       | Produção                             |
+| ------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------ |
+| `APP_ENV` / `NODE_ENV`                                                   | `staging` / `production`                      | `production` / `production`          |
+| `PAYMENTS_MODE`                                                          | `sandbox`                                     | `sandbox` até a aprovação de `live`  |
+| `DATABASE_URL`                                                           | banco de staging (com SSL)                    | banco de produção (com SSL)          |
+| `API_HOST` / `API_PORT`                                                  | `0.0.0.0` / porta da hospedagem               | idem                                 |
+| `CORS_ORIGINS`                                                           | endereço do site de staging                   | endereço do site                     |
+| `TRUST_PROXY`                                                            | endereço interno do site (só em rede interna) | idem                                 |
+| `SITE_API_SECRET`                                                        | novo, igual ao do site, se a API for pública  | idem                                 |
+| `APP_WEB_URL`                                                            | `https://staging.<domínio>`                   | `https://<domínio>`                  |
+| `CSRF_SECRET`, `DATA_ENCRYPTION_KEYS`, `PAYMENTS_SANDBOX_WEBHOOK_SECRET` | novos, só de staging                          | novos, só de produção                |
+| `DATA_ENCRYPTION_ACTIVE_KEY_VERSION`                                     | `1`                                           | `1` (rotação: runbook de credencial) |
+| `COOKIE_SECURE`                                                          | `true`                                        | `true`                               |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`, `SMTP_*`                                 | `smtp`, remetente do domínio, credenciais     | idem                                 |
+| `ALERT_EMAILS`                                                           | equipe técnica                                | equipe técnica e fundador            |
+| `STORAGE_DRIVER`                                                         | `r2` (quando existir o adaptador)             | idem                                 |
+| `KYC_PROVIDER`                                                           | `sandbox`                                     | provedor real (D66)                  |
+| `LOG_LEVEL`                                                              | `info`                                        | `info`                               |
+| `RATE_LIMIT_*`                                                           | padrão                                        | padrão                               |
 
 ### Site
 
@@ -65,6 +66,17 @@ Gere segredos com `pnpm setup:env` numa máquina segura e guarde no cofre de seg
 | `API_INTERNAL_URL` | endereço interno da API                                                                   |
 | `APP_WEB_URL`      | o mesmo da API, com `https://`                                                            |
 | `CLIENT_IP_HEADER` | cabeçalho com o IP real que a hospedagem ou a CDN preenche e não deixa o visitante forjar |
+| `SITE_API_SECRET`  | o mesmo valor da API, quando ela tiver endereço público                                   |
+
+### Site e API em provedores diferentes
+
+Se a API tiver endereço público (por exemplo, site na Vercel e API na Fly.io), ligue o segredo compartilhado (ADR 0036):
+
+1. Gere um valor: `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+2. Ponha o mesmo valor em `SITE_API_SECRET` no site e na API; deixe `TRUST_PROXY=false` na API.
+3. Confira: `curl https://<endereço da API>/v1/me` responde 403 (e não 401), e o site funciona normalmente.
+
+`/health`, `/ready` e `/v1/webhooks/` continuam abertos: o monitor e os provedores chamam a API direto.
 
 ## Verificações depois de subir
 

@@ -11,6 +11,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 - `pnpm --filter @pc/api reapply-deletions`: depois de restaurar um backup, anonimiza de novo as contas excluídas depois dele (lista da auditoria do banco antigo ou dos logs). Simula por padrão. A exclusão de conta passa a gerar uma linha de log só com o id.
 - `docs/DEPLOY.md` (implantação sem depender de provedor, com SPF, DKIM e DMARC) e `docs/LAUNCH_CHECKLIST.md` (o que falta para o grupo convidado, para cobrar e para abrir ao público).
 - `docs/INFRA_PROVIDERS.md` (hospedagem, banco e e-mail) e `docs/SAFETY_PROVIDERS.md` (identidade, idade pelo ECA Digital e varredura de CSAM): comparativos só com páginas oficiais, para as decisões D61, D62, D65, D66, D67 e D73.
+- **Segredo entre o site e a API** (ADR 0036): com `SITE_API_SECRET`, a API recusa quem não é o site e passa a receber o IP real dos visitantes mesmo quando o site roda em servidores de endereço variável (ex.: Vercel). Desligado por padrão; ligado nos testes E2E.
 
 ### Corrigido
 
