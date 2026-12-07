@@ -5100,7 +5100,10 @@
                               "PAYOUT_PAID",
                               "PAYOUT_FAILED",
                               "PAYOUT_REJECTED",
-                              "PAYOUT_ACCOUNT_CHANGED"
+                              "PAYOUT_ACCOUNT_CHANGED",
+                              "MODERATION_POST_REMOVED",
+                              "MODERATION_WARNING",
+                              "REPORT_DECIDED"
                             ]
                           },
                           "title": {
@@ -5532,6 +5535,35 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "creatorWarnings": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "decision": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "enum": ["DISMISS", "REMOVE_POST", "WARN"]
+                              },
+                              "note": {
+                                "type": "string"
+                              },
+                              "decidedBy": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "decidedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              }
+                            },
+                            "required": ["action", "note", "decidedBy", "decidedAt"],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -5545,13 +5577,106 @@
                           "status",
                           "description",
                           "reporterKind",
-                          "createdAt"
+                          "createdAt",
+                          "creatorWarnings",
+                          "decision"
                         ],
                         "additionalProperties": false
                       }
                     }
                   },
                   "required": ["reports"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/reports/{id}/decision": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": ["DISMISS", "REMOVE_POST", "WARN"]
+                  },
+                  "warn": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["action", "note"]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["RESOLVED", "DISMISSED"]
+                    },
+                    "resolution": {
+                      "type": "string",
+                      "enum": ["DISMISS", "REMOVE_POST", "WARN"]
+                    },
+                    "alsoResolved": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "creatorWarnings": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "warningLimitReached": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "resolution",
+                    "alsoResolved",
+                    "creatorWarnings",
+                    "warningLimitReached"
+                  ],
                   "additionalProperties": false
                 }
               }
