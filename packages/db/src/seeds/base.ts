@@ -66,9 +66,9 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
   },
   {
     key: "moderation.parameters",
-    value: { warningsAlertThreshold: 3 },
+    value: { warningsAlertThreshold: 3, appealWindowDays: 14 },
     description:
-      "Moderação provisória (§15.2): número de advertências que faz o painel recomendar a suspensão do criador. A decisão continua sendo da equipe.",
+      "Moderação provisória (§15.2): número de advertências que faz o painel recomendar a suspensão do criador. Prazo, em dias, para o criador contestar a retirada de um post. A decisão continua sendo da equipe.",
   },
   {
     key: "privacy.parameters",

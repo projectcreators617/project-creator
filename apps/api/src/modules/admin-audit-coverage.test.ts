@@ -27,6 +27,7 @@ const AUDITED_ADMIN_ROUTES: Record<string, string[]> = {
   "POST /admin/reconciliation/:id/resolve": ["reconciliation.resolved"],
   "POST /admin/reconciliation/run": ["reconciliation.run.manual"],
   "POST /admin/reports/:id/decision": ["moderation.report.decided"],
+  "POST /admin/appeals/:id/decision": ["moderation.appeal.decided"],
   "PUT /admin/staff": ["admin.staff.updated"],
 };
 

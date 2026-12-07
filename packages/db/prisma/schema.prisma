@@ -88,6 +88,7 @@ model User {
   payoutsRequested        Payout[]                 @relation("PayoutRequestedBy")
   payoutsDecided          Payout[]                 @relation("PayoutDecidedBy")
   dataExports             DataExport[]
+  appealsDecided          ModerationAppeal[]       @relation("AppealDecidedBy")
 }
 
 model Session {
@@ -664,6 +665,7 @@ enum NotificationType {
   MODERATION_POST_REMOVED
   MODERATION_WARNING
   REPORT_DECIDED
+  MODERATION_APPEAL_DECIDED
 }
 
 /// Aviso da central dentro do app (D20). Texto já pronto, sem dados sensíveis.
@@ -745,6 +747,7 @@ model Report {
   resolvedBy       User?             @relation("ReportResolver", fields: [resolvedByUserId], references: [id], onDelete: Restrict)
   resolvedByUserId String?           @db.Uuid
   warnings         CreatorWarning[]
+  appeal           ModerationAppeal?
   createdAt        DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
 
@@ -1466,4 +1469,33 @@ model DataExport {
   createdAt   DateTime         @default(now()) @db.Timestamptz(3)
 
   @@index([userId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Moderação (§15.2): contestação de retirada pelo criador
+// ---------------------------------------------------------------------------
+
+enum ModerationAppealStatus {
+  PENDING
+  /// Outro moderador manteve a retirada.
+  UPHELD
+  /// Outro moderador desfez a retirada: o post volta ao ar.
+  REVERSED
+}
+
+/// Contestação de uma retirada de post (uma por denúncia decidida). Revisada por um moderador
+/// diferente de quem retirou (regra do serviço, coberta por teste).
+model ModerationAppeal {
+  id              String                 @id @default(uuid(7)) @db.Uuid
+  report          Report                 @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  reportId        String                 @unique @db.Uuid
+  reason          String
+  status          ModerationAppealStatus @default(PENDING)
+  decidedBy       User?                  @relation("AppealDecidedBy", fields: [decidedByUserId], references: [id], onDelete: Restrict)
+  decidedByUserId String?                @db.Uuid
+  decisionNote    String?
+  decidedAt       DateTime?              @db.Timestamptz(3)
+  createdAt       DateTime               @default(now()) @db.Timestamptz(3)
+
+  @@index([status, createdAt])
 }

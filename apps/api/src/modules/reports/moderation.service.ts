@@ -106,7 +106,7 @@ export async function decideReport(
         type: "MODERATION_POST_REMOVED",
         title: "Post retirado pela moderação",
         body: `${report.post?.title ? `"${report.post.title}"` : "Um post seu"} foi retirado do ar. Motivo: ${input.note}`,
-        link: "/criador/posts",
+        link: "/criador/moderacao",
       });
     }
     if (warning) {

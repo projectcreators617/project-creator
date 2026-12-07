@@ -54,6 +54,7 @@ export const notificationTypeSchema = z.enum([
   "MODERATION_POST_REMOVED",
   "MODERATION_WARNING",
   "REPORT_DECIDED",
+  "MODERATION_APPEAL_DECIDED",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 

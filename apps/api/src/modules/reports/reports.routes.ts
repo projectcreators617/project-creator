@@ -6,6 +6,11 @@ import {
   myReportsResponseSchema,
   reportDecisionInputSchema,
   reportDecisionResponseSchema,
+  adminAppealsQuerySchema,
+  adminAppealsResponseSchema,
+  appealDecisionInputSchema,
+  appealInputSchema,
+  removedPostsResponseSchema,
 } from "@pc/contracts";
 import { z } from "zod";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
@@ -19,6 +24,7 @@ import {
   type AuthContext,
 } from "../auth/auth.plugin.js";
 import { decideReport } from "./moderation.service.js";
+import { createAppeal, decideAppeal, listAppeals, listRemovedPosts } from "./appeals.service.js";
 import { createReport, listMyReports, listReportsForReview } from "./reports.service.js";
 
 function authOf(request: { auth: AuthContext | null }): AuthContext {
@@ -90,6 +96,75 @@ export const reportsRoutes: FastifyPluginAsyncZod<{ deps: { prisma: PrismaClient
         request.body,
         requestMeta(request),
       );
+    },
+  );
+
+  // --- Contestação de retirada (§15.2) ---
+
+  app.get(
+    "/me/creator/removed-posts",
+    { preHandler: requireAuth, schema: { response: { 200: removedPostsResponseSchema } } },
+    async (request, reply) => {
+      void reply.header("cache-control", "private, no-store");
+      return { posts: await listRemovedPosts(deps.prisma, authOf(request)) };
+    },
+  );
+
+  app.post(
+    "/me/creator/removed-posts/:reportId/appeal",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
+      schema: {
+        params: z.object({ reportId: z.uuid() }),
+        body: appealInputSchema,
+        response: { 201: removedPostsResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", "private, no-store");
+      const posts = await createAppeal(
+        deps.prisma,
+        authOf(request),
+        request.params.reportId,
+        request.body,
+        requestMeta(request),
+      );
+      return reply.code(201).send({ posts });
+    },
+  );
+
+  app.get(
+    "/admin/appeals",
+    {
+      preHandler: requireAdmin,
+      schema: {
+        querystring: adminAppealsQuerySchema,
+        response: { 200: adminAppealsResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", "private, no-store");
+      return { appeals: await listAppeals(deps.prisma, authOf(request), request.query.status) };
+    },
+  );
+
+  app.post(
+    "/admin/appeals/:id/decision",
+    {
+      preHandler: requirePermission("moderation.act"),
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: { params: z.object({ id: z.uuid() }), body: appealDecisionInputSchema },
+    },
+    async (request, reply) => {
+      await decideAppeal(
+        deps.prisma,
+        authOf(request),
+        request.params.id,
+        request.body,
+        requestMeta(request),
+      );
+      return reply.code(204).send();
     },
   );
 };
