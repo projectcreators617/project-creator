@@ -9,6 +9,7 @@ import {
   IconHeart,
   IconHome,
   IconInbox,
+  IconSearch,
   IconShield,
   IconTag,
   IconWallet,
@@ -51,6 +52,7 @@ export const CREATOR_NAV: readonly NavItem[] = [
 
 /** Painel administrativo (§4.4). A API exige papel administrativo e 2FA em cada rota. */
 export const ADMIN_NAV: readonly NavItem[] = [
+  { href: "/admin", label: MESSAGES.layout.adminNav.overview, icon: <IconHome /> },
   { href: "/admin/usuarios", label: MESSAGES.layout.adminNav.users, icon: <IconUser /> },
   {
     href: "/admin/candidaturas",
@@ -67,5 +69,6 @@ export const ADMIN_NAV: readonly NavItem[] = [
     icon: <IconHeart />,
   },
   { href: "/admin/jobs", label: MESSAGES.layout.adminNav.jobs, icon: <IconBell /> },
+  { href: "/admin/auditoria", label: MESSAGES.layout.adminNav.audit, icon: <IconSearch /> },
   { href: "/admin/equipe", label: MESSAGES.layout.adminNav.staff, icon: <IconShield /> },
 ];
