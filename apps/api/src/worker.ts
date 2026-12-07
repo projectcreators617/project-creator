@@ -63,7 +63,15 @@ async function main(): Promise<void> {
   await boss.start();
   await ensureQueues(boss);
 
-  await boss.work<EmailJobData>(QUEUE.emailSend, { batchSize: 1 }, async ([job]) => {
+  // E-mail é o que a pessoa espera na hora (confirmação, senha): vários em paralelo e consulta
+  // curta. Com acúmulo (ex.: muitos avisos de uma vez), busca sem pausa até esvaziar.
+  const emailWork = {
+    batchSize: 1,
+    localConcurrency: 4,
+    pollingIntervalSeconds: 0.5,
+    burstWhenReadyExceeds: 10,
+  };
+  await boss.work<EmailJobData>(QUEUE.emailSend, emailWork, async ([job]) => {
     if (!job) return;
     const jobLog = log.child({ jobId: job.id, queue: job.name, attempt: job.retryCount + 1 });
     try {
