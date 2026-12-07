@@ -1,4 +1,8 @@
 import {
+  adminMetricsQuerySchema,
+  adminMetricsSchema,
+  auditQuerySchema,
+  auditResponseSchema,
   adminSubscriptionDetailSchema,
   adminSubscriptionsQuerySchema,
   adminSubscriptionsResponseSchema,
@@ -12,7 +16,9 @@ import type { PgBoss } from "pg-boss";
 import { z } from "zod";
 import { UnauthorizedError } from "../../shared/errors.js";
 import { requestMeta, requireAdmin, requirePermission } from "../auth/auth.plugin.js";
+import { getAdminMetrics } from "./admin-metrics.service.js";
 import { getAdminSubscription, listAdminSubscriptions } from "./admin-subscriptions.service.js";
+import { listAudit } from "./audit-view.service.js";
 import { listFailedJobs, retryFailedJob } from "./failed-jobs.service.js";
 
 const PRIVATE = "private, no-store";
@@ -83,6 +89,31 @@ export const adminOpsRoutes: FastifyPluginAsyncZod<{
         request.params.id,
         requestMeta(request),
       );
+    },
+  );
+
+  app.get(
+    "/admin/metrics",
+    {
+      preHandler: requireAdmin,
+      schema: { querystring: adminMetricsQuerySchema, response: { 200: adminMetricsSchema } },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", PRIVATE);
+      return getAdminMetrics(deps.prisma, request.query);
+    },
+  );
+
+  // Auditoria tem IP e navegador de todo mundo: só super administrador (ADR 0032).
+  app.get(
+    "/admin/audit",
+    {
+      preHandler: requirePermission("settings.manage"),
+      schema: { querystring: auditQuerySchema, response: { 200: auditResponseSchema } },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", PRIVATE);
+      return listAudit(deps.prisma, request.query);
     },
   );
 };
