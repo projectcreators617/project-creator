@@ -7,6 +7,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 ### Adicionado
 
 - **Pessoas autorizadas** (ADR 0034, §15.1): o criador registra quem aparece nos posts, com declaração de maioridade e de autorização de imagem; post com outras pessoas só vai ao ar ligado a autorizações ativas, e revogar uma autorização tira do ar os posts ligados. A moderação vê, na denúncia, quem foi declarado no post.
+- **Cadastro só para convidados** (ADR 0035): o super administrador fecha o cadastro em Administração → Acesso, com motivo, e mantém a lista de e-mails convidados. Desligado por padrão.
 
 ### Corrigido
 

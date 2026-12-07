@@ -516,6 +516,10 @@ erDiagram
 - **`ParticipantConsent`**: pessoa identificável que o criador declarou maior de idade e autorizada (§15.1). `participant_consent_guard`: nunca apagada; só muda para registrar a revogação, uma vez.
 - **`Post.people`** (`NO_OTHERS` | `WITH_PARTICIPANTS`) e **`PostParticipant`** (post × autorização). `post_participant_guard`: só autorização ativa do próprio criador (ADR 0034).
 
+### Lançamento controlado (Fase 6)
+
+- **`SignupInvite`**: e-mail (único, normalizado) que pode criar conta quando a flag `signup_invite_only` está ligada; `revokedAt` retira o convite (ADR 0035).
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

@@ -22,6 +22,7 @@ Mapa inicial dos dados pessoais tratados na Fase 1A (PRODUCT_SPEC §14). Ele cre
 | Conteúdo dos e-mails na fila                                      | Entregar e-mails transacionais                                                  | Execução de contrato (V)                                        | Fila `pgboss`, cifrado com AES-256-GCM                                         | Ninguém em texto                                                   | Removido 1 dia após o envio; falhas ficam 30 dias              |
 
 | Nome de quem aparece no conteúdo (terceiros) | Provar a autorização de uso de imagem (§15.1) | Exercício regular de direitos (VI) e obrigação legal (II) | `ParticipantConsent`, sem documento | O criador que registrou; moderação (na denúncia do post) | Mantido como prova, também após revogação ou exclusão (D72) |
+| E-mails convidados para o lançamento | Permitir o cadastro durante o lançamento controlado | Legítimo interesse (IX) | `SignupInvite` | Super administradores | Até a abertura ao público; depois, a definir (D72) |
 
 ## Cookies
 
