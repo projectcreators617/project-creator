@@ -20,3 +20,4 @@ export * from "#src/staff";
 export * from "#src/admin-users";
 export * from "#src/moderation";
 export * from "#src/admin-ops";
+export * from "#src/admin-insights";
