@@ -29,6 +29,9 @@ const AUDITED_ADMIN_ROUTES: Record<string, string[]> = {
   "POST /admin/reports/:id/decision": ["moderation.report.decided"],
   "POST /admin/appeals/:id/decision": ["moderation.appeal.decided"],
   "PUT /admin/staff": ["admin.staff.updated"],
+  "PUT /admin/access/invite-only": ["access.invite_only.updated"],
+  "POST /admin/access/invites": ["access.invites.added"],
+  "POST /admin/access/invites/:id/revoke": ["access.invite.revoked"],
 };
 
 const modulesDir = dirname(fileURLToPath(import.meta.url));

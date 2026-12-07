@@ -29,6 +29,7 @@ import { reportsRoutes } from "./modules/reports/reports.routes.js";
 import { plansRoutes } from "./modules/plans/plans.routes.js";
 import { commissionRoutes } from "./modules/commission/commission.routes.js";
 import { staffRoutes } from "./modules/staff/staff.routes.js";
+import { accessRoutes } from "./modules/access/access.routes.js";
 import { adminUsersRoutes } from "./modules/admin-users/admin-users.routes.js";
 import { adminOpsRoutes } from "./modules/admin-ops/admin-ops.routes.js";
 import { accountDeletionRoutes, privacyRoutes } from "./modules/privacy/privacy.routes.js";
@@ -179,6 +180,7 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
         await v1.register(plansRoutes, { deps });
         await v1.register(commissionRoutes, { deps });
         await v1.register(staffRoutes, { deps });
+        await v1.register(accessRoutes, { deps });
         await v1.register(adminOpsRoutes, { deps });
         await v1.register(privacyRoutes, { deps });
         await v1.register(kycRoutes, { deps: { ...deps, kyc: createKycProvider(config) } });

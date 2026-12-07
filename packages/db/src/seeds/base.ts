@@ -19,6 +19,12 @@ export const BASE_FEATURE_FLAGS = [
       "Cadastro aberto de criadores. Desligado: entrada por convite ou candidatura aprovada (D07).",
   },
   {
+    key: "signup_invite_only",
+    enabled: false,
+    description:
+      "Cadastro só para e-mails convidados (lançamento controlado, Fase 6). Ligado e desligado pela administração.",
+  },
+  {
     key: "pix_automatic",
     enabled: false,
     description: "Pix Automático para renovações, quando o provedor suportar (D12).",

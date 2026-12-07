@@ -54,6 +54,10 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 
 | Método   | Caminho                                          | Respostas documentadas |
 | -------- | ------------------------------------------------ | ---------------------- |
+| `GET`    | `/v1/admin/access`                               | 200                    |
+| `PUT`    | `/v1/admin/access/invite-only`                   | 200                    |
+| `POST`   | `/v1/admin/access/invites`                       | 200                    |
+| `POST`   | `/v1/admin/access/invites/{id}/revoke`           | 200                    |
 | `GET`    | `/v1/admin/appeals`                              | 200                    |
 | `POST`   | `/v1/admin/appeals/{id}/decision`                | 200                    |
 | `GET`    | `/v1/admin/audit`                                | 200                    |

@@ -31,6 +31,7 @@ import {
 } from "../../shared/security/password.js";
 import { generateToken, hashToken } from "../../shared/security/tokens.js";
 import { recordAudit } from "../audit/audit.service.js";
+import { assertSignupAllowed } from "../access/access.service.js";
 import { getLegalVersions } from "../settings/settings.service.js";
 import {
   createUser,
@@ -135,6 +136,9 @@ export async function register(
       { field: "body.password", message: PASSWORD_POLICY_MESSAGES[problem] },
     ]);
   }
+
+  // Lançamento controlado: e-mail fora da lista de convidados não cria conta (nem revela se existe).
+  await assertSignupAllowed(deps.prisma, input.email);
 
   // Hash sempre, para o tempo de resposta não revelar se a conta existe.
   const passwordHash = await hashPassword(input.password);

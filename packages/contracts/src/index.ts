@@ -6,6 +6,7 @@ export * from "#src/creators";
 export * from "#src/media";
 export * from "#src/posts";
 export * from "#src/participants";
+export * from "#src/access";
 export * from "#src/kyc";
 export * from "#src/discovery";
 export * from "#src/engagement";

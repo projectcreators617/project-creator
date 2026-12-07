@@ -71,6 +71,7 @@ model User {
   creatorApplications     CreatorApplication[]     @relation("ApplicationApplicant")
   reviewedApplications    CreatorApplication[]     @relation("ApplicationReviewer")
   createdInvites          CreatorInvite[]          @relation("InviteCreatedBy")
+  signupInvitesCreated    SignupInvite[]           @relation("SignupInviteCreatedBy")
   usedInvites             CreatorInvite[]          @relation("InviteUsedBy")
   mediaAssets             MediaAsset[]
   favorites               Favorite[]
@@ -629,6 +630,20 @@ model PlatformSetting {
   description String
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// Lista de e-mails que podem criar conta quando o cadastro está fechado para convidados
+/// (flag `signup_invite_only`, lançamento controlado da Fase 6).
+model SignupInvite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  /// E-mail normalizado (minúsculas, sem espaços).
+  email       String    @unique
+  note        String?
+  createdBy   User      @relation("SignupInviteCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdById String    @db.Uuid
+  revokedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
 }
 
 /// Liga/desliga recursos sem deploy (§3.3).
