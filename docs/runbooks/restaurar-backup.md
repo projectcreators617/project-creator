@@ -40,7 +40,11 @@ Com `--drop-after`, apaga o banco de conferência no fim.
 6. **Recupere o intervalo perdido:**
    - **Pagamentos:** rode Administração → Financeiro → Conferir agora. A conciliação consulta o provedor e aplica cobranças confirmadas depois do backup, sem duplicar.
    - **Arquivos:** mídia enviada depois do backup fica órfã no armazenamento; posts dessa janela precisam ser refeitos pelos criadores.
-   - **Contas excluídas na janela** (`privacy.account.deleted` na auditoria do banco antigo depois da hora do backup): voltaram com o backup e precisam ser anonimizadas de novo. **Pendência:** ainda não há ferramenta administrativa para isso; hoje exige tarefa técnica.
+   - **Contas excluídas na janela** voltaram com o backup e precisam ser anonimizadas de novo, antes de reabrir o acesso:
+     - Se o banco antigo ainda existe (ou uma cópia dele): `pnpm --filter @pc/api reapply-deletions --from-db <url do banco antigo>`. Lê `privacy.account.deleted` na auditoria dele.
+     - Se não existe: junte as linhas `"event":"privacy.account.deleted"` dos logs da API desde a hora do backup num arquivo e rode `pnpm --filter @pc/api reapply-deletions --ids <arquivo>`.
+     - A primeira execução só simula e lista as contas. Confira e rode de novo com `--apply`. Quem já está anonimizado é pulado; nenhum e-mail é reenviado; a auditoria registra `privacy.account.deletion_reapplied`.
+     - Criadores listados com saldo no banco restaurado: conferir o financeiro com o ledger antes de qualquer repasse.
    - **Contas criadas na janela:** não existem mais. Avise por e-mail quem dá para identificar (logs ou e-mails enviados).
 7. **Comunique** conforme o [plano de incidentes](resposta-a-incidentes.md). Se dados pessoais foram perdidos ou expostos, siga a seção LGPD.
 8. **Não apague o banco antigo** sem autorização do fundador.
