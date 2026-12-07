@@ -35,6 +35,7 @@ export const QUEUE = Object.freeze({
   dataExportRun: "data-export-run",
   /** Limpeza diária de sessões, links e contadores vencidos (§14, minimização). */
   dataRetention: "data-retention",
+  opsAlerts: "ops-alerts",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -136,6 +137,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     QUEUE.riskScan,
     QUEUE.dataExportRun,
     QUEUE.dataRetention,
+    QUEUE.opsAlerts,
   ]) {
     if (!existing.has(name)) {
       await boss.createQueue(name, {

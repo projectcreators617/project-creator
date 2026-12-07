@@ -422,3 +422,24 @@ export function accountDeletedMessage(input: {
     footer: CREATOR_FOOTER,
   });
 }
+
+/** Alerta operacional para a equipe (§18). Só contagens: nenhum dado pessoal. */
+export function opsAlertMessage(input: {
+  to: string;
+  summary: string;
+  lines: string[];
+  panelUrl: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `[Alerta] ${input.summary} — ${BRAND.name}`,
+    greeting: "Olá, equipe!",
+    paragraphs: [
+      input.summary,
+      ...input.lines,
+      "O que fazer em cada caso está nos runbooks (docs/runbooks).",
+    ],
+    action: { label: "Abrir a administração", url: input.panelUrl },
+    footer: "Você recebeu este e-mail porque está na lista de alertas da operação (ALERT_EMAILS).",
+  });
+}

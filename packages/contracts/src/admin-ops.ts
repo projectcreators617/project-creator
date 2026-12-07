@@ -69,3 +69,19 @@ export type FailedJobsResponse = z.infer<typeof failedJobsResponseSchema>;
 
 export const retryJobInputSchema = z.object({ queue: z.string().min(1).max(80) });
 export const retryJobResponseSchema = z.object({ retried: z.boolean() });
+
+/**
+ * Limites dos alertas operacionais (PlatformSetting `alerts.parameters`, §18). Cada alerta
+ * olha uma janela recente e dispara uma vez por janela (sem repetir o mesmo aviso).
+ */
+export const alertParametersSchema = z.object({
+  windowMinutes: z.number().int().min(10).max(1440).default(60),
+  webhookRejected: z.number().int().min(1).default(5),
+  webhookStuckMinutes: z.number().int().min(5).max(1440).default(15),
+  failedJobs: z.number().int().min(1).default(5),
+  reconciliationIssues: z.number().int().min(1).default(1),
+  payoutFailures: z.number().int().min(1).default(1),
+  chargebacks: z.number().int().min(1).default(3),
+  criticalReports: z.number().int().min(1).default(3),
+});
+export type AlertParameters = z.infer<typeof alertParametersSchema>;

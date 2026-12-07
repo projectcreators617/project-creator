@@ -11,6 +11,7 @@ import { publishDuePosts } from "./modules/posts/posts.service.js";
 import { SandboxCsamScanProvider } from "./providers/csam/csam-scan-provider.js";
 import { createStorageProvider } from "./providers/storage/index.js";
 import { createQueue, ensureQueues, QUEUE } from "./jobs/queue.js";
+import { runOpsAlerts } from "./modules/alerts/ops-alerts.service.js";
 import { createEmailProvider } from "./providers/email/index.js";
 import { createPaymentProvider } from "./providers/payments/index.js";
 import {
@@ -224,6 +225,14 @@ async function main(): Promise<void> {
     if (!job) return;
     const removed = await runDataRetention(prisma);
     log.info({ jobId: job.id, ...removed }, "limpeza de dados vencidos");
+  });
+
+  // Alertas operacionais (§18): limites em alerts.parameters, e-mail para ALERT_EMAILS.
+  if (config.ALERT_EMAILS.length === 0) log.warn({}, "ALERT_EMAILS vazio: alertas só no log");
+  await boss.schedule(QUEUE.opsAlerts, "*/10 * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.opsAlerts, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    await runOpsAlerts({ prisma, boss, encryptor, config, log });
   });
 
   log.info(

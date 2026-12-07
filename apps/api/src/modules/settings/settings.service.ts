@@ -1,8 +1,10 @@
 import {
+  alertParametersSchema,
   financeParametersSchema,
   moderationParametersSchema,
   privacyParametersSchema,
   riskParametersSchema,
+  type AlertParameters,
   type FinanceParameters,
   type ModerationParameters,
   type PrivacyParameters,
@@ -82,4 +84,11 @@ export async function getPrivacyParameters(db: Db): Promise<PrivacyParameters> {
   const setting = await db.platformSetting.findUnique({ where: { key: "privacy.parameters" } });
   if (!setting) throw new Error("Configuração privacy.parameters ausente: rode `pnpm db:seed`.");
   return privacyParametersSchema.parse(setting.value);
+}
+
+/** Limites dos alertas operacionais (PlatformSetting `alerts.parameters`, §18). */
+export async function getAlertParameters(db: Db): Promise<AlertParameters> {
+  const setting = await db.platformSetting.findUnique({ where: { key: "alerts.parameters" } });
+  if (!setting) throw new Error("Configuração alerts.parameters ausente: rode `pnpm db:seed`.");
+  return alertParametersSchema.parse(setting.value);
 }

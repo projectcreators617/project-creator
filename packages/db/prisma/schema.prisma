@@ -1499,3 +1499,18 @@ model ModerationAppeal {
 
   @@index([status, createdAt])
 }
+
+/// Alerta operacional enviado à equipe (§18, Fase 5). Um por tipo e janela (`dedupeKey`):
+/// rodar o job de novo não repete o aviso. Só inserção (gatilho no banco).
+model OpsAlert {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  kind      String
+  dedupeKey String   @unique
+  /// Frase curta do e-mail; sem dado pessoal.
+  summary   String
+  /// Contagens e limite que dispararam o alerta, sem dado pessoal.
+  details   Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+}

@@ -96,6 +96,17 @@ const envSchema = z
 
     EMAIL_PROVIDER: z.enum(["smtp", "sandbox"]).default("smtp"),
     EMAIL_FROM: z.string().min(3),
+    /** Quem recebe os alertas operacionais (§18), separados por vírgula. Vazio: só ficam no log. */
+    ALERT_EMAILS: z
+      .string()
+      .default("")
+      .transform((value) =>
+        value
+          .split(",")
+          .map((email) => email.trim())
+          .filter((email) => email.length > 0),
+      )
+      .pipe(z.array(z.email())),
     SMTP_HOST: z.string().min(1).default("localhost"),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
     SMTP_SECURE: booleanFromString.default(false),

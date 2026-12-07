@@ -77,6 +77,21 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
       "Privacidade provisória (§14): intervalo mínimo entre pedidos de cópia dos dados e por quantos dias os arquivos ficam disponíveis antes de serem apagados.",
   },
   {
+    key: "alerts.parameters",
+    value: {
+      windowMinutes: 60,
+      webhookRejected: 5,
+      webhookStuckMinutes: 15,
+      failedJobs: 5,
+      reconciliationIssues: 1,
+      payoutFailures: 1,
+      chargebacks: 3,
+      criticalReports: 3,
+    },
+    description:
+      "Alertas operacionais provisórios (§18): janela em minutos e quantos eventos (webhooks recusados ou parados, jobs com falha, divergências, repasses com falha, contestações no cartão, denúncias críticas) disparam um e-mail para a equipe.",
+  },
+  {
     key: "risk.parameters",
     value: {
       checkoutDeclinesPerHour: 5,
