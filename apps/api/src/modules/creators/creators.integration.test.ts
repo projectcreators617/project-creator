@@ -216,6 +216,11 @@ describe("revisão pelo admin", () => {
     expect(mail?.text).toContain("Faltam exemplos do conteúdo.");
     const user = await prisma.user.findUniqueOrThrow({ where: { email: candidate.email } });
     expect(user.role).toBe("USER");
+    expect(
+      await prisma.auditLog.count({
+        where: { action: "creator.application.rejected", resourceId: application.id },
+      }),
+    ).toBe(1);
   });
 
   it("não aprova se o @ foi ocupado enquanto a candidatura esperava", async () => {
@@ -252,6 +257,12 @@ describe("convite", () => {
       payload: { email },
     });
     expect(res.statusCode).toBe(202);
+    const adminId = (await prisma.user.findUniqueOrThrow({ where: { email: admin.email } })).id;
+    expect(
+      await prisma.auditLog.count({
+        where: { action: "creator.invite.created", actorUserId: adminId },
+      }),
+    ).toBe(1);
     const mail = (await emailsTo(email)).find((m) => /Convite/.test(m.subject));
     expect(mail?.text).toContain("/convite-criador#token=");
     return tokenFrom(mail?.text ?? "");

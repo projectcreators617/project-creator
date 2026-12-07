@@ -318,8 +318,13 @@ describe("reembolso concedido pela administração (D52)", () => {
       (await api(superAdmin, "POST", `/admin/payments/${renewal.id}/refund`, note)).statusCode,
     ).toBe(409);
     expect(
-      await prisma.auditLog.count({ where: { action: "refund.granted", actorType: "USER" } }),
-    ).toBeGreaterThan(0);
+      await prisma.auditLog.count({
+        where: {
+          action: "refund.granted",
+          actor: { email: superAdmin.email },
+        },
+      }),
+    ).toBe(1);
   });
 });
 
@@ -491,11 +496,24 @@ describe("conciliação com o provedor (§10.9)", () => {
       (await api(superAdmin, "POST", `/admin/reconciliation/${unknown.id}/resolve`, note))
         .statusCode,
     ).toBe(409);
+    expect(
+      await prisma.auditLog.count({
+        where: { action: "reconciliation.resolved", resourceId: unknown.id },
+      }),
+    ).toBe(1);
     const resolved = (await api(admin, "GET", "/admin/reconciliation?status=RESOLVED")).json();
     expect(resolved.issues.find((issue: { id: string }) => issue.id === unknown.id)).toMatchObject({
       status: "RESOLVED",
       resolutionNote: note.note,
     });
+    // Conferência sob demanda: só quem cuida do financeiro, e fica na auditoria.
+    expect((await api(admin, "POST", "/admin/reconciliation/run")).statusCode).toBe(403);
+    expect((await api(superAdmin, "POST", "/admin/reconciliation/run")).statusCode).toBe(200);
+    expect(
+      await prisma.auditLog.count({
+        where: { action: "reconciliation.run.manual", actor: { email: superAdmin.email } },
+      }),
+    ).toBe(1);
     // O banco não deixa reabrir nem apagar.
     await expect(
       prisma.reconciliationIssue.update({ where: { id: unknown.id }, data: { status: "OPEN" } }),

@@ -347,6 +347,9 @@ describe("repasse simulado (§10.7)", () => {
     const approved = await api(superAdmin, "POST", `/admin/payouts/${payout.id}/approve`);
     expect(approved.statusCode).toBe(200);
     expect(approved.json()).toMatchObject({ status: "PAID", pixKeyType: "CPF" });
+    expect(
+      await prisma.auditLog.count({ where: { action: "payout.approved", resourceId: payout.id } }),
+    ).toBe(1);
 
     const after = await finance(creator);
     expect(after).toMatchObject({
