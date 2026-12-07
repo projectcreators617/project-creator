@@ -11,6 +11,8 @@ import {
   type Payout,
   type PersonType,
   type PixKeyType,
+  type StatementEntry,
+  type StatementResponse,
 } from "@pc/contracts";
 import { Button } from "@/components/ds/button";
 import { Table, type Column } from "@/components/ds/data";
@@ -96,6 +98,7 @@ function Finance({
       <AccountSection finance={finance} onChange={onChange} />
       <RequestSection finance={finance} onChange={onChange} />
       <HistorySection payouts={finance.payouts} />
+      <StatementSection />
     </>
   );
 }
@@ -510,6 +513,121 @@ function HistorySection({ payouts }: { payouts: Payout[] }) {
         rowKey={(row) => row.id}
         empty={t.history.empty}
       />
+    </section>
+  );
+}
+
+/* Extrato --------------------------------------------------------------------------------- */
+
+const ts = MESSAGES.payouts.statement;
+
+function StatementSituation({ entry }: { entry: StatementEntry }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      {entry.status === "REFUNDED" ? (
+        <Badge tone="info">{ts.refunded}</Badge>
+      ) : entry.status === "CHARGED_BACK" ? (
+        <Badge tone="error">{ts.chargedBack}</Badge>
+      ) : entry.released ? (
+        <Badge tone="success">{ts.released}</Badge>
+      ) : (
+        <Badge tone="warning">{ts.pending}</Badge>
+      )}
+      {entry.isTest ? <Badge tone="neutral">{ts.test}</Badge> : null}
+    </span>
+  );
+}
+
+function StatementSection() {
+  const toast = useToast();
+  const fetcher = useCallback(() => api<StatementResponse>("/me/creator/statement"), []);
+  const { data, failed, reload } = useLoader(fetcher);
+  const [extra, setExtra] = useState<StatementResponse | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const entries = [...(data?.entries ?? []), ...(extra?.entries ?? [])];
+  const nextCursor = extra ? extra.nextCursor : (data?.nextCursor ?? null);
+
+  async function loadMore() {
+    if (!nextCursor) return;
+    setLoadingMore(true);
+    try {
+      const page = await api<StatementResponse>(`/me/creator/statement?cursor=${nextCursor}`);
+      setExtra((prev) => ({
+        entries: [...(prev?.entries ?? []), ...page.entries],
+        nextCursor: page.nextCursor,
+      }));
+    } catch (error) {
+      toast.show({ tone: "error", title: errorMessage(error) });
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const money = (cents: number) => <span className="tabular">{formatBRL(cents)}</span>;
+  const columns: Column<StatementEntry>[] = [
+    { key: "date", header: ts.date, cell: (row) => formatDate(row.confirmedAt) },
+    { key: "plan", header: ts.plan, hideOnMobile: true, cell: (row) => row.planName ?? "—" },
+    { key: "gross", header: ts.gross, align: "end", cell: (row) => money(row.grossCents) },
+    {
+      key: "fee",
+      header: ts.fee,
+      align: "end",
+      hideOnMobile: true,
+      cell: (row) => money(row.feeCents),
+    },
+    {
+      key: "commission",
+      header: ts.commission,
+      align: "end",
+      hideOnMobile: true,
+      cell: (row) => (
+        <span className="tabular">
+          {formatBRL(row.commissionCents)}
+          <span className="block text-caption text-text-muted">
+            {(row.commissionBasisPoints / 100).toLocaleString("pt-BR")}%
+          </span>
+        </span>
+      ),
+    },
+    { key: "net", header: ts.net, align: "end", cell: (row) => money(row.netCents) },
+    { key: "situation", header: ts.situation, cell: (row) => <StatementSituation entry={row} /> },
+  ];
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-display text-title-sm font-bold">{ts.title}</h2>
+      <p className="text-sm text-text-muted">{ts.lead}</p>
+      {failed && !data ? (
+        <ErrorState
+          title={ts.loadError}
+          action={
+            <Button variant="secondary" onClick={reload}>
+              {MESSAGES.common.retry}
+            </Button>
+          }
+        />
+      ) : !data ? (
+        <LoadingRegion>
+          <Skeleton className="h-40 w-full rounded-lg" />
+        </LoadingRegion>
+      ) : (
+        <>
+          <Table
+            caption={{ text: ts.title }}
+            columns={columns}
+            rows={entries}
+            rowKey={(row) => row.paymentId}
+            empty={ts.empty}
+          />
+          {nextCursor ? (
+            <div>
+              <Button variant="secondary" loading={loadingMore} onClick={() => void loadMore()}>
+                {ts.more}
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }

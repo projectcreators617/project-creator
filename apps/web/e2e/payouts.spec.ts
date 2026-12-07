@@ -49,6 +49,16 @@ test("criador cadastra a chave Pix com o código do 2FA e vê o que falta para o
   await expect(
     page.getByText("O saldo disponível ainda não chegou ao mínimo para repasse."),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Extrato" })).toBeVisible();
+  await expect(page.getByText("Nenhum pagamento recebido ainda.")).toBeVisible();
+
+  // Visão geral: números do criador verificado, com gráfico acessível.
+  await page.goto("/criador");
+  await expect(page.getByRole("heading", { name: "Seus números" })).toBeVisible();
+  await expect(page.getByText("Novos assinantes", { exact: true })).toBeVisible();
+  await page.getByLabel("Período").selectOption("7");
+  await expect(page.getByText("Receita bruta")).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
   expect(errors).toEqual([]);
 });
 

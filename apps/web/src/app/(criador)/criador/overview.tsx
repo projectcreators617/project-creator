@@ -1,5 +1,6 @@
 "use client";
 
+import { CreatorMetricsPanel } from "./creator-metrics";
 import { useSyncExternalStore } from "react";
 import type { OwnCreatorProfile, OwnPlansResponse, OwnPost } from "@pc/contracts";
 import { Button, ButtonLink } from "@/components/ds/button";
@@ -62,6 +63,7 @@ export function CreatorOverview() {
             <p className="text-text-muted">{t.hello(profile.publicName)}</p>
           </div>
           {profile.status === "ONBOARDING" ? <Alert kind="info">{t.onboarding}</Alert> : null}
+          {profile.kycApproved ? <CreatorMetricsPanel /> : null}
           <Card padding="lg" className="flex flex-col gap-4">
             <h2 className="font-display text-title-sm font-bold">{t.checklistTitle}</h2>
             <Checklist profile={profile} />
