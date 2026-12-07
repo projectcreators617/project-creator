@@ -17,7 +17,7 @@ import {
   type AdminCreatorCommissionResponse,
   type CommissionRuleView,
 } from "@pc/contracts";
-import { AdminOnly } from "@/components/admin-only";
+import { AdminOnly, useAdminPermission } from "@/components/admin-only";
 import { Button } from "@/components/ds/button";
 import { Table, type Column } from "@/components/ds/data";
 import { ConfirmDialog } from "@/components/ds/dialog";
@@ -32,7 +32,6 @@ import {
 import { FormField, Input, Textarea } from "@/components/ds/form";
 import { useToast } from "@/components/ds/toast";
 import { api, ApiError, errorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
 import { formatDateTime } from "@/lib/format";
 import { useLoader } from "@/lib/use-loader";
 import { MESSAGES } from "@/messages/pt-BR";
@@ -50,8 +49,7 @@ export function CommissionAdmin() {
 }
 
 function useCanEdit(): boolean {
-  const { state } = useAuth();
-  return state.status === "authenticated" && state.user.role === "SUPER_ADMIN";
+  return useAdminPermission("settings.manage");
 }
 
 function Overview() {

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { AdminApplication, Category, CreatorApplicationStatus } from "@pc/contracts";
-import { AdminOnly } from "@/components/admin-only";
+import { AdminOnly, useAdminPermission } from "@/components/admin-only";
 import { Button } from "@/components/ds/button";
 import { Modal } from "@/components/ds/dialog";
 import {
@@ -33,6 +33,7 @@ export function ApplicationsQueue() {
 
 function Queue() {
   const toast = useToast();
+  const canReview = useAdminPermission("creators.review");
   const [status, setStatus] = useState<CreatorApplicationStatus>("PENDING");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<AdminApplication | null>(null);
@@ -159,7 +160,7 @@ function Queue() {
                     </>
                   ) : null}
                 </dl>
-                {application.status === "PENDING" ? (
+                {application.status === "PENDING" && canReview ? (
                   <div className="flex flex-wrap gap-2">
                     <Button
                       loading={busyId === application.id}

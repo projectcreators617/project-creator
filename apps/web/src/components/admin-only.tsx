@@ -1,9 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { AdminPermission } from "@pc/contracts";
 import { Alert } from "@/components/ds/display";
 import { SignedIn } from "@/components/signed-in";
 import { TextLink } from "@/components/ui";
+import { useAuth } from "@/lib/auth-context";
 import { MESSAGES } from "@/messages/pt-BR";
 
 const ADMIN_ROLES = new Set(["ADMIN", "SUPER_ADMIN"]);
@@ -31,4 +33,13 @@ export function AdminOnly({ children }: { children: ReactNode }) {
       }}
     </SignedIn>
   );
+}
+
+/**
+ * A conta pode tomar essa decisão no painel (§4.4, ADR 0028)? Só para mostrar ou esconder
+ * botões: a API confere a permissão de qualquer jeito.
+ */
+export function useAdminPermission(permission: AdminPermission): boolean {
+  const { state } = useAuth();
+  return state.status === "authenticated" && state.user.adminPermissions.includes(permission);
 }

@@ -17,7 +17,7 @@ import {
   type ReconciliationIssue,
   type ReconciliationIssuesResponse,
 } from "@pc/contracts";
-import { AdminOnly } from "@/components/admin-only";
+import { AdminOnly, useAdminPermission } from "@/components/admin-only";
 import { Button } from "@/components/ds/button";
 import { Table, type Column } from "@/components/ds/data";
 import { Modal } from "@/components/ds/dialog";
@@ -34,7 +34,6 @@ import {
 import { Checkbox, FormField, Select, Textarea } from "@/components/ds/form";
 import { useToast } from "@/components/ds/toast";
 import { api, errorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
 import { formatDateTime } from "@/lib/format";
 import { useLoader } from "@/lib/use-loader";
 import { MESSAGES } from "@/messages/pt-BR";
@@ -63,8 +62,7 @@ export function FinanceAdmin() {
 }
 
 function useCanEdit(): boolean {
-  const { state } = useAuth();
-  return state.status === "authenticated" && state.user.role === "SUPER_ADMIN";
+  return useAdminPermission("finance.act");
 }
 
 function FinanceOverview() {

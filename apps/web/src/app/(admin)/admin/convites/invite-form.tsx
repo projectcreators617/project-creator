@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { createInviteRequestSchema } from "@pc/contracts";
-import { AdminOnly } from "@/components/admin-only";
+import { AdminOnly, useAdminPermission } from "@/components/admin-only";
 import { Button } from "@/components/ds/button";
 import { Alert, Card } from "@/components/ds/display";
 import { FormField, Input } from "@/components/ds/form";
@@ -29,6 +29,12 @@ export function InviteForm() {
 }
 
 function Form() {
+  const canInvite = useAdminPermission("creators.review");
+  if (!canInvite) return <Alert kind="info">{MESSAGES.admin.moderatorOnly}</Alert>;
+  return <InviteFields />;
+}
+
+function InviteFields() {
   const [result, setResult] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const {
     register,
