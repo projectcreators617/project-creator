@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Armazenamento local de arquivos (D63): mídia enviada em desenvolvimento
 .storage/
+
+# Backups locais do banco (scripts/backup.mjs): contêm dados pessoais
+.backups/

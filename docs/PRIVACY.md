@@ -47,6 +47,10 @@ Em Conta → Privacidade, com senha, código da verificação em duas etapas (se
 
 Um job diário (03:50) apaga: sessões encerradas ou vencidas há mais de 30 dias; links de confirmação, redefinição e troca de e-mail usados ou vencidos há mais de 7 dias; contadores de bloqueio de login sem atividade há 2 dias (fora de bloqueio ativo); chaves de idempotência vencidas.
 
+## Backups (Fase 5)
+
+Backups do banco guardam os dados como estavam no dia: uma conta excluída continua neles até o backup vencer pela retenção (proposta: 30 diários e 12 mensais, a confirmar). Restaurar um backup refaz a exclusão das contas excluídas depois dele, pela auditoria (`privacy.account.deleted`). Procedimento em [restaurar backup](runbooks/restaurar-backup.md).
+
 ## Ainda não implementado
 
 - **Correção pelo painel** de nome e data de nascimento (hoje o titular troca e-mail e senha; o nome do criador muda no perfil).

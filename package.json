@@ -24,6 +24,8 @@
     "db:migrate:status": "pnpm --filter @pc/db migrate:status",
     "db:seed": "pnpm --filter @pc/db seed:base",
     "db:seed:demo": "pnpm --filter @pc/api seed:demo",
+    "db:backup": "node scripts/backup.mjs dump",
+    "db:backup:verify": "node scripts/backup.mjs verify",
     "setup:env": "node scripts/setup-env.mjs"
   },
   "devDependencies": {
