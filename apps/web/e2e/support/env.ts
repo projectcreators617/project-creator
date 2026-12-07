@@ -51,7 +51,7 @@ export function backendEnv(): Record<string, string> {
     EMAIL_PROVIDER: "smtp",
     LOG_LEVEL: "warn",
     // Todos os cadastros dos testes vêm do mesmo IP; o padrão (10 por hora) não basta.
-    RATE_LIMIT_REGISTER_PER_HOUR: "60",
+    RATE_LIMIT_REGISTER_PER_HOUR: "500",
     // Toda a suíte passa pelo mesmo IP (o site), em paralelo: o padrão de 300 por minuto não basta.
     RATE_LIMIT_GLOBAL_PER_MINUTE: "5000",
     // Toda a suíte faz login do mesmo IP, em paralelo.
