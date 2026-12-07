@@ -39,3 +39,24 @@ export const financeParametersSchema = z
     message: "O preço máximo precisa ser maior ou igual ao mínimo.",
   });
 export type FinanceParameters = z.infer<typeof financeParametersSchema>;
+
+const count = z.number().int().min(1).max(10_000);
+
+/**
+ * Limites do antifraude básico (§10.4). Moram em `PlatformSetting` `risk.parameters` (seed:base),
+ * nunca no código; valores provisórios.
+ */
+export const riskParametersSchema = z.object({
+  /** Cartões recusados na última hora que bloqueiam novas tentativas de checkout do usuário. */
+  checkoutDeclinesPerHour: count,
+  /** Cartões recusados de um usuário em 24 horas que geram alerta. */
+  alertCardDeclinesPerDay: count,
+  /** Conta "recém-criada": até esta idade, em dias. */
+  newAccountDays: z.number().int().min(1).max(90),
+  /** Assinaturas novas de contas recém-criadas para o mesmo criador, em 24 horas, que geram alerta. */
+  alertNewAccountSubscriptionsPerDay: count,
+  /** Contestação: mínimo de casos em 90 dias e taxa (em pontos-base) sobre os pagamentos confirmados. */
+  alertChargebackMinCount: count,
+  alertChargebackRateBasisPoints: z.number().int().min(1).max(10_000),
+});
+export type RiskParameters = z.infer<typeof riskParametersSchema>;

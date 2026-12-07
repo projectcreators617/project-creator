@@ -75,6 +75,9 @@ export const reconciliationIssueKindSchema = z.enum([
   "PAYMENT_AFTER_END",
   "REFUND_FAILED",
   "LEDGER_UNBALANCED",
+  "CARD_DECLINES",
+  "NEW_ACCOUNT_SUBSCRIPTIONS",
+  "CHARGEBACK_RATE",
 ]);
 export type ReconciliationIssueKindValue = z.infer<typeof reconciliationIssueKindSchema>;
 

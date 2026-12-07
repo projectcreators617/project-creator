@@ -1263,6 +1263,12 @@ enum ReconciliationIssueKind {
   REFUND_FAILED
   /// Soma do ledger diferente de zero.
   LEDGER_UNBALANCED
+  /// Antifraude (§10.4, T9): muitos cartões recusados de um usuário.
+  CARD_DECLINES
+  /// Antifraude: muitas assinaturas novas de contas recém-criadas para o mesmo criador.
+  NEW_ACCOUNT_SUBSCRIPTIONS
+  /// Antifraude: taxa de contestação alta de um criador.
+  CHARGEBACK_RATE
 }
 
 enum ReconciliationIssueStatus {

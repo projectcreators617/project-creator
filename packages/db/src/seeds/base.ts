@@ -65,6 +65,19 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
       "Taxas FICTÍCIAS do simulador de pagamentos (sandbox), só para testar a divisão de valores. Não são as taxas de nenhum provedor real (D39).",
   },
   {
+    key: "risk.parameters",
+    value: {
+      checkoutDeclinesPerHour: 5,
+      alertCardDeclinesPerDay: 5,
+      newAccountDays: 7,
+      alertNewAccountSubscriptionsPerDay: 5,
+      alertChargebackMinCount: 3,
+      alertChargebackRateBasisPoints: 100,
+    },
+    description:
+      "Antifraude básico provisório (§10.4): cartões recusados que bloqueiam o checkout por uma hora e limites que geram alerta para a administração (recusas, contas novas assinando o mesmo criador, taxa de contestação em pontos-base).",
+  },
+  {
     key: "plan.limits",
     value: { maxActivePlans: 5 },
     description: "Planos (D11): quantos planos ativos cada criador pode ter ao mesmo tempo.",
