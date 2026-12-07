@@ -4,7 +4,7 @@ Plataforma brasileira de assinaturas para criadores. Leia antes de qualquer tare
 
 ## Fase atual
 
-**3 — monetização** (branch `feat/phase-3`, criada a partir da `feat/phase-2`). Fase 2 aprovada pelo fundador em 06/12/2026. Comparativo de provedores entregue ([docs/PAYMENT_PROVIDERS.md](docs/PAYMENT_PROVIDERS.md)); a escolha (D39) foi adiada pelo fundador. Avance só no que não depende do provedor (simulador, planos, ledger, estados da assinatura); nenhum adaptador real antes da decisão. `PAYMENTS_MODE=sandbox` sempre.
+**4 — administração e moderação** (branch `feat/phase-4`, criada a partir da `feat/phase-3`). Fase 3 aprovada pelo fundador em 06/12/2026. Escopo: PRODUCT_SPEC §4.4 e §22 item 11; nenhuma ação admin sem auditoria. Comparativo de provedores entregue ([docs/PAYMENT_PROVIDERS.md](docs/PAYMENT_PROVIDERS.md)); a escolha (D39) foi adiada pelo fundador. Avance só no que não depende do provedor (simulador, planos, ledger, estados da assinatura); nenhum adaptador real antes da decisão. `PAYMENTS_MODE=sandbox` sempre.
 
 GitHub: só a conta `projectcreators617` (repositório `projectcreators617/project-creator`). Push só com autorização do fundador.
 

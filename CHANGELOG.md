@@ -2,7 +2,9 @@
 
 Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Ainda não há versões publicadas.
 
-## [Não publicado] — Fase 3: monetização (em andamento)
+## [Não publicado] — Fase 4: administração e moderação (em andamento)
+
+## [Não publicado] — Fase 3: monetização (aprovada em 06/12/2026)
 
 O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, sem adaptador real.
 
