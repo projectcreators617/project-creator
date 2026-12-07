@@ -37,6 +37,9 @@ O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, se
 - **Pagamento excedente** (em duplicidade ou depois do fim da assinatura): reembolso automático ou alerta, conforme a configuração.
 - **Conciliação diária** com o provedor: aviso perdido é aplicado sozinho; estado ou valor diferente, cobrança desconhecida e ledger desequilibrado viram divergência.
 - **Saldos e repasses simulados** (ADR 0026): o saldo pendente fica disponível depois do prazo configurado; o criador cadastra a chave Pix (com código do 2FA e aviso por e-mail; trocar bloqueia repasses por um tempo) e pede repasse em **Painel do criador → Financeiro**; o super administrador aprova ou recusa com motivo. Repasses do ambiente de teste são simulados.
+- **Antifraude básico** (ADR 0027): checkout no cartão bloqueado depois de muitas recusas na última hora; alertas de recusas, assinaturas de contas novas e taxa de contestação na fila de conciliação. Limites em `risk.parameters`.
+- **Métricas do criador** (assinantes, receita bruta e líquida, comissão, devoluções, posts e crescimento em 7, 30 ou 90 dias) na visão geral, e **extrato** por lançamento em Financeiro.
+- **Dados de demonstração:** a conta de assinante fictícia assina três criadores pelo simulador.
 - **Administração → Financeiro:** divergências da conciliação (resolver com nota, conferir agora) e lista de pagamentos com filtro e reembolso. Consultar é de toda a administração; agir, só do super administrador.
 
 ### Alterado

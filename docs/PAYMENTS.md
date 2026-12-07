@@ -105,6 +105,14 @@ Detalhes em [ADR 0026](adr/0026-saldos-e-repasses-simulados.md).
 - **Decisão:** super administrador aprova ou recusa com motivo em Administração → Financeiro; ninguém decide o próprio. No sandbox, aprovar paga um repasse simulado na hora.
 - Reembolso ou contestação depois da liberação sai do disponível, que pode ficar negativo (D38).
 
+## Antifraude, métricas e extrato (§10.10, §11)
+
+Detalhes em [ADR 0027](adr/0027-antifraude-metricas-e-extrato.md). Limites em `risk.parameters`.
+
+- **Checkout no cartão** bloqueado (409) quando o assinante passa de `checkoutDeclinesPerHour` recusas na última hora.
+- **Alertas** (job `risk-scan`, a cada hora) na fila de conciliação: recusas de cartão no dia, assinaturas de contas novas num criador e taxa de contestação do mês. Só alertam; quem decide é a administração.
+- **Métricas do criador** (7, 30 ou 90 dias) e **extrato** do ledger, em Painel do criador → Visão geral e → Financeiro.
+
 ## Ledger (§10.5)
 
 Contas: `provider_clearing`, `provider_fees`, `platform_revenue`, `refunds`, `chargebacks` e, por criador, `creator_pending`, `creator_available` e `creator_paid_out`. Positivo = débito, negativo = crédito; cada transação soma zero, o que o banco confere no COMMIT. Código em `apps/api/src/modules/ledger`.

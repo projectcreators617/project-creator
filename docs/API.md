@@ -108,10 +108,12 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `GET`    | `/v1/me/creator/kyc`                          | 200                    |
 | `POST`   | `/v1/me/creator/kyc`                          | 200                    |
 | `POST`   | `/v1/me/creator/kyc/sandbox-decision`         | 200                    |
+| `GET`    | `/v1/me/creator/metrics`                      | 200                    |
 | `PUT`    | `/v1/me/creator/payout-account`               | 200                    |
 | `POST`   | `/v1/me/creator/payouts`                      | 201                    |
 | `GET`    | `/v1/me/creator/profile`                      | 200                    |
 | `PATCH`  | `/v1/me/creator/profile`                      | 200                    |
+| `GET`    | `/v1/me/creator/statement`                    | 200                    |
 | `GET`    | `/v1/me/favorites`                            | 200                    |
 | `GET`    | `/v1/me/favorites/{handle}`                   | 200                    |
 | `PUT`    | `/v1/me/favorites/{handle}`                   | 200                    |
