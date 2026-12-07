@@ -70,3 +70,16 @@ describe("correção de dados pessoais (§14)", () => {
     ).toBe(200);
   });
 });
+
+describe("limites das rotas logadas da conta", () => {
+  it("contam por conta: outra pessoa no mesmo IP não é barrada", async () => {
+    const first = await verifiedSession();
+    const second = await verifiedSession();
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i += 1) {
+      statuses.push((await update(first, { currentPassword: PASSWORD })).statusCode);
+    }
+    expect(statuses.at(-1)).toBe(429);
+    expect((await update(second, { currentPassword: PASSWORD })).statusCode).toBe(400);
+  });
+});

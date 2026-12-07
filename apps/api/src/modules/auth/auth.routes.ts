@@ -21,6 +21,7 @@ import {
   adminPermissionsFor,
 } from "@pc/contracts";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import type { FastifyRequest } from "fastify";
 import { z } from "zod";
 import { NotFoundError, UnauthorizedError } from "../../shared/errors.js";
 import { recordAudit } from "../audit/audit.service.js";
@@ -78,6 +79,9 @@ export const AUTH_RESPONSE_MESSAGES = {
   profileUpdated: "Dados atualizados.",
   twoFactorDisabled: "Verificação em duas etapas desativada.",
 } as const;
+
+/** Rotas logadas contam por conta: várias pessoas atrás do mesmo IP não dividem a cota. */
+const byUser = (request: FastifyRequest) => request.auth?.userId ?? request.ip;
 
 function authOf(request: { auth: AuthContext | null }): AuthContext {
   if (!request.auth) throw new UnauthorizedError();
@@ -310,7 +314,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/password/change",
     {
       preHandler: requireAuth,
-      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes", keyGenerator: byUser } },
       schema: { body: changePasswordRequestSchema, response: { 200: messageResponseSchema } },
     },
     async (request) => {
@@ -323,7 +327,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/profile",
     {
       preHandler: requireAuth,
-      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes", keyGenerator: byUser } },
       schema: { body: updateProfileRequestSchema, response: { 200: messageResponseSchema } },
     },
     async (request) => {
@@ -336,7 +340,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/email/change",
     {
       preHandler: requireAuth,
-      config: { rateLimit: { max: 5, timeWindow: "1 hour" } },
+      config: { rateLimit: { max: 5, timeWindow: "1 hour", keyGenerator: byUser } },
       schema: { body: changeEmailRequestSchema, response: { 202: messageResponseSchema } },
     },
     async (request, reply) => {
@@ -362,7 +366,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/two-factor/setup",
     {
       preHandler: requireAuth,
-      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes", keyGenerator: byUser } },
       schema: {
         body: twoFactorSetupRequestSchema,
         response: { 200: twoFactorSetupResponseSchema },
@@ -381,7 +385,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/two-factor/confirm",
     {
       preHandler: requireAuth,
-      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 10, timeWindow: "1 minute", keyGenerator: byUser } },
       schema: {
         body: twoFactorConfirmRequestSchema,
         response: { 200: recoveryCodesResponseSchema },
@@ -401,7 +405,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/two-factor/disable",
     {
       preHandler: requireAuth,
-      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes", keyGenerator: byUser } },
       schema: { body: twoFactorSensitiveRequestSchema, response: { 200: messageResponseSchema } },
     },
     async (request) => {
@@ -414,7 +418,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     "/auth/two-factor/recovery-codes",
     {
       preHandler: requireAuth,
-      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes", keyGenerator: byUser } },
       schema: {
         body: twoFactorSensitiveRequestSchema,
         response: { 200: recoveryCodesResponseSchema },
