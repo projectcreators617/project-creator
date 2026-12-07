@@ -115,6 +115,45 @@ export const changeEmailRequestSchema = z.object({
 export type ChangeEmailRequest = z.infer<typeof changeEmailRequestSchema>;
 
 export const roleSchema = z.enum(["USER", "CREATOR", "ADMIN", "SUPER_ADMIN"]);
+export type Role = z.infer<typeof roleSchema>;
+
+/** Papéis da equipe administrativa (§4.4, ADR 0028). Só valem para ADMIN. */
+export const adminRoleSchema = z.enum(["SUPPORT", "MODERATOR", "FINANCE"]);
+export type AdminRole = z.infer<typeof adminRoleSchema>;
+
+/**
+ * Permissões do painel administrativo. Toda a administração consulta (`admin.read`); cada
+ * papel acrescenta o que pode decidir. SUPER_ADMIN pode tudo, inclusive configurações e equipe.
+ */
+export const ADMIN_PERMISSIONS = [
+  "admin.read",
+  "creators.review",
+  "moderation.act",
+  "finance.act",
+  "settings.manage",
+  "staff.manage",
+] as const;
+export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
+
+const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
+  SUPPORT: ["admin.read"],
+  MODERATOR: ["admin.read", "creators.review", "moderation.act"],
+  FINANCE: ["admin.read", "finance.act"],
+};
+
+/** Permissões efetivas de uma conta. Fora da administração, nenhuma. */
+export function adminPermissionsFor(
+  role: Role,
+  adminRoles: readonly AdminRole[],
+): AdminPermission[] {
+  if (role === "SUPER_ADMIN") return [...ADMIN_PERMISSIONS];
+  if (role !== "ADMIN") return [];
+  const granted = new Set<AdminPermission>(["admin.read"]);
+  for (const adminRole of adminRoles) {
+    for (const permission of ROLE_PERMISSIONS[adminRole]) granted.add(permission);
+  }
+  return ADMIN_PERMISSIONS.filter((permission) => granted.has(permission));
+}
 
 export const currentUserSchema = z.object({
   id: z.uuid(),
@@ -125,6 +164,8 @@ export const currentUserSchema = z.object({
   twoFactorEnabled: z.boolean(),
   /** Conta administrativa sem verificação em duas etapas: deve configurá-la antes de usar o painel. */
   twoFactorSetupRequired: z.boolean(),
+  /** Permissões administrativas efetivas (vazio fora da administração). */
+  adminPermissions: z.array(z.enum(ADMIN_PERMISSIONS)),
 });
 
 export const sessionResponseSchema = z.object({

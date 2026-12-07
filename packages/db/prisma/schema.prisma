@@ -24,6 +24,13 @@ enum Role {
   SUPER_ADMIN
 }
 
+/// Papéis da equipe administrativa (§4.4). Só valem para `Role.ADMIN`; SUPER_ADMIN pode tudo.
+enum AdminRole {
+  SUPPORT
+  MODERATOR
+  FINANCE
+}
+
 enum UserStatus {
   ACTIVE
   SUSPENDED
@@ -41,6 +48,8 @@ model User {
   birthDate         DateTime   @db.Date
   emailVerifiedAt   DateTime?  @db.Timestamptz(3)
   role              Role       @default(USER)
+  /// Papéis administrativos (§4.4, ADR 0028). Vazio fora de ADMIN.
+  adminRoles        AdminRole[] @default([])
   status            UserStatus @default(ACTIVE)
   passwordChangedAt DateTime?  @db.Timestamptz(3)
   /// Conta fictícia criada pelo seed:demo. NUNCA existe em produção (o seed recusa rodar lá).

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADMIN_PERMISSIONS,
+  adminPermissionsFor,
   ageOn,
   birthDateSchema,
   emailSchema,
@@ -66,5 +68,26 @@ describe("totpCodeSchema", () => {
     expect(totpCodeSchema.safeParse("12345").success).toBe(false);
     expect(totpCodeSchema.safeParse("dddddd").success).toBe(false);
     expect(totpCodeSchema.safeParse("12345a").success).toBe(false);
+  });
+});
+
+describe("adminPermissionsFor", () => {
+  it("dá a cada papel só o que ele decide, e tudo ao super administrador", () => {
+    expect(adminPermissionsFor("USER", [])).toEqual([]);
+    expect(adminPermissionsFor("CREATOR", ["FINANCE"])).toEqual([]);
+    expect(adminPermissionsFor("ADMIN", [])).toEqual(["admin.read"]);
+    expect(adminPermissionsFor("ADMIN", ["SUPPORT"])).toEqual(["admin.read"]);
+    expect(adminPermissionsFor("ADMIN", ["MODERATOR"])).toEqual([
+      "admin.read",
+      "creators.review",
+      "moderation.act",
+    ]);
+    expect(adminPermissionsFor("ADMIN", ["FINANCE", "MODERATOR"])).toEqual([
+      "admin.read",
+      "creators.review",
+      "moderation.act",
+      "finance.act",
+    ]);
+    expect(adminPermissionsFor("SUPER_ADMIN", [])).toEqual([...ADMIN_PERMISSIONS]);
   });
 });
