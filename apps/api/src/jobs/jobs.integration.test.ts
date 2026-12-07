@@ -47,6 +47,13 @@ describe("fila de e-mail", () => {
     expect(await boss.getQueue(QUEUE.deadLetter)).not.toBeNull();
   });
 
+  it("toda fila declarada existe (o worker agenda e escuta sem cair)", async () => {
+    await ensureQueues(boss);
+    for (const name of Object.values(QUEUE)) {
+      expect(await boss.getQueue(name), name).not.toBeNull();
+    }
+  });
+
   it("job criado em transação confirmada existe (outbox)", async () => {
     const to = uniqueEmail();
     const id = await prisma.$transaction(async (tx) => {

@@ -1,7 +1,7 @@
 // Sobe a API e o worker para os testes E2E (chamado pelo Playwright em webServer).
 // O ambiente já vem pronto do playwright.config.ts; este script só inicia os dois
 // processos e encerra ambos se um deles cair.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const apiDir = fileURLToPath(new URL("../../../api/", import.meta.url));
@@ -10,8 +10,17 @@ const children = ["src/server.ts", "src/worker.ts"].map((entry) =>
   spawn(`pnpm exec tsx ${entry}`, { cwd: apiDir, stdio: "inherit", shell: true }),
 );
 
+// No Windows, kill() encerra só o shell e deixa o processo do tsx órfão na porta: derruba a árvore.
+function stop(child) {
+  if (process.platform === "win32" && child.pid) {
+    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  } else {
+    child.kill();
+  }
+}
+
 function stopAll(code) {
-  for (const child of children) if (child.exitCode === null) child.kill();
+  for (const child of children) if (child.exitCode === null) stop(child);
   process.exit(code);
 }
 

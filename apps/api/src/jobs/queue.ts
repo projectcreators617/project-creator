@@ -135,6 +135,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     QUEUE.payoutProcess,
     QUEUE.riskScan,
     QUEUE.dataExportRun,
+    QUEUE.dataRetention,
   ]) {
     if (!existing.has(name)) {
       await boss.createQueue(name, {
