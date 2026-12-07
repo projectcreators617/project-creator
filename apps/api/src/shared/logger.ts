@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import type { FastifyServerOptions } from "fastify";
+import type { FastifyRequest, FastifyServerOptions } from "fastify";
 import type { Config } from "../config/env.js";
 
 export const REQUEST_ID_HEADER = "x-request-id";
@@ -36,11 +36,28 @@ export const REDACT_PATHS = [
   "*.recoveryCode",
 ];
 
+/**
+ * URL registrada nos logs: sem a query string (buscas do painel podem trazer e-mail ou nome)
+ * e sem o token das URLs assinadas do armazenamento local.
+ */
+export function safeLogUrl(url: string): string {
+  const path = url.split("?")[0] ?? "";
+  return path.replace(/(\/storage\/local\/)[^/]+/, "$1[removido]");
+}
+
 export function loggerOptions(config: Config): Exclude<FastifyServerOptions["logger"], undefined> {
   const usePretty = config.APP_ENV === "local" && process.stdout.isTTY;
   return {
     level: config.LOG_LEVEL,
     redact: { paths: REDACT_PATHS, censor: "[removido]" },
+    serializers: {
+      req: (request: FastifyRequest) => ({
+        method: request.method,
+        url: safeLogUrl(request.url),
+        host: request.host,
+        remoteAddress: request.ip,
+      }),
+    },
     ...(usePretty
       ? { transport: { target: "pino-pretty", options: { translateTime: "SYS:HH:MM:ss" } } }
       : {}),
