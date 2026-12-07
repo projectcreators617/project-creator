@@ -4,23 +4,23 @@ O que falta para abrir ao grupo convidado e, depois, ao público. Cada linha diz
 
 ## Decisões em aberto (DECISIONS.md)
 
-| Id  | Decisão                                          | Bloqueia                                    | Dono                 |
-| --- | ------------------------------------------------ | ------------------------------------------- | -------------------- |
-| D02 | Domínio                                          | Staging, e-mail, HTTPS                      | Fundador             |
-| D61 | Hospedagem da API, worker e site                 | Staging                                     | Fundador             |
-| D62 | PostgreSQL gerenciado                            | Staging                                     | Fundador             |
-| D63 | Conta no Cloudflare R2 (decidido; falta a conta) | Staging (configuração recusa a pasta local) | Fundador, depois Dev |
-| D65 | Provedor de e-mail transacional                  | Staging                                     | Fundador             |
-| D68 | Orçamento mensal de infraestrutura               | D61, D62, D65                               | Fundador             |
-| D39 | Provedor de pagamento                            | Cobrança real                               | Fundador             |
-| D40 | Questões fiscais com contador                    | Cobrança real                               | Fundador             |
-| D66 | Provedor de verificação de identidade            | Produção                                    | Fundador, depois Dev |
-| D73 | Método de verificação de idade (jurídico)        | Abertura ao público (A1)                    | Fundador             |
-| D67 | Varredura de CSAM por hash                       | Abertura ao público (A2)                    | Fundador, depois Dev |
-| D70 | Textos legais finais                             | Abertura ao público                         | Fundador (jurídico)  |
-| D71 | Encarregado de dados e contato                   | Abertura ao público (M2)                    | Fundador             |
-| D72 | Retenção de dados (hoje provisória)              | Abertura ao público                         | Fundador (jurídico)  |
-| D01 | Nome definitivo da marca                         | Domínio e textos                            | Fundador             |
+| Id  | Decisão                                          | Bloqueia                                    | Dono                    |
+| --- | ------------------------------------------------ | ------------------------------------------- | ----------------------- |
+| D02 | Domínio                                          | Staging, e-mail, HTTPS                      | Fundador, com o cliente |
+| D61 | Hospedagem da API, worker e site                 | Staging                                     | Fundador, com o cliente |
+| D62 | PostgreSQL gerenciado                            | Staging                                     | Fundador, com o cliente |
+| D63 | Conta no Cloudflare R2 (decidido; falta a conta) | Staging (configuração recusa a pasta local) | Fundador, depois Dev    |
+| D65 | Provedor de e-mail transacional                  | Staging                                     | Fundador, com o cliente |
+| D68 | Orçamento mensal de infraestrutura               | D61, D62, D65                               | Fundador, com o cliente |
+| D39 | Provedor de pagamento                            | Cobrança real                               | Fundador                |
+| D40 | Questões fiscais com contador                    | Cobrança real                               | Fundador                |
+| D66 | Provedor de verificação de identidade            | Produção                                    | Fundador, depois Dev    |
+| D73 | Método de verificação de idade (jurídico)        | Abertura ao público (A1)                    | Fundador                |
+| D67 | Varredura de CSAM por hash                       | Abertura ao público (A2)                    | Fundador, depois Dev    |
+| D70 | Textos legais finais                             | Abertura ao público                         | Fundador (jurídico)     |
+| D71 | Encarregado de dados e contato                   | Abertura ao público (M2)                    | Fundador                |
+| D72 | Retenção de dados (hoje provisória)              | Abertura ao público                         | Fundador (jurídico)     |
+| D01 | Nome definitivo da marca                         | Domínio e textos                            | Fundador                |
 
 ## Antes do grupo convidado (staging e depois produção)
 
@@ -50,5 +50,7 @@ O que falta para abrir ao grupo convidado e, depois, ao público. Cada linha diz
 - [ ] Textos legais finais (D70), encarregado de dados na Política de Privacidade (D71), retenção confirmada (D72).
 - [ ] Fluxo de direitos autorais com contranotificação (M3), depois do parecer jurídico.
 - [ ] Cadastro aberto (Administração → Acesso → Abrir para todos), com aprovação do fundador.
+
+Em 07/12/2026 o fundador deixou D02, D61, D62, D65 e D68 para depois de conversar com o cliente.
 
 Comparativos para apoiar as decisões: [INFRA_PROVIDERS.md](INFRA_PROVIDERS.md) (D60, D61, D62, D65), [SAFETY_PROVIDERS.md](SAFETY_PROVIDERS.md) (D66, D67, D73) e [PAYMENT_PROVIDERS.md](PAYMENT_PROVIDERS.md) (D39).
