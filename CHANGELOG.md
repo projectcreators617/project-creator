@@ -4,6 +4,14 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 
 ## [Não publicado] — Fase 6: lançamento controlado (em andamento)
 
+### Adicionado
+
+- **Pessoas autorizadas** (ADR 0034, §15.1): o criador registra quem aparece nos posts, com declaração de maioridade e de autorização de imagem; post com outras pessoas só vai ao ar ligado a autorizações ativas, e revogar uma autorização tira do ar os posts ligados. A moderação vê, na denúncia, quem foi declarado no post.
+
+### Corrigido
+
+- Post novo que não pôde ser publicado mantinha o endereço de "novo post": recarregar a página criava outro rascunho.
+
 ## [Não publicado] — Fase 5: endurecimento (aprovada em 07/12/2026)
 
 ### Adicionado

@@ -511,6 +511,11 @@ erDiagram
 
 - **`ModerationAppeal`**: uma por denúncia que retirou um post (`reportId` único), com motivo de 10 a 2.000 caracteres. CHECK: pendente sem decisão; decidida com quem, quando e nota. `moderation_appeal_guard`: decidida não muda, e quem retirou o post não decide. `moderation_appeal_no_delete`: nunca apagada (ADR 0033).
 
+### Autorização de participantes (Fase 6)
+
+- **`ParticipantConsent`**: pessoa identificável que o criador declarou maior de idade e autorizada (§15.1). `participant_consent_guard`: nunca apagada; só muda para registrar a revogação, uma vez.
+- **`Post.people`** (`NO_OTHERS` | `WITH_PARTICIPANTS`) e **`PostParticipant`** (post × autorização). `post_participant_guard`: só autorização ativa do próprio criador (ADR 0034).
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

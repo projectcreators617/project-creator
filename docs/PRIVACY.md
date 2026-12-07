@@ -21,6 +21,8 @@ Mapa inicial dos dados pessoais tratados na Fase 1A (PRODUCT_SPEC §14). Ele cre
 | IP e navegador nos logs da aplicação                              | Diagnóstico e segurança                                                         | Legítimo interesse (IX)                                         | Saída de log do servidor. E-mails, tokens, cookies e senhas são removidos      | Equipe técnica                                                     | Conforme a hospedagem (Fase 6)                                 |
 | Conteúdo dos e-mails na fila                                      | Entregar e-mails transacionais                                                  | Execução de contrato (V)                                        | Fila `pgboss`, cifrado com AES-256-GCM                                         | Ninguém em texto                                                   | Removido 1 dia após o envio; falhas ficam 30 dias              |
 
+| Nome de quem aparece no conteúdo (terceiros) | Provar a autorização de uso de imagem (§15.1) | Exercício regular de direitos (VI) e obrigação legal (II) | `ParticipantConsent`, sem documento | O criador que registrou; moderação (na denúncia do post) | Mantido como prova, também após revogação ou exclusão (D72) |
+
 ## Cookies
 
 | Cookie                                               | Tipo      | Para quê        | Duração                        |
