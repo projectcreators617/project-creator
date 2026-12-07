@@ -50,6 +50,7 @@ export const CREATOR_NAV: readonly NavItem[] = [
   { href: "/criador/financeiro", label: MESSAGES.layout.creatorNav.finance, icon: <IconWallet /> },
   { href: "/criador/perfil", label: MESSAGES.layout.creatorNav.profile, icon: <IconUser /> },
   { href: "/criador/verificacao", label: MESSAGES.layout.creatorNav.kyc, icon: <IconShield /> },
+  { href: "/criador/moderacao", label: MESSAGES.layout.creatorNav.moderation, icon: <IconFlag /> },
 ];
 
 /** Painel administrativo (§4.4). A API exige papel administrativo e 2FA em cada rota. */
@@ -63,6 +64,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   },
   { href: "/admin/convites", label: MESSAGES.layout.adminNav.invites, icon: <IconUser /> },
   { href: "/admin/denuncias", label: MESSAGES.layout.adminNav.reports, icon: <IconFlag /> },
+  { href: "/admin/contestacoes", label: MESSAGES.layout.adminNav.appeals, icon: <IconInbox /> },
   { href: "/admin/comissao", label: MESSAGES.layout.adminNav.commission, icon: <IconPercent /> },
   { href: "/admin/financeiro", label: MESSAGES.layout.adminNav.finance, icon: <IconTag /> },
   {

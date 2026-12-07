@@ -134,3 +134,39 @@ export async function withdrawStaleApplications(): Promise<void> {
     data: { status: "WITHDRAWN" },
   });
 }
+
+/**
+ * Post retirado pela moderação direto no banco, como se `moderatorEmail` tivesse decidido a
+ * denúncia (a decisão pela tela tem o próprio teste). Devolve o protocolo da denúncia.
+ */
+export async function removeByModeration(
+  handle: string,
+  title: string,
+  moderatorEmail: string,
+): Promise<string> {
+  const db = testDb();
+  const creator = await db.creatorProfile.findUniqueOrThrow({ where: { handle } });
+  const moderator = await db.user.findUniqueOrThrow({ where: { email: moderatorEmail } });
+  const post = await db.post.update({
+    where: { id: await createPublicPost(handle, title) },
+    data: { status: "REMOVED_BY_MODERATION" },
+  });
+  const protocol = `DEN-${new Date().getFullYear()}-${String(Date.now()).slice(-8)}`;
+  await db.report.create({
+    data: {
+      protocol,
+      targetType: "POST",
+      creatorId: creator.id,
+      postId: post.id,
+      category: "PRIVACY",
+      priority: 2,
+      description: "O post mostra dados pessoais de outra pessoa.",
+      status: "RESOLVED",
+      resolvedAt: new Date(),
+      resolution: "REMOVE_POST",
+      resolutionNote: "Exposição de dados pessoais de terceiros",
+      resolvedByUserId: moderator.id,
+    },
+  });
+  return protocol;
+}
