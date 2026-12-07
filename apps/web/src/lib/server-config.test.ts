@@ -31,6 +31,19 @@ describe("parseServerConfig", () => {
     );
   });
 
+  it("segredo da API: vazio é desligado, curto é recusado (ADR 0036)", () => {
+    expect(parseServerConfig({ APP_ENV: "local", SITE_API_SECRET: "" }).SITE_API_SECRET).toBe(
+      undefined,
+    );
+    expect(() => parseServerConfig({ APP_ENV: "local", SITE_API_SECRET: "curto" })).toThrow(
+      /SITE_API_SECRET/,
+    );
+    const secret = "s".repeat(32);
+    expect(parseServerConfig({ APP_ENV: "local", SITE_API_SECRET: secret }).SITE_API_SECRET).toBe(
+      secret,
+    );
+  });
+
   it("recusa nome de cabeçalho inválido", () => {
     expect(() => parseServerConfig({ APP_ENV: "local", CLIENT_IP_HEADER: "x real ip" })).toThrow(
       /CLIENT_IP_HEADER/,

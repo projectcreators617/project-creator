@@ -1,3 +1,4 @@
+import { SITE_AUTH_HEADER } from "@pc/contracts";
 import { z } from "zod";
 
 /**
@@ -10,6 +11,16 @@ const schema = z
     PAYMENTS_MODE: z.enum(["sandbox", "live"]).default("sandbox"),
     /** Endereço interno da API (o navegador nunca fala com ela diretamente: usa /api/v1). */
     API_INTERNAL_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:4000"),
+    /**
+     * Segredo compartilhado com a API (ADR 0036), enviado em toda chamada. Vazio = não envia
+     * (API em rede interna). Precisa ser igual ao SITE_API_SECRET da API.
+     */
+    SITE_API_SECRET: z
+      .string()
+      .trim()
+      .transform((value) => value || undefined)
+      .pipe(z.string().min(32).optional())
+      .optional(),
     /** Endereço público do site: links absolutos (Open Graph, endereço canônico). */
     APP_WEB_URL: z.url({ protocol: /^https?$/ }).default("http://localhost:3000"),
     /**
@@ -60,6 +71,13 @@ export function parseServerConfig(env: Record<string, string | undefined>): WebS
     throw new Error(`Configuração inválida do site:\n${issues.join("\n")}`);
   }
   return parsed.data;
+}
+
+/** Acrescenta o segredo do site (ADR 0036) a uma chamada para a API, se configurado. */
+export function addSiteAuth(headers: Headers): Headers {
+  const { SITE_API_SECRET } = serverConfig();
+  if (SITE_API_SECRET) headers.set(SITE_AUTH_HEADER, SITE_API_SECRET);
+  return headers;
 }
 
 export function serverConfig(): WebServerConfig {

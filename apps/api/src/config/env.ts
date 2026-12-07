@@ -86,6 +86,16 @@ const envSchema = z
     APP_WEB_URL: z.url({ protocol: /^https?$/ }),
     /** Segredo do token CSRF (mín. 32 caracteres). Gere com `pnpm setup:env`. */
     CSRF_SECRET: z.string().min(32),
+    /**
+     * Segredo compartilhado com o site (ADR 0036, mín. 32 caracteres). Vazio = desligado (rede
+     * interna, só o site alcança a API). Use quando a API tiver endereço público.
+     */
+    SITE_API_SECRET: z
+      .string()
+      .trim()
+      .transform((value) => value || undefined)
+      .pipe(z.string().min(32).optional())
+      .optional(),
     /** Cookie de sessão só por HTTPS. Obrigatório fora do ambiente local/test. */
     COOKIE_SECURE: booleanFromString.default(true),
     SESSION_ABSOLUTE_TTL_HOURS: z.coerce.number().int().min(1).max(8760).default(720),

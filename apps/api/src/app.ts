@@ -14,6 +14,7 @@ import type { Config } from "./config/env.js";
 import { RateLimitedError } from "./shared/errors.js";
 import { registerErrorHandling } from "./shared/error-handler.js";
 import { generateRequestId, loggerOptions, REQUEST_ID_HEADER } from "./shared/logger.js";
+import { registerSiteAuth } from "./shared/security/site-auth.js";
 import { healthRoutes, type ReadinessCheck } from "./modules/health/health.routes.js";
 import { registerAuth } from "./modules/auth/auth.plugin.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
@@ -107,6 +108,9 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
   app.addHook("onRequest", async (request, reply) => {
     reply.header(REQUEST_ID_HEADER, request.id);
   });
+
+  // Antes do limite por IP: corrige o IP do visitante e recusa quem não é o site (ADR 0036).
+  if (config.SITE_API_SECRET) registerSiteAuth(app, config.SITE_API_SECRET);
 
   // Cabeçalhos de segurança (§13). A API só serve JSON: CSP fechada.
   await app.register(helmet, {

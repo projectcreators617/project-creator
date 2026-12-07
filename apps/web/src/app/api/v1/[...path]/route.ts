@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { serverConfig } from "@/lib/server-config";
+import { addSiteAuth, serverConfig } from "@/lib/server-config";
 
 /**
  * Proxy do navegador para a API: o site e a API ficam na MESMA origem para o navegador
@@ -65,6 +65,7 @@ async function forward(request: NextRequest): Promise<Response> {
   }
   const ip = clientIp(request);
   if (ip) headers.set("x-forwarded-for", ip);
+  addSiteAuth(headers);
 
   let body: ArrayBuffer | undefined;
   if (request.method !== "GET" && request.method !== "HEAD") {

@@ -24,3 +24,4 @@ export * from "#src/moderation";
 export * from "#src/admin-ops";
 export * from "#src/admin-insights";
 export * from "#src/privacy";
+export * from "#src/site-auth";

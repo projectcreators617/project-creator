@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { serverConfig } from "@/lib/server-config";
+import { addSiteAuth, serverConfig } from "@/lib/server-config";
 
 /**
  * Repasse do armazenamento LOCAL (desenvolvimento e testes; D63). Diferente do proxy geral
@@ -31,6 +31,7 @@ async function forward(request: NextRequest): Promise<Response> {
     const value = request.headers.get(name);
     if (value !== null) headers.set(name, value);
   }
+  addSiteAuth(headers);
 
   let upstream: Response;
   try {

@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { serverConfig } from "@/lib/server-config";
+import { addSiteAuth, serverConfig } from "@/lib/server-config";
 
 /**
  * Leitura de dados públicos da API durante a renderização no servidor (páginas
@@ -15,7 +15,7 @@ export async function fetchPublic<T>(path: string): Promise<T | null> {
     if (ip) requestHeaders.set("x-forwarded-for", ip);
   }
   const response = await fetch(new URL(`/v1${path}`, API_INTERNAL_URL), {
-    headers: requestHeaders,
+    headers: addSiteAuth(requestHeaders),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });

@@ -23,6 +23,7 @@ export const REDACT_PATHS = [
   "req.headers.authorization",
   "req.headers.cookie",
   'req.headers["x-csrf-token"]',
+  'req.headers["x-site-auth"]',
   'res.headers["set-cookie"]',
   "*.password",
   "*.newPassword",

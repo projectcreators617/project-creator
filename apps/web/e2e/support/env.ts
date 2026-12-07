@@ -32,6 +32,8 @@ function required(name: string): string {
 // Uma vez por execução: os processos filhos herdam o mesmo valor pelo ambiente.
 process.env["E2E_CSRF_SECRET"] ??= randomBytes(32).toString("base64url");
 process.env["E2E_PAYMENTS_WEBHOOK_SECRET"] ??= randomBytes(32).toString("base64url");
+// Segredo entre o site e a API (ADR 0036) ligado nos E2E: toda a suíte passa por ele.
+process.env["E2E_SITE_API_SECRET"] ??= randomBytes(32).toString("base64url");
 
 /** Variáveis da API e do worker nos testes E2E (sobrepõem as do .env). */
 export function backendEnv(): Record<string, string> {
@@ -48,6 +50,7 @@ export function backendEnv(): Record<string, string> {
     COOKIE_SECURE: "false",
     CSRF_SECRET: required("E2E_CSRF_SECRET"),
     PAYMENTS_SANDBOX_WEBHOOK_SECRET: required("E2E_PAYMENTS_WEBHOOK_SECRET"),
+    SITE_API_SECRET: required("E2E_SITE_API_SECRET"),
     EMAIL_PROVIDER: "smtp",
     LOG_LEVEL: "warn",
     // Todos os cadastros dos testes vêm do mesmo IP; o padrão (10 por hora) não basta.
@@ -68,5 +71,6 @@ export function webEnv(): Record<string, string> {
     PAYMENTS_MODE: "sandbox",
     API_INTERNAL_URL: E2E.apiUrl,
     APP_WEB_URL: E2E.webUrl,
+    SITE_API_SECRET: required("E2E_SITE_API_SECRET"),
   };
 }
