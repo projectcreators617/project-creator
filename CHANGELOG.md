@@ -14,10 +14,15 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 - **Administração → Jobs com falha:** tarefas em segundo plano que esgotaram as tentativas, só com a mensagem do erro; o super administrador repete, com auditoria.
 - **Administração → Visão geral** (ADR 0032): assinantes, novas assinaturas, cancelamentos, churn, MRR, GMV, receita da plataforma e ARPU, globais ou de um criador, sem dados de teste por padrão.
 - **Administração → Auditoria:** registro somente leitura com filtros por ação, pessoa e item; só super administrador.
+- **Teste de cobertura da auditoria:** toda rota administrativa que muda algo precisa ter ação de auditoria declarada, gravada pelo código e conferida por um teste de integração; rota nova sem isso quebra a suíte.
 
 ### Alterado
 
 - Reembolsos, divergências e repasses passam a ser decididos também pela equipe financeira, não só pelo super administrador. Administradores existentes ficaram com o papel de moderação.
+
+### Corrigido
+
+- A conferência financeira disparada à mão pelo painel passa a ficar na auditoria (`reconciliation.run.manual`).
 
 ## [Não publicado] — Fase 3: monetização (aprovada em 06/12/2026)
 
