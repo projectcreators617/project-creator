@@ -166,3 +166,27 @@ test.describe("área logada", () => {
     await expect(page).toHaveURL(/\/conta$/);
   });
 });
+
+test("titular corrige o nome e a data de nascimento (§14)", async ({ page }) => {
+  const errors = watchBrowserErrors(page);
+  const email = await createVerifiedAccount(page, "correcao");
+  await loginViaUi(page, email);
+  await expect(page).toHaveURL(/\/conta$/);
+  const section = page.locator("section").filter({ hasText: "Corrigir dados pessoais" });
+  await section.getByLabel("Nome de exibição").fill("Nome Corrigido E2E");
+  await section.getByLabel("Data de nascimento").fill("2015-01-01");
+  await section.getByLabel("Senha atual").fill(PASSWORD);
+  await section.getByRole("button", { name: "Salvar correção" }).click();
+  await expect(
+    section.getByText("É preciso ter 18 anos ou mais para usar a plataforma."),
+  ).toBeVisible();
+
+  await section.getByLabel("Data de nascimento").fill("1991-07-20");
+  await section.getByLabel("Senha atual").fill(PASSWORD);
+  await section.getByRole("button", { name: "Salvar correção" }).click();
+  await expect(section.getByText("Dados atualizados.")).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await page.reload();
+  await expect(page.getByLabel("Nome de exibição")).toHaveValue("Nome Corrigido E2E");
+  expect(errors).toEqual([]);
+});

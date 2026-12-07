@@ -531,6 +531,12 @@ export const MESSAGES = {
     adminTwoFactorNotice:
       "Sua conta é administrativa: ative a verificação em duas etapas abaixo para acessar o painel.",
     logout: "Sair",
+    profileTitle: "Corrigir dados pessoais",
+    profileLead:
+      "Preencha só o que quer corrigir. A data de nascimento continua exigindo 18 anos ou mais; quem já verificou a identidade como criador corrige a data pelo suporte.",
+    profileName: "Nome de exibição",
+    profileBirthDate: "Data de nascimento",
+    profileSubmit: "Salvar correção",
     changePassword: "Trocar senha",
     currentPassword: "Senha atual",
     newPassword: "Nova senha",

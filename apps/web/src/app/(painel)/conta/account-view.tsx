@@ -7,7 +7,7 @@ import { Alert, Button } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth, type CurrentUser } from "@/lib/auth-context";
 import { MESSAGES } from "@/messages/pt-BR";
-import { ChangeEmailSection, ChangePasswordSection } from "./credentials";
+import { ChangeEmailSection, ChangePasswordSection, ProfileCorrectionSection } from "./credentials";
 import { SessionsSection } from "./sessions";
 import { TwoFactorSection } from "./two-factor";
 
@@ -35,6 +35,7 @@ export function AccountView() {
     <div className="flex w-full max-w-3xl flex-col gap-6">
       <h1 className="font-display text-title-md font-bold">{t.title}</h1>
       <ProfileSection user={state.user} />
+      <ProfileCorrectionSection displayName={state.user.displayName} />
       <ChangePasswordSection />
       <ChangeEmailSection />
       <TwoFactorSection user={state.user} />
