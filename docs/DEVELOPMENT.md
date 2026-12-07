@@ -86,7 +86,7 @@ Quem tem terminal interativo pode usar `pnpm db:migrate:dev`. O banco de teste r
   - Sobe API, worker e build do site em portas próprias (4200 e 3200), no banco de teste.
   - Lê os e-mails no Mailpit e verifica acessibilidade com axe: violação grave ou crítica reprova.
   - Os testes marcados `@mobile` rodam também com a tela de um celular.
-  - Todos os cadastros vêm do mesmo IP. A API dos testes E2E aceita 60 cadastros por hora (`RATE_LIMIT_REGISTER_PER_HOUR`); em qualquer outro ambiente o padrão é 10.
+  - Todos os cadastros vêm do mesmo IP. A API dos testes E2E aceita 60 cadastros por hora (`RATE_LIMIT_REGISTER_PER_HOUR`); em qualquer outro ambiente o padrão é 10. O mesmo vale para o login: 200 tentativas por minuto nos E2E (`RATE_LIMIT_LOGIN_PER_MINUTE`), 20 fora deles.
 - **Dados de demonstração:** `pnpm db:seed:demo` (só local e teste), idempotente. A senha de todas as contas é o `DEMO_PASSWORD` do `.env`. Com `PAYMENTS_SANDBOX_WEBHOOK_SECRET` definido, `user@demo.local` também assina três criadores pelo simulador.
   - `user@demo.local`, `admin@demo.local` e `superadmin@demo.local` (a área administrativa pede ativar o 2FA no primeiro acesso);
   - `creator@demo.local`, com o perfil `@demo_criador` em configuração, para testar o onboarding e o simulador de verificação de identidade;

@@ -75,6 +75,8 @@ const envSchema = z
     RATE_LIMIT_USER_PER_MINUTE: z.coerce.number().int().min(1).default(240),
     /** Cadastros por IP por hora (§6.2). Só os testes E2E sobem este valor. */
     RATE_LIMIT_REGISTER_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(10),
+    /** Tentativas de login por IP por minuto. Só os testes E2E sobem este valor. */
+    RATE_LIMIT_LOGIN_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(20),
 
     /** Chaves AES-256 em base64: "1:<chave>,2:<chave>". Gere com `pnpm setup:env`. */
     DATA_ENCRYPTION_KEYS: z.string().min(1),

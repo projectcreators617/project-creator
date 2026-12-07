@@ -52,6 +52,10 @@ export function backendEnv(): Record<string, string> {
     LOG_LEVEL: "warn",
     // Todos os cadastros dos testes vêm do mesmo IP; o padrão (10 por hora) não basta.
     RATE_LIMIT_REGISTER_PER_HOUR: "60",
+    // Toda a suíte passa pelo mesmo IP (o site), em paralelo: o padrão de 300 por minuto não basta.
+    RATE_LIMIT_GLOBAL_PER_MINUTE: "5000",
+    // Toda a suíte faz login do mesmo IP, em paralelo.
+    RATE_LIMIT_LOGIN_PER_MINUTE: "200",
   };
 }
 
