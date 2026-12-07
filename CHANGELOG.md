@@ -10,6 +10,8 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 - **Exclusão da conta** pelo titular, com anonimização dos dados pessoais e guarda dos registros financeiros (D72); criador com dinheiro a receber precisa pedir o repasse antes.
 - Limpeza diária de sessões, links de uso único, contadores de bloqueio e chaves de idempotência vencidos.
 - **Contestação da retirada** (ADR 0033): o criador contesta um post retirado em Painel → Moderação, dentro do prazo configurado; outra pessoa da moderação decide em Administração → Contestações e pode devolver o post ao ar.
+- Backup do banco com restauração testada: `pnpm db:backup` e `pnpm db:backup:verify` (restaura num banco novo e confere migrations, gatilhos e ledger).
+- Runbooks em `docs/runbooks/` e plano de resposta a incidentes, com a comunicação à ANPD e aos titulares (LGPD).
 - Interface de verificação de idade (`AgeVerificationProvider`, §15.1) com implementação sandbox de autodeclaração; o método confiável depende da D73.
 - Envio de e-mails em paralelo no worker, com esvaziamento de acúmulo (corrige o atraso que derrubava os E2E na primeira execução).
 - Limite de requisições por usuário logado em todas as rotas, além do limite por IP (`RATE_LIMIT_USER_PER_MINUTE`).
