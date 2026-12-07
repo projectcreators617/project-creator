@@ -11,6 +11,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 - Limpeza diária de sessões, links de uso único, contadores de bloqueio e chaves de idempotência vencidos.
 - **Contestação da retirada** (ADR 0033): o criador contesta um post retirado em Painel → Moderação, dentro do prazo configurado; outra pessoa da moderação decide em Administração → Contestações e pode devolver o post ao ar.
 - **Alertas operacionais** por e-mail (`ALERT_EMAILS`): avisos de pagamento recusados ou parados, jobs com falha, divergências, repasses com falha, contestações no cartão e denúncias críticas, com limites em `alerts.parameters`.
+- Teste do orçamento de desempenho (§5.4) nas páginas públicas, no build de produção, com 4G e CPU lenta emulados: LCP, CLS e INP medidos no navegador em desktop e celular.
 - Backup do banco com restauração testada: `pnpm db:backup` e `pnpm db:backup:verify` (restaura num banco novo e confere migrations, gatilhos e ledger).
 - Runbooks em `docs/runbooks/` e plano de resposta a incidentes, com a comunicação à ANPD e aos titulares (LGPD).
 - Interface de verificação de idade (`AgeVerificationProvider`, §15.1) com implementação sandbox de autodeclaração; o método confiável depende da D73.
