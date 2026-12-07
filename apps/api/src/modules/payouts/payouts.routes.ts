@@ -4,8 +4,12 @@ import {
   adminPayoutsQuerySchema,
   adminPayoutsResponseSchema,
   creatorFinanceSchema,
+  creatorMetricsQuerySchema,
+  creatorMetricsSchema,
   payoutAccountInputSchema,
   payoutRequestInputSchema,
+  statementQuerySchema,
+  statementResponseSchema,
 } from "@pc/contracts";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -18,6 +22,7 @@ import {
   requireSuperAdmin,
   type AuthContext,
 } from "../auth/auth.plugin.js";
+import { getCreatorMetrics, getCreatorStatement } from "./creator-metrics.service.js";
 import {
   approvePayout,
   getCreatorFinance,
@@ -52,6 +57,30 @@ export const payoutsRoutes: FastifyPluginAsyncZod<{ deps: PayoutDeps }> = async 
     async (request, reply) => {
       void reply.header("cache-control", PRIVATE);
       return getCreatorFinance(deps, authOf(request));
+    },
+  );
+
+  app.get(
+    "/me/creator/metrics",
+    {
+      preHandler: requireAuth,
+      schema: { querystring: creatorMetricsQuerySchema, response: { 200: creatorMetricsSchema } },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", PRIVATE);
+      return getCreatorMetrics(deps.prisma, authOf(request), Number(request.query.days));
+    },
+  );
+
+  app.get(
+    "/me/creator/statement",
+    {
+      preHandler: requireAuth,
+      schema: { querystring: statementQuerySchema, response: { 200: statementResponseSchema } },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", PRIVATE);
+      return getCreatorStatement(deps.prisma, authOf(request), request.query.cursor);
     },
   );
 

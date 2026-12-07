@@ -465,3 +465,39 @@ describe("repasse simulado (§10.7)", () => {
     expect(anon.statusCode).toBe(401);
   });
 });
+
+describe("métricas e extrato do criador (§4.2)", () => {
+  it("mostra só os números do próprio criador, com a divisão de cada pagamento", async () => {
+    const { creator } = await earningCreator(2);
+    await earningCreator(1); // outro criador: não entra
+    const metrics = await api(creator, "GET", "/me/creator/metrics?days=30");
+    expect(metrics.statusCode).toBe(200);
+    const m = metrics.json();
+    expect(m).toMatchObject({
+      days: 30,
+      activeSubscribers: 2,
+      newSubscribers: 2,
+      canceledSubscribers: 0,
+      grossCents: 4000,
+      includesTest: true,
+    });
+    expect(m.feesCents + m.commissionCents + m.netCents).toBe(4000);
+    expect(m.growth).toHaveLength(6);
+    expect(m.growth.at(-1).subscribers).toBe(2);
+
+    const statement = await api(creator, "GET", "/me/creator/statement");
+    expect(statement.statusCode).toBe(200);
+    const entries = statement.json().entries;
+    expect(entries).toHaveLength(2);
+    for (const entry of entries) {
+      expect(entry.feeCents + entry.commissionCents + entry.netCents).toBe(entry.grossCents);
+      expect(entry).toMatchObject({ planName: "Apoio", method: "CARD", released: false });
+    }
+    // Nada de dados do assinante no extrato.
+    expect(JSON.stringify(statement.json())).not.toMatch(/@|payer/);
+
+    const user = await verifiedSession();
+    expect((await api(user, "GET", "/me/creator/metrics")).statusCode).toBe(403);
+    expect((await api(user, "GET", "/me/creator/statement")).statusCode).toBe(403);
+  });
+});
