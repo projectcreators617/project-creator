@@ -18,3 +18,4 @@ export * from "#src/admin-finance";
 export * from "#src/payouts";
 export * from "#src/staff";
 export * from "#src/admin-users";
+export * from "#src/moderation";

@@ -65,6 +65,12 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
       "Taxas FICTÍCIAS do simulador de pagamentos (sandbox), só para testar a divisão de valores. Não são as taxas de nenhum provedor real (D39).",
   },
   {
+    key: "moderation.parameters",
+    value: { warningsAlertThreshold: 3 },
+    description:
+      "Moderação provisória (§15.2): número de advertências que faz o painel recomendar a suspensão do criador. A decisão continua sendo da equipe.",
+  },
+  {
     key: "risk.parameters",
     value: {
       checkoutDeclinesPerHour: 5,

@@ -51,6 +51,9 @@ export const notificationTypeSchema = z.enum([
   "PAYOUT_FAILED",
   "PAYOUT_REJECTED",
   "PAYOUT_ACCOUNT_CHANGED",
+  "MODERATION_POST_REMOVED",
+  "MODERATION_WARNING",
+  "REPORT_DECIDED",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -172,6 +175,16 @@ export const adminReportSchema = reportTargetSummarySchema.extend({
   /** Quem denunciou: só o tipo (a identidade fica na auditoria para a Fase 4). */
   reporterKind: z.enum(["USER", "VISITOR"]),
   createdAt: z.iso.datetime(),
+  /** Advertências que o criador já tem (§15.2). */
+  creatorWarnings: z.number().int(),
+  decision: z
+    .object({
+      action: z.enum(["DISMISS", "REMOVE_POST", "WARN"]),
+      note: z.string(),
+      decidedBy: z.string().nullable(),
+      decidedAt: z.iso.datetime(),
+    })
+    .nullable(),
 });
 export type AdminReport = z.infer<typeof adminReportSchema>;
 

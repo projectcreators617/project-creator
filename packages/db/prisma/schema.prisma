@@ -38,26 +38,26 @@ enum UserStatus {
 }
 
 model User {
-  id                String     @id @default(uuid(7)) @db.Uuid
+  id                String      @id @default(uuid(7)) @db.Uuid
   /// Sempre normalizado (trim + minúsculas). CHECK no banco garante.
-  email             String     @unique
+  email             String      @unique
   /// Hash argon2id. Nunca a senha.
   passwordHash      String
   displayName       String
   /// Data de nascimento: bloqueio de menores de 18 no cadastro (§6.2).
-  birthDate         DateTime   @db.Date
-  emailVerifiedAt   DateTime?  @db.Timestamptz(3)
-  role              Role       @default(USER)
+  birthDate         DateTime    @db.Date
+  emailVerifiedAt   DateTime?   @db.Timestamptz(3)
+  role              Role        @default(USER)
   /// Papéis administrativos (§4.4, ADR 0028). Vazio fora de ADMIN.
   adminRoles        AdminRole[] @default([])
-  status            UserStatus @default(ACTIVE)
-  passwordChangedAt DateTime?  @db.Timestamptz(3)
+  status            UserStatus  @default(ACTIVE)
+  passwordChangedAt DateTime?   @db.Timestamptz(3)
   /// Conta fictícia criada pelo seed:demo. NUNCA existe em produção (o seed recusa rodar lá).
-  isDemo            Boolean    @default(false)
+  isDemo            Boolean     @default(false)
   /// Exclusão lógica (§16.2). Dados pessoais são anonimizados na exclusão (D72).
-  deletedAt         DateTime?  @db.Timestamptz(3)
-  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?   @db.Timestamptz(3)
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
 
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
@@ -76,6 +76,8 @@ model User {
   favorites               Favorite[]
   notifications           Notification[]
   reportsFiled            Report[]                 @relation("ReportReporter")
+  reportsResolved         Report[]                 @relation("ReportResolver")
+  warningsIssued          CreatorWarning[]         @relation("CreatorWarningAuthor")
   commissionRules         CommissionRule[]
   payments                Payment[]
   idempotencyKeys         IdempotencyKey[]
@@ -268,6 +270,7 @@ model CreatorProfile {
   posts            Post[]
   favoritedBy      Favorite[]
   reports          Report[]
+  warnings         CreatorWarning[]
   participants     ParticipantConsent[]
   payoutAccounts   PayoutAccount[]
   payouts          Payout[]
@@ -657,6 +660,9 @@ enum NotificationType {
   PAYOUT_FAILED
   PAYOUT_REJECTED
   PAYOUT_ACCOUNT_CHANGED
+  MODERATION_POST_REMOVED
+  MODERATION_WARNING
+  REPORT_DECIDED
 }
 
 /// Aviso da central dentro do app (D20). Texto já pronto, sem dados sensíveis.
@@ -702,33 +708,64 @@ enum ReportStatus {
   DISMISSED
 }
 
+/// Decisão da moderação sobre uma denúncia (§15.2, ADR 0030).
+enum ModerationAction {
+  /// Sem violação: denúncia descartada.
+  DISMISS
+  /// Post retirado do ar (REMOVED_BY_MODERATION), preservado como evidência.
+  REMOVE_POST
+  /// Advertência ao criador, sem retirar conteúdo.
+  WARN
+}
+
 /// Denúncia de perfil ou post (§15.3). Visitantes também denunciam (reporter vazio).
 /// As ações de moderação chegam na Fase 4; a denúncia é preservada como evidência.
 model Report {
-  id             String           @id @default(uuid(7)) @db.Uuid
+  id               String            @id @default(uuid(7)) @db.Uuid
   /// Número entregue a quem denunciou (ex.: DEN-2026-48213907).
-  protocol       String           @unique
-  reporter       User?            @relation("ReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict)
-  reporterUserId String?          @db.Uuid
-  targetType     ReportTargetType
-  creator        CreatorProfile   @relation(fields: [creatorId], references: [id], onDelete: Restrict)
-  creatorId      String           @db.Uuid
+  protocol         String            @unique
+  reporter         User?             @relation("ReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict)
+  reporterUserId   String?           @db.Uuid
+  targetType       ReportTargetType
+  creator          CreatorProfile    @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId        String            @db.Uuid
   /// Preenchido só quando targetType = POST (CHECK no banco).
-  post           Post?            @relation(fields: [postId], references: [id], onDelete: Restrict)
-  postId         String?          @db.Uuid
-  category       ReportCategory
+  post             Post?             @relation(fields: [postId], references: [id], onDelete: Restrict)
+  postId           String?           @db.Uuid
+  category         ReportCategory
   /// 1 = crítica. Fila de moderação ordena por prioridade e depois por data.
-  priority       Int
-  description    String
-  status         ReportStatus     @default(OPEN)
-  resolvedAt     DateTime?        @db.Timestamptz(3)
-  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+  priority         Int
+  description      String
+  status           ReportStatus      @default(OPEN)
+  resolvedAt       DateTime?         @db.Timestamptz(3)
+  /// Decisão da moderação (Fase 4): ação, nota interna e responsável.
+  resolution       ModerationAction?
+  resolutionNote   String?
+  resolvedBy       User?             @relation("ReportResolver", fields: [resolvedByUserId], references: [id], onDelete: Restrict)
+  resolvedByUserId String?           @db.Uuid
+  warnings         CreatorWarning[]
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
 
   @@index([status, priority, createdAt])
   @@index([reporterUserId, createdAt])
   @@index([creatorId])
   @@index([postId])
+}
+
+/// Advertência acumulada do criador (§15.2, ADR 0030). Só inserção: nunca editada ou apagada.
+model CreatorWarning {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  creator         CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  creatorId       String         @db.Uuid
+  report          Report?        @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  reportId        String?        @db.Uuid
+  reason          String
+  createdBy       User           @relation("CreatorWarningAuthor", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdByUserId String         @db.Uuid
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([creatorId, createdAt])
 }
 
 // ============================================================================
