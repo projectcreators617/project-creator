@@ -4,6 +4,7 @@
  */
 import {
   detectPersonalData,
+  PARTICIPANT_MESSAGES,
   POST_MESSAGES,
   type ContentPolicyStatus,
   type OwnPost,
@@ -41,6 +42,7 @@ const postInclude = {
   media: { include: { media: true, poster: true }, orderBy: { position: "asc" } },
   previewImage: true,
   plans: { select: { planId: true } },
+  participants: { select: { consentId: true, consent: { select: { revokedAt: true } } } },
 } satisfies Prisma.PostInclude;
 
 type PostRow = Prisma.PostGetPayload<{ include: typeof postInclude }>;
@@ -50,7 +52,7 @@ const UNUSABLE_MEDIA = new Set(["DELETED", "REJECTED", "QUARANTINED"]);
 
 // --- Criador -----------------------------------------------------------------------------
 
-async function requireCreator(db: Db, userId: string) {
+export async function requireCreator(db: Db, userId: string) {
   const creator = await db.creatorProfile.findUnique({
     where: { userId },
     select: { id: true, status: true, kycApprovedAt: true },
@@ -109,6 +111,8 @@ async function toOwnPost(deps: PostDeps, post: PostRow, limits: MediaLimits): Pr
         : null,
     media,
     planIds: post.plans.map((item) => item.planId),
+    people: post.people,
+    participantIds: post.participants.map((item) => item.consentId),
     scheduledAt: post.scheduledAt?.toISOString() ?? null,
     publishedAt: post.publishedAt?.toISOString() ?? null,
     createdAt: post.createdAt.toISOString(),
@@ -279,6 +283,36 @@ async function checkPlans(db: Db, creatorId: string, input: PostInput): Promise<
   return ids;
 }
 
+/**
+ * Pessoas que aparecem no post (§15.1). Sem outras pessoas, a lista fica vazia; com outras,
+ * só autorizações ativas do próprio criador (pode ficar vazia no rascunho: a publicação exige
+ * ao menos uma). O banco confere de novo.
+ */
+async function checkParticipants(db: Db, creatorId: string, input: PostInput): Promise<string[]> {
+  const ids = [...new Set(input.participantIds)];
+  if (input.people === "NO_OTHERS") {
+    if (ids.length > 0) {
+      throw new ValidationError([
+        { field: "body.participantIds", message: PARTICIPANT_MESSAGES.participantsNotAllowed },
+      ]);
+    }
+    return [];
+  }
+  const active = await db.participantConsent.count({
+    where: { id: { in: ids }, creatorId, revokedAt: null },
+  });
+  if (active !== ids.length) {
+    throw new ValidationError([
+      { field: "body.participantIds", message: PARTICIPANT_MESSAGES.participantsInvalid },
+    ]);
+  }
+  return ids;
+}
+
+function participantRows(consentIds: string[]) {
+  return consentIds.map((consentId) => ({ consentId }));
+}
+
 function planRows(planIds: string[]) {
   return planIds.map((planId) => ({ planId }));
 }
@@ -290,6 +324,7 @@ function postData(input: PostInput) {
     bodyHtml: renderPostBody(input.body),
     visibility: input.visibility,
     rating: input.rating,
+    people: input.people,
     previewTitle: input.previewTitle,
     previewText: input.previewText,
   };
@@ -333,6 +368,13 @@ function assertPublishable(post: PostRow, creator: Creator) {
     )
   ) {
     throw new ConflictError(POST_MESSAGES.mediaNotReady);
+  }
+  // Post com outras pessoas só vai ao ar com autorização ativa de cada uma (§15.1).
+  if (
+    post.people === "WITH_PARTICIPANTS" &&
+    (post.participants.length === 0 || post.participants.some(({ consent }) => consent.revokedAt))
+  ) {
+    throw new ConflictError(PARTICIPANT_MESSAGES.participantsRequired);
   }
   // Conteúdo exclusivo exige identidade verificada (§15.1).
   if (post.visibility !== "PUBLIC" && !creator.kycApprovedAt) {
@@ -403,6 +445,7 @@ export async function createPost(
     const limits = await getMediaLimits(tx);
     const checked = await checkMedia(tx, auth.userId, null, input, limits);
     const planIds = await checkPlans(tx, creator.id, input);
+    const participantIds = await checkParticipants(tx, creator.id, input);
     const created = await tx.post.create({
       data: {
         creatorId: creator.id,
@@ -410,6 +453,7 @@ export async function createPost(
         previewImageId: checked.preview?.id ?? null,
         media: { create: mediaRows(checked) },
         plans: { create: planRows(planIds) },
+        participants: { create: participantRows(participantIds) },
       },
       include: postInclude,
     });
@@ -433,6 +477,7 @@ export async function updatePost(
     const limits = await getMediaLimits(tx);
     const checked = await checkMedia(tx, auth.userId, current.id, input, limits);
     const planIds = await checkPlans(tx, creator.id, input);
+    const participantIds = await checkParticipants(tx, creator.id, input);
     const { preview } = checked;
 
     // Arquivo ou capa que saiu do post é descartado (uma capa pode virar mídia e vice-versa).
@@ -448,6 +493,7 @@ export async function updatePost(
 
     await tx.postMedia.deleteMany({ where: { postId: current.id } });
     await tx.postPlan.deleteMany({ where: { postId: current.id } });
+    await tx.postParticipant.deleteMany({ where: { postId: current.id } });
     const updated = await tx.post.update({
       where: { id: current.id },
       data: {
@@ -455,6 +501,7 @@ export async function updatePost(
         previewImage: preview ? { connect: { id: preview.id } } : { disconnect: true },
         media: { create: mediaRows(checked) },
         plans: { create: planRows(planIds) },
+        participants: { create: participantRows(participantIds) },
       },
       include: postInclude,
     });

@@ -3,6 +3,7 @@
  * convertido em HTML sanitizado no servidor; o navegador nunca envia HTML.
  */
 import { z } from "zod";
+import { postPeopleSchema } from "#src/participants";
 import { mediaStatusSchema } from "#src/media";
 
 export const POST_MESSAGES = {
@@ -84,6 +85,9 @@ export const postInputSchema = z.object({
   body: z.string().max(POST_BODY_MAX, POST_MESSAGES.bodyTooLong),
   visibility: postVisibilitySchema,
   rating: postRatingSchema,
+  /** Quem aparece (§15.1). Com outras pessoas, ao menos uma autorização ativa em participantIds. */
+  people: postPeopleSchema.default("NO_OTHERS"),
+  participantIds: z.array(z.uuid()).max(20).default([]),
   previewTitle: optionalText(120, POST_MESSAGES.previewTitleTooLong),
   previewText: optionalText(280, POST_MESSAGES.previewTextTooLong),
   /** Imagem de prévia (purpose POST_PREVIEW, bucket público). */
@@ -139,6 +143,8 @@ export const ownPostSchema = z.object({
   previewImage: imageRefSchema.nullable(),
   media: z.array(ownPostMediaSchema),
   planIds: z.array(z.uuid()),
+  people: postPeopleSchema,
+  participantIds: z.array(z.uuid()),
   scheduledAt: z.iso.datetime().nullable(),
   publishedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),

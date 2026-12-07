@@ -2,6 +2,7 @@ import {
   acceptContentPolicyRequestSchema,
   contentPolicyStatusSchema,
   creatorPostsQuerySchema,
+  createParticipantRequestSchema,
   creatorPostsResponseSchema,
   handleSchema,
   mediaUrlQuerySchema,
@@ -10,14 +11,19 @@ import {
   ownPostSchema,
   ownPostsQuerySchema,
   ownPostsResponseSchema,
+  participantSchema,
+  participantsResponseSchema,
   postInputSchema,
   publicPostSchema,
   publishPostRequestSchema,
+  revokeParticipantResponseSchema,
 } from "@pc/contracts";
+import type { FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { NotFoundError, UnauthorizedError } from "../../shared/errors.js";
 import { requestMeta, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
+import { createParticipant, listParticipants, revokeParticipant } from "./participants.service.js";
 import { getPublicPost, listCreatorPosts, postMediaUrl, type AccessDeps } from "./posts.access.js";
 import {
   acceptContentPolicy,
@@ -40,6 +46,9 @@ function authOf(request: { auth: AuthContext | null }): AuthContext {
 
 const idParams = z.object({ id: z.uuid() });
 
+/** Limites das rotas do criador logado contam por usuário, não por IP. */
+const byUser = (request: FastifyRequest) => request.auth?.userId ?? request.ip;
+
 export const postsRoutes: FastifyPluginAsyncZod<{ deps: AccessDeps }> = async (app, { deps }) => {
   // --- Política de Conteúdo ---------------------------------------------------------------
 
@@ -60,6 +69,40 @@ export const postsRoutes: FastifyPluginAsyncZod<{ deps: AccessDeps }> = async (a
     },
     async (request) =>
       acceptContentPolicy(deps.prisma, authOf(request), request.body.version, requestMeta(request)),
+  );
+
+  // --- Pessoas que aparecem no conteúdo (§15.1) -------------------------------------------
+
+  app.get(
+    "/me/participants",
+    { preHandler: requireAuth, schema: { response: { 200: participantsResponseSchema } } },
+    async (request) => ({ participants: await listParticipants(deps.prisma, authOf(request)) }),
+  );
+
+  app.post(
+    "/me/participants",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 60, timeWindow: "1 hour", keyGenerator: byUser } },
+      schema: { body: createParticipantRequestSchema, response: { 201: participantSchema } },
+    },
+    async (request, reply) =>
+      reply
+        .code(201)
+        .send(
+          await createParticipant(deps.prisma, authOf(request), request.body, requestMeta(request)),
+        ),
+  );
+
+  app.post(
+    "/me/participants/:id/revoke",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 60, timeWindow: "1 hour", keyGenerator: byUser } },
+      schema: { params: idParams, response: { 200: revokeParticipantResponseSchema } },
+    },
+    async (request) =>
+      revokeParticipant(deps.prisma, authOf(request), request.params.id, requestMeta(request)),
   );
 
   // --- Posts do criador -------------------------------------------------------------------

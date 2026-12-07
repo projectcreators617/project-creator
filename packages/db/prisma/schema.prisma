@@ -500,6 +500,12 @@ enum PostRating {
   SENSITIVE
 }
 
+/// Quem aparece no post (§15.1). WITH_PARTICIPANTS exige autorizações ativas (PostParticipant).
+enum PostPeople {
+  NO_OTHERS
+  WITH_PARTICIPANTS
+}
+
 model Post {
   id             String         @id @default(uuid(7)) @db.Uuid
   creator        CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Restrict)
@@ -507,6 +513,7 @@ model Post {
   status         PostStatus     @default(DRAFT)
   visibility     PostVisibility @default(PUBLIC)
   rating         PostRating     @default(GENERAL)
+  people         PostPeople     @default(NO_OTHERS)
   title          String?
   /// Texto como o criador escreveu (marcação simples: parágrafos, **negrito**, _itálico_, listas).
   bodySource     String         @default("")
@@ -524,9 +531,10 @@ model Post {
   createdAt      DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
 
-  media   PostMedia[]
-  reports Report[]
-  plans   PostPlan[]
+  media        PostMedia[]
+  reports      Report[]
+  plans        PostPlan[]
+  participants PostParticipant[]
 
   @@index([creatorId, status, publishedAt])
   @@index([status, scheduledAt])
@@ -563,7 +571,20 @@ model ParticipantConsent {
   createdAt         DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
 
+  posts PostParticipant[]
+
   @@index([creatorId])
+}
+
+/// Pessoa autorizada que aparece num post. O banco recusa autorização de outro criador.
+model PostParticipant {
+  post      Post               @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId    String             @db.Uuid
+  consent   ParticipantConsent @relation(fields: [consentId], references: [id], onDelete: Restrict)
+  consentId String             @db.Uuid
+
+  @@id([postId, consentId])
+  @@index([consentId])
 }
 
 // ============================================================================

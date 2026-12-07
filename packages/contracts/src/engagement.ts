@@ -3,6 +3,7 @@
  */
 import { z } from "zod";
 import { creatorCardSchema } from "#src/discovery";
+import { postPeopleSchema } from "#src/participants";
 
 // --- Favoritos -------------------------------------------------------------------
 
@@ -178,6 +179,13 @@ export const adminReportSchema = reportTargetSummarySchema.extend({
   createdAt: z.iso.datetime(),
   /** Advertências que o criador já tem (§15.2). */
   creatorWarnings: z.number().int(),
+  /** Quem o criador declarou que aparece no post (§15.1). Só para a moderação. */
+  postPeople: z
+    .object({
+      people: postPeopleSchema,
+      participants: z.array(z.object({ name: z.string(), revoked: z.boolean() })),
+    })
+    .nullable(),
   decision: z
     .object({
       action: z.enum(["DISMISS", "REMOVE_POST", "WARN"]),

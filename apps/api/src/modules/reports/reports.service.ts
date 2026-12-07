@@ -163,7 +163,21 @@ export async function listReportsForReview(
     where: { status },
     orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
     take: ADMIN_REPORTS_MAX,
-    include: { ...targetInclude, resolvedBy: { select: { displayName: true } } },
+    include: {
+      ...targetInclude,
+      // Nomes de quem aparece no post: só a moderação vê (nunca o denunciante).
+      post: {
+        select: {
+          id: true,
+          title: true,
+          people: true,
+          participants: {
+            select: { consent: { select: { participantName: true, revokedAt: true } } },
+          },
+        },
+      },
+      resolvedBy: { select: { displayName: true } },
+    },
   });
   return {
     reports: rows.map((row) => ({
@@ -171,7 +185,7 @@ export async function listReportsForReview(
       protocol: row.protocol,
       targetType: row.targetType,
       creator: { handle: row.creator.handle, publicName: row.creator.publicName },
-      post: row.post,
+      post: row.post ? { id: row.post.id, title: row.post.title } : null,
       category: row.category,
       priority: row.priority,
       status: row.status,
@@ -179,6 +193,15 @@ export async function listReportsForReview(
       reporterKind: row.reporterUserId ? "USER" : "VISITOR",
       createdAt: row.createdAt.toISOString(),
       creatorWarnings: row.creator._count.warnings,
+      postPeople: row.post
+        ? {
+            people: row.post.people,
+            participants: row.post.participants.map(({ consent }) => ({
+              name: consent.participantName,
+              revoked: consent.revokedAt !== null,
+            })),
+          }
+        : null,
       decision:
         row.resolution && row.resolvedAt
           ? {

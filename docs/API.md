@@ -143,6 +143,9 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/me/notifications/{id}/read`                 | 200                    |
 | `POST`   | `/v1/me/notifications/read-all`                  | 200                    |
 | `GET`    | `/v1/me/notifications/unread-count`              | 200                    |
+| `GET`    | `/v1/me/participants`                            | 200                    |
+| `POST`   | `/v1/me/participants`                            | 201                    |
+| `POST`   | `/v1/me/participants/{id}/revoke`                | 200                    |
 | `GET`    | `/v1/me/plans`                                   | 200                    |
 | `POST`   | `/v1/me/plans`                                   | 201                    |
 | `PUT`    | `/v1/me/plans/{id}`                              | 200                    |
