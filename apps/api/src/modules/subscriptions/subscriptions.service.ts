@@ -277,7 +277,7 @@ async function pendingRenewalCharges(db: Db, subscriptionId: string) {
  * caminho, o provedor diz, e o pagamento fica marcado como excedente (devolvido ou na
  * conciliação, conforme a configuração).
  */
-async function cancelPendingRenewals(deps: SubscriptionDeps, subscriptionId: string) {
+export async function cancelPendingRenewals(deps: SubscriptionDeps, subscriptionId: string) {
   for (const charge of await pendingRenewalCharges(deps.prisma, subscriptionId)) {
     if (!charge.providerChargeId) continue;
     const result = await deps.provider.cancelCharge(charge.providerChargeId);

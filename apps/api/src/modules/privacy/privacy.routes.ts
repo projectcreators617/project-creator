@@ -8,7 +8,13 @@ import type { PrismaClient } from "@pc/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import type { StorageProvider } from "../../providers/storage/index.js";
 import { UnauthorizedError } from "../../shared/errors.js";
-import { requestMeta, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
+import {
+  clearSessionCookie,
+  requestMeta,
+  requireAuth,
+  type AuthContext,
+} from "../auth/auth.plugin.js";
+import { deleteOwnAccount, type AccountDeletionDeps } from "./account-deletion.service.js";
 import {
   dataExportDownloadUrl,
   listDataExports,
@@ -74,6 +80,31 @@ export const privacyRoutes: FastifyPluginAsyncZod<{
         requestMeta(request),
       );
       return { url };
+    },
+  );
+};
+
+/** Exclusão da conta pelo titular (§14). Precisa do provedor para parar as renovações. */
+export const accountDeletionRoutes: FastifyPluginAsyncZod<{
+  deps: AccountDeletionDeps;
+}> = async (app, { deps }) => {
+  app.post(
+    "/me/account/delete",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: "1 hour" } },
+      schema: {
+        body: z.object({
+          currentPassword: z.string().min(1).max(200),
+          confirmation: z.string().max(20),
+          code: z.string().max(40).optional(),
+        }),
+      },
+    },
+    async (request, reply) => {
+      await deleteOwnAccount(deps, authOf(request).userId, request.body, requestMeta(request));
+      clearSessionCookie(reply, deps.config);
+      return reply.code(204).send();
     },
   );
 };

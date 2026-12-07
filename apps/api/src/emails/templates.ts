@@ -404,3 +404,21 @@ export function dataExportReadyMessage(input: {
     footer: SECURITY_FOOTER,
   });
 }
+
+export function accountDeletedMessage(input: {
+  to: string;
+  displayName: string;
+  brandName: string;
+}): EmailMessage {
+  return render({
+    to: input.to,
+    subject: `Conta excluída — ${input.brandName}`,
+    greeting: `Olá, ${input.displayName}.`,
+    paragraphs: [
+      "Sua conta foi excluída a seu pedido. Seus dados pessoais foram anonimizados e você foi desconectado de todos os aparelhos.",
+      "Registros de pagamentos e repasses são mantidos pelo prazo exigido por lei, sem ligação com seu nome ou e-mail.",
+      "Este é o último e-mail que você recebe de nós.",
+    ],
+    footer: CREATOR_FOOTER,
+  });
+}

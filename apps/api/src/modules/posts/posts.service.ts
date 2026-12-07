@@ -296,7 +296,7 @@ function postData(input: PostInput) {
 }
 
 /** Marca como apagada a mídia que saiu do post (os arquivos saem depois da transação). */
-async function discardMedia(tx: Db, assets: MediaAsset[]): Promise<MediaAsset[]> {
+export async function discardMedia(tx: Db, assets: MediaAsset[]): Promise<MediaAsset[]> {
   const removable = assets.filter((asset) => asset.status !== "QUARANTINED");
   if (removable.length > 0) {
     await tx.mediaAsset.updateMany({
@@ -307,7 +307,7 @@ async function discardMedia(tx: Db, assets: MediaAsset[]): Promise<MediaAsset[]>
   return removable;
 }
 
-async function removeFiles(storage: StorageProvider, assets: MediaAsset[]) {
+export async function removeFiles(storage: StorageProvider, assets: MediaAsset[]) {
   for (const asset of assets) await removeObjects(storage, asset);
 }
 

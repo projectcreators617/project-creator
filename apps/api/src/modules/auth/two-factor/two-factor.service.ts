@@ -442,3 +442,24 @@ export async function regenerateRecoveryCodes(
     return codes;
   });
 }
+
+/**
+ * Confere (e consome) o segundo fator numa ação sensível fora do login, como excluir a conta.
+ * Falhas contam no mesmo bloqueio da verificação em duas etapas.
+ */
+export async function assertSecondFactor(
+  deps: AuthDeps,
+  userId: string,
+  code: string,
+  meta: RequestMeta,
+  now = new Date(),
+): Promise<void> {
+  await assertNotLocked(deps, THROTTLE.twoFactorAccount, userId, now);
+  const result = await deps.prisma.$transaction((tx) =>
+    consumeSecondFactor(deps, tx, userId, code, now),
+  );
+  if (!result) {
+    await registerFailure(deps, THROTTLE.twoFactorAccount, userId, meta, now);
+    throw invalidCode();
+  }
+}

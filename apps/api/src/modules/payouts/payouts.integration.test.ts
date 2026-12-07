@@ -504,3 +504,23 @@ describe("métricas e extrato do criador (§4.2)", () => {
     expect((await api(user, "GET", "/me/creator/statement")).statusCode).toBe(403);
   });
 });
+
+describe("exclusão da conta com dinheiro a receber", () => {
+  it("criador com saldo pendente não exclui a conta", async () => {
+    const { creator, codes } = await earningCreator();
+    expect((await creatorLedgerBalances(prisma, creator.creatorId)).pendingCents).toBeGreaterThan(
+      0,
+    );
+    const res = await api(creator, "POST", "/me/account/delete", {
+      currentPassword: PASSWORD,
+      confirmation: "EXCLUIR",
+      code: codes[0],
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().detail).toContain("dinheiro a receber");
+    const profile = await prisma.creatorProfile.findUniqueOrThrow({
+      where: { id: creator.creatorId },
+    });
+    expect(profile.status).toBe("ACTIVE");
+  });
+});
