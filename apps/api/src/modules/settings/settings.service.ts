@@ -1,4 +1,9 @@
-import { financeParametersSchema, type FinanceParameters } from "@pc/contracts";
+import {
+  financeParametersSchema,
+  riskParametersSchema,
+  type FinanceParameters,
+  type RiskParameters,
+} from "@pc/contracts";
 import { z } from "zod";
 import type { Db } from "../../shared/db.js";
 
@@ -27,6 +32,13 @@ export async function getFinanceParameters(db: Db): Promise<FinanceParameters> {
     throw new Error("Configuração finance.parameters ausente: rode `pnpm db:seed`.");
   }
   return financeParametersSchema.parse(setting.value);
+}
+
+/** Limites do antifraude (PlatformSetting `risk.parameters`, criado pelo seed:base). */
+export async function getRiskParameters(db: Db): Promise<RiskParameters> {
+  const setting = await db.platformSetting.findUnique({ where: { key: "risk.parameters" } });
+  if (!setting) throw new Error("Configuração risk.parameters ausente: rode `pnpm db:seed`.");
+  return riskParametersSchema.parse(setting.value);
 }
 
 const planLimitsSettingSchema = z.object({ maxActivePlans: z.number().int().min(1).max(50) });

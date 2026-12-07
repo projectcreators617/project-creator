@@ -23,6 +23,7 @@ import { sendSubscriptionEmails } from "./modules/subscriptions/subscription-not
 import { processPendingRefunds } from "./modules/refunds/refunds.service.js";
 import { runReconciliation } from "./modules/reconciliation/reconciliation.service.js";
 import { processPendingPayouts, releaseDueBalances } from "./modules/payouts/payouts.service.js";
+import { runRiskScan } from "./modules/risk/risk.service.js";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
 
@@ -180,6 +181,14 @@ async function main(): Promise<void> {
       provider: payments,
     });
     if (paid > 0) log.info({ jobId: job.id, paid }, "repasses pagos");
+  });
+
+  // Antifraude: padrões suspeitos viram alerta na fila da administração.
+  await boss.schedule(QUEUE.riskScan, "40 * * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.riskScan, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const opened = await runRiskScan(prisma);
+    if (opened > 0) log.warn({ jobId: job.id, opened }, "alertas de antifraude abertos");
   });
 
   log.info(

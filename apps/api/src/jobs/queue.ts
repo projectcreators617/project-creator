@@ -29,6 +29,8 @@ export const QUEUE = Object.freeze({
   balanceRelease: "balance-release",
   /** Repasses aprovados enviados ao provedor (T8). */
   payoutProcess: "payout-process",
+  /** Antifraude: procura padrões suspeitos e alerta a administração (T9). */
+  riskScan: "risk-scan",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });
@@ -124,7 +126,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       deadLetter: QUEUE.deadLetter,
     });
   }
-  for (const name of [QUEUE.balanceRelease, QUEUE.payoutProcess]) {
+  for (const name of [QUEUE.balanceRelease, QUEUE.payoutProcess, QUEUE.riskScan]) {
     if (!existing.has(name)) {
       await boss.createQueue(name, {
         retryLimit: 2,

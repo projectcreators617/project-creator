@@ -22,6 +22,7 @@ import {
   onSubscriptionPaymentChanged,
   transitionSubscription,
 } from "./subscription-transitions.js";
+import { assertCardCheckoutAllowed } from "../risk/risk.service.js";
 import { getFinanceParameters } from "../settings/settings.service.js";
 import { firstChargeRefundWindows } from "../refunds/refunds.service.js";
 import {
@@ -379,6 +380,7 @@ export async function startCheckout(
   const { plan, price } = await loadPlanForCheckout(deps.prisma, input.planId);
   if (plan.creator.userId === auth.userId) throw new DomainError(422, "subscription_self");
   if (!isSellable(plan)) throw new DomainError(409, "plan_unavailable");
+  if (input.method === "CARD") await assertCardCheckoutAllowed(deps.prisma, auth.userId);
 
   let subscription: SubscriptionModel;
   try {
