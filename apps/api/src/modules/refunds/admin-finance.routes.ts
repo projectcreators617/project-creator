@@ -21,6 +21,7 @@ import {
   resolveIssue,
   runReconciliation,
 } from "../reconciliation/reconciliation.service.js";
+import { recordAudit } from "../audit/audit.service.js";
 import { getAdminPayment, listAdminPayments } from "./admin-payments.service.js";
 import { adminRefundPayment, type RefundDeps } from "./refunds.service.js";
 
@@ -128,9 +129,23 @@ export const adminFinanceRoutes: FastifyPluginAsyncZod<{ deps: RefundDeps }> = a
         },
       },
     },
-    async (_request, reply) => {
+    async (request, reply) => {
+      if (!request.auth) throw new UnauthorizedError();
       void reply.header("cache-control", PRIVATE);
-      return runReconciliation(deps);
+      const report = await runReconciliation(deps);
+      // Ação manual da equipe: auditada como toda ação administrativa (§4.4).
+      await recordAudit(
+        deps.prisma,
+        {
+          action: "reconciliation.run.manual",
+          actorType: "ADMIN",
+          actorUserId: request.auth.userId,
+          resourceType: "Reconciliation",
+          after: { ...report },
+        },
+        requestMeta(request),
+      );
+      return report;
     },
   );
 };
