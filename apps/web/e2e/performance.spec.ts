@@ -89,8 +89,8 @@ for (const path of [...PAGES, "perfil"]) {
       type: "vitals",
       description: `${target}: LCP ${Math.round(vitals.lcp)} ms, CLS ${vitals.cls.toFixed(3)}, INP ${Math.round(vitals.inp)} ms`,
     });
-    console.log(
-      `[vitals] ${test.info().project.name} ${target}: LCP ${Math.round(vitals.lcp)} ms, CLS ${vitals.cls.toFixed(3)}, INP ${Math.round(vitals.inp)} ms`,
+    process.stdout.write(
+      `[vitals] ${test.info().project.name} ${target}: LCP ${Math.round(vitals.lcp)} ms, CLS ${vitals.cls.toFixed(3)}, INP ${Math.round(vitals.inp)} ms\n`,
     );
     expect(vitals.lcp, "LCP").toBeGreaterThan(0);
     expect(vitals.lcp, "LCP").toBeLessThan(BUDGET.lcp);
