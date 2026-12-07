@@ -33,6 +33,8 @@ export const QUEUE = Object.freeze({
   riskScan: "risk-scan",
   /** Gera as cópias de dados pedidas pelos titulares e apaga as vencidas (§14, a cada minuto). */
   dataExportRun: "data-export-run",
+  /** Limpeza diária de sessões, links e contadores vencidos (§14, minimização). */
+  dataRetention: "data-retention",
   /** Jobs que esgotaram as tentativas. Visível no admin (Fase 4); nunca descartado em silêncio. */
   deadLetter: "dead-letter",
 });

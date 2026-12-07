@@ -68,5 +68,4 @@ Estado: ✅ implementado e testado na Fase 1A · 🔜 planejado (fase indicada).
 ## Pendências conhecidas
 
 - Auditoria de dependências (`pnpm audit`) e varredura de segredos (gitleaks) no CI desde a Fase 5.
-- Limpeza periódica da tabela `AuthThrottle`.
 - Plano de resposta a incidentes (Fase 5).

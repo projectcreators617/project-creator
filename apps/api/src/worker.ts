@@ -25,6 +25,7 @@ import { runReconciliation } from "./modules/reconciliation/reconciliation.servi
 import { processPendingPayouts, releaseDueBalances } from "./modules/payouts/payouts.service.js";
 import { runRiskScan } from "./modules/risk/risk.service.js";
 import { processDataExports } from "./modules/privacy/data-export.service.js";
+import { runDataRetention } from "./modules/privacy/retention.service.js";
 import { BRAND } from "@pc/contracts";
 import { createEncryptor } from "./shared/security/index.js";
 import { REDACT_PATHS } from "./shared/logger.js";
@@ -215,6 +216,14 @@ async function main(): Promise<void> {
       log,
     });
     if (generated > 0) log.info({ jobId: job.id, generated }, "cópias de dados geradas");
+  });
+
+  // Minimização (§14): sessões, links e contadores vencidos saem uma vez por dia.
+  await boss.schedule(QUEUE.dataRetention, "50 3 * * *", null, { tz: "America/Sao_Paulo" });
+  await boss.work(QUEUE.dataRetention, { batchSize: 1 }, async ([job]) => {
+    if (!job) return;
+    const removed = await runDataRetention(prisma);
+    log.info({ jobId: job.id, ...removed }, "limpeza de dados vencidos");
   });
 
   log.info(
