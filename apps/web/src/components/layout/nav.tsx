@@ -51,6 +51,7 @@ export const CREATOR_NAV: readonly NavItem[] = [
 
 /** Painel administrativo (§4.4). A API exige papel administrativo e 2FA em cada rota. */
 export const ADMIN_NAV: readonly NavItem[] = [
+  { href: "/admin/usuarios", label: MESSAGES.layout.adminNav.users, icon: <IconUser /> },
   {
     href: "/admin/candidaturas",
     label: MESSAGES.layout.adminNav.applications,
