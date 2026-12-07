@@ -206,3 +206,28 @@ describe("seed:demo", () => {
     expect(again.plans).toEqual([]);
   });
 });
+
+describe("assinaturas de demonstração (Fase 3)", () => {
+  it("a conta de assinante fictícia assina três criadores fictícios pelo simulador, uma vez só", async () => {
+    const { SandboxPaymentProvider } =
+      await import("../providers/payments/sandbox-payment-provider.js");
+    const { seedDemoSubscriptions, DEMO_SUBSCRIBER_EMAIL } =
+      await import("./demo-subscriptions.js");
+    await seedDemo(prisma, { appEnv: "test", password: PASSWORD });
+    const provider = new SandboxPaymentProvider(prisma, "segredo-de-teste-do-simulador-123", null);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: DEMO_SUBSCRIBER_EMAIL } });
+    const before = await prisma.subscription.count({ where: { subscriberUserId: user.id } });
+    await seedDemoSubscriptions(prisma, provider);
+    await seedDemoSubscriptions(prisma, provider);
+    const subs = await prisma.subscription.findMany({
+      where: { subscriberUserId: user.id },
+      include: { payments: true },
+    });
+    expect(subs.length).toBe(Math.max(before, 3));
+    for (const sub of subs) {
+      expect(sub.status).toBe("ACTIVE");
+      expect(sub.isTest).toBe(true);
+      expect(sub.payments.every((p) => p.isTest && p.status === "CONFIRMED")).toBe(true);
+    }
+  });
+});
