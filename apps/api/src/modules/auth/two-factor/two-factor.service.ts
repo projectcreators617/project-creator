@@ -1,4 +1,5 @@
 import { BRAND } from "@pc/contracts";
+import { totpSecretContext } from "../../../shared/security/reencrypt.js";
 import type { User } from "@pc/db";
 import { z } from "zod";
 import { securityNoticeMessage } from "../../../emails/templates.js";
@@ -43,7 +44,7 @@ export const ADMIN_ROLES: ReadonlySet<User["role"]> = new Set(["ADMIN", "SUPER_A
 /** Tempo para digitar o código depois de acertar a senha. */
 export const CHALLENGE_TTL_MS = 5 * 60_000;
 const CHALLENGE_CONTEXT = "auth:2fa-challenge";
-const secretContext = (userId: string) => `auth:totp-secret:${userId}`;
+const secretContext = totpSecretContext;
 
 export const TWO_FACTOR_MESSAGES = {
   codeInvalid: "Código inválido. Confira o aplicativo autenticador e tente de novo.",

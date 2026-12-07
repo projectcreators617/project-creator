@@ -3,6 +3,7 @@
  * pendente → disponível (job de liberação, D33) → em repasse (pedido) → pago. Repasses são
  * simulados até a aprovação do fundador (isTest). Documento e chave Pix ficam cifrados.
  */
+import { payoutAccountContext } from "../../shared/security/reencrypt.js";
 import { randomUUID } from "node:crypto";
 import {
   maskCnpj,
@@ -57,7 +58,7 @@ const DAY_MS = 86_400_000;
 const OPEN: PayoutStatus[] = ["REQUESTED", "APPROVED", "PROCESSING"];
 const FINANCE_PATH = "/criador/financeiro";
 
-const encryptionContext = (creatorId: string) => `payout-account:${creatorId}`;
+const encryptionContext = payoutAccountContext;
 
 // --- Máscaras (a tela e a auditoria nunca veem documento ou chave inteiros) ------------------
 
