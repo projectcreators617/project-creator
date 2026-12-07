@@ -7,3 +7,7 @@ allowBuilds:
   prisma: true
 minimumReleaseAgeExclude:
   - "@hookform/resolvers@7.0.12"
+overrides:
+  # GHSA-7589-6fvf-x4pw (alta): effect vem do Prisma; forçar a versão corrigida até o
+  # Prisma depender dela diretamente. Remover quando `pnpm audit` passar sem isto.
+  effect: ">=3.22.1 <4"
