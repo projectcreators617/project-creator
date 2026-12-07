@@ -17,19 +17,19 @@ Estado: ✅ implementado e testado na Fase 1A · 🔜 planejado (fase indicada).
 
 ### Autenticação e contas (Fase 1A)
 
-|     | Ameaça                            | Controles                                                                                                                                                                                                                     |
-| --- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S   | Adivinhar ou reaproveitar senha   | ✅ argon2id (parâmetros mínimos da OWASP); política de senha com lista de senhas comuns e checagem contra e-mail e nome; bloqueio progressivo por conta e por IP (ADR 0011); 2FA por TOTP, obrigatória para admins (ADR 0010) |
-| S   | Roubo ou fixação de sessão        | ✅ cookie `HttpOnly`, `SameSite=Lax` e `__Host-`/`Secure` fora do ambiente local; o banco guarda só o hash do token; rotação a cada 24 h; login revoga a sessão anterior do navegador (ADR 0008)                              |
-| S   | Falsificar o IP de origem         | ✅ a API só confia em `X-Forwarded-For` vindo de proxies listados em `TRUST_PROXY`; o site só repassa IP de `CLIENT_IP_HEADER` (ADR 0012)                                                                                     |
-| T   | CSRF                              | ✅ `SameSite=Lax`, checagem de `Origin`/`Sec-Fetch-Site` e token CSRF por sessão (HMAC) em toda escrita                                                                                                                       |
-| T   | Reaproveitar links e códigos      | ✅ tokens de 256 bits guardados só como hash, uso único e prazo curto; nenhum código TOTP vale duas vezes                                                                                                                     |
-| R   | Negar uma ação feita              | ✅ `AuditLog` só aceita inserção (gatilho no banco bloqueia `UPDATE`, `DELETE` e `TRUNCATE`); registra ator, ação, IP, navegador e `requestId`                                                                                |
-| I   | Descobrir quais e-mails têm conta | ✅ cadastro, "esqueci a senha" e troca de e-mail respondem igual com ou sem conta; bloqueios iguais para e-mails inexistentes                                                                                                 |
-| I   | Dados sensíveis em logs           | ✅ cookies, `Authorization`, token CSRF, senhas, tokens, e-mails, CPF/CNPJ e códigos de 2FA são removidos dos logs; segredos de 2FA cifrados com AES-256-GCM e chave com versão (rotação)                                     |
-| I   | Ver dado de outra pessoa (IDOR)   | ✅ toda consulta filtra pelo usuário da sessão; sessão de outra pessoa responde 404                                                                                                                                           |
-| D   | Força bruta e spam de e-mails     | ✅ limite global por IP; limites mais rígidos em autenticação; teto de e-mails por destinatário sem mudar a resposta                                                                                                          |
-| E   | Ganhar papel de admin             | ✅ papel só muda no servidor; admin sem 2FA não acessa a área administrativa; o frontend nunca decide permissão                                                                                                               |
+|     | Ameaça                            | Controles                                                                                                                                                                                                                                                              |
+| --- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S   | Adivinhar ou reaproveitar senha   | ✅ argon2id (parâmetros mínimos da OWASP); política de senha com lista de senhas comuns e checagem contra e-mail e nome; bloqueio progressivo por conta e por IP (ADR 0011); 2FA por TOTP, obrigatória para admins (ADR 0010)                                          |
+| S   | Roubo ou fixação de sessão        | ✅ cookie `HttpOnly`, `SameSite=Lax` e `__Host-`/`Secure` fora do ambiente local; o banco guarda só o hash do token; rotação a cada 24 h; login revoga a sessão anterior do navegador (ADR 0008)                                                                       |
+| S   | Falsificar o IP de origem         | ✅ a API só confia em `X-Forwarded-For` vindo de proxies listados em `TRUST_PROXY`; o site só repassa IP de `CLIENT_IP_HEADER` (ADR 0012)                                                                                                                              |
+| T   | CSRF                              | ✅ `SameSite=Lax`, checagem de `Origin`/`Sec-Fetch-Site` e token CSRF por sessão (HMAC) em toda escrita                                                                                                                                                                |
+| T   | Reaproveitar links e códigos      | ✅ tokens de 256 bits guardados só como hash, uso único e prazo curto; nenhum código TOTP vale duas vezes                                                                                                                                                              |
+| R   | Negar uma ação feita              | ✅ `AuditLog` só aceita inserção (gatilho no banco bloqueia `UPDATE`, `DELETE` e `TRUNCATE`); registra ator, ação, IP, navegador e `requestId`                                                                                                                         |
+| I   | Descobrir quais e-mails têm conta | ✅ cadastro, "esqueci a senha" e troca de e-mail respondem igual com ou sem conta; bloqueios iguais para e-mails inexistentes                                                                                                                                          |
+| I   | Dados sensíveis em logs           | ✅ cookies, `Authorization`, token CSRF, senhas, tokens, e-mails, CPF/CNPJ e códigos de 2FA são removidos dos logs, e a URL registrada vai sem query string nem token de armazenamento (Fase 5); segredos de 2FA cifrados com AES-256-GCM e chave com versão (rotação) |
+| I   | Ver dado de outra pessoa (IDOR)   | ✅ toda consulta filtra pelo usuário da sessão; sessão de outra pessoa responde 404                                                                                                                                                                                    |
+| D   | Força bruta e spam de e-mails     | ✅ limite global por IP e por usuário logado (Fase 5); limites mais rígidos em autenticação; teto de e-mails por destinatário sem mudar a resposta                                                                                                                     |
+| E   | Ganhar papel de admin             | ✅ papel só muda no servidor; admin sem 2FA não acessa a área administrativa; o frontend nunca decide permissão                                                                                                                                                        |
 
 ### Mídia (Fase 2)
 
@@ -52,11 +52,11 @@ Estado: ✅ implementado e testado na Fase 1A · 🔜 planejado (fase indicada).
 
 ### Administração (Fase 4)
 
-|     | Ameaça                                        | Controles                                                          |
-| --- | --------------------------------------------- | ------------------------------------------------------------------ |
-| E   | Admin com permissão demais                    | 🔜 permissões granulares por ação, 2FA obrigatória (já vale na 1A) |
-| R   | Ação administrativa sem rastro                | 🔜 toda ação admin gera auditoria (testado como critério de saída) |
-| I   | Admin vendo dados financeiros sem necessidade | 🔜 acesso mínimo por papel; dados sensíveis cifrados               |
+|     | Ameaça                                        | Controles                                                                                   |
+| --- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| E   | Admin com permissão demais                    | ✅ papéis com permissões por ação (ADR 0028), conferidas na API; 2FA obrigatória            |
+| R   | Ação administrativa sem rastro                | ✅ toda rota admin que muda algo grava auditoria; teste quebra se surgir rota sem ela       |
+| I   | Admin vendo dados financeiros sem necessidade | ✅ acesso mínimo por papel; auditoria só para super administrador; dados sensíveis cifrados |
 
 ## Outras medidas da Fase 1A
 
@@ -67,6 +67,6 @@ Estado: ✅ implementado e testado na Fase 1A · 🔜 planejado (fase indicada).
 
 ## Pendências conhecidas
 
-- Varredura de segredos e auditoria de dependências no CI (PRODUCT_SPEC §13) ainda não estão no workflow.
+- Auditoria de dependências no CI desde a Fase 5. Varredura de segredos no CI ainda pendente.
 - Limpeza periódica da tabela `AuthThrottle`.
 - Plano de resposta a incidentes (Fase 5).

@@ -60,6 +60,11 @@ jobs:
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
 
+      # Auditoria de dependências (PRODUCT_SPEC §13): falha com vulnerabilidade alta ou crítica
+      # nas dependências de produção.
+      - name: Auditoria de dependências
+        run: pnpm audit --prod --audit-level high
+
       # .env descartável a partir do .env.example, com segredos aleatórios gerados na hora.
       - name: Preparar .env do CI
         run: pnpm setup:env
