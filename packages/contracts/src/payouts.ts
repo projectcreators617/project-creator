@@ -147,3 +147,53 @@ export type AdminPayout = z.infer<typeof adminPayoutSchema>;
 export const adminPayoutsQuerySchema = z.object({ status: payoutStatusSchema.optional() });
 export const adminPayoutsResponseSchema = z.object({ items: z.array(adminPayoutSchema) });
 export const adminPayoutRejectInputSchema = z.object({ reason: adminNoteSchema });
+
+// --- Métricas e extrato do criador (§4.2) -----------------------------------------------------
+
+export const CREATOR_METRICS_PERIODS = [7, 30, 90] as const;
+export const creatorMetricsQuerySchema = z.object({
+  days: z.enum(["7", "30", "90"]).default("30"),
+});
+
+export const creatorMetricsSchema = z.object({
+  days: z.number().int(),
+  /** Assinaturas com acesso agora (ativas, canceladas no fim do período e atrasadas). */
+  activeSubscribers: z.number().int(),
+  newSubscribers: z.number().int(),
+  canceledSubscribers: z.number().int(),
+  grossCents: z.number().int(),
+  feesCents: z.number().int(),
+  commissionCents: z.number().int(),
+  netCents: z.number().int(),
+  /** Devolvido no período (reembolsos e contestações). */
+  returnedCents: z.number().int(),
+  publishedPosts: z.number().int(),
+  /** Novas assinaturas por mês, últimos 6 meses (mês "AAAA-MM", fuso de São Paulo). */
+  growth: z.array(z.object({ month: z.string(), subscribers: z.number().int() })),
+  /** Inclui registros do ambiente de teste. */
+  includesTest: z.boolean(),
+});
+export type CreatorMetrics = z.infer<typeof creatorMetricsSchema>;
+
+export const statementEntrySchema = z.object({
+  paymentId: z.uuid(),
+  confirmedAt: z.iso.datetime(),
+  planName: z.string().nullable(),
+  method: z.enum(["PIX", "CARD"]),
+  status: z.enum(["CONFIRMED", "REFUNDED", "CHARGED_BACK"]),
+  grossCents: z.number().int(),
+  feeCents: z.number().int(),
+  commissionBasisPoints: z.number().int(),
+  commissionCents: z.number().int(),
+  netCents: z.number().int(),
+  /** Já liberado para o saldo disponível (D33). */
+  released: z.boolean(),
+  isTest: z.boolean(),
+});
+export type StatementEntry = z.infer<typeof statementEntrySchema>;
+export const statementQuerySchema = z.object({ cursor: z.uuid().optional() });
+export const statementResponseSchema = z.object({
+  entries: z.array(statementEntrySchema),
+  nextCursor: z.uuid().nullable(),
+});
+export type StatementResponse = z.infer<typeof statementResponseSchema>;
