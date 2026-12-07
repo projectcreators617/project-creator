@@ -16,6 +16,7 @@ import {
   type ContentPolicyStatus,
   type MediaUrlResponse,
   type OwnPlansResponse,
+  type ParticipantsResponse,
   type OwnPost,
   type PostInput,
 } from "@pc/contracts";
@@ -56,6 +57,8 @@ const formSchema = z.object({
   body: z.string().max(POST_BODY_MAX, POST_MESSAGES.bodyTooLong),
   visibility: z.enum(["PUBLIC", "ALL_SUBSCRIBERS", "PLANS"]),
   planIds: z.array(z.string()),
+  people: z.enum(["NO_OTHERS", "WITH_PARTICIPANTS"]),
+  participantIds: z.array(z.string()),
   rating: z.enum(["GENERAL", "SENSITIVE"]),
   previewTitle: z.string().trim().max(120, POST_MESSAGES.previewTitleTooLong),
   previewText: z.string().trim().max(280, POST_MESSAGES.previewTextTooLong),
@@ -94,15 +97,17 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
       body: initial?.body ?? "",
       visibility: initial?.visibility ?? "PUBLIC",
       planIds: initial?.planIds ?? [],
+      people: initial?.people ?? "NO_OTHERS",
+      participantIds: initial?.participantIds ?? [],
       rating: initial?.rating ?? "GENERAL",
       previewTitle: initial?.previewTitle ?? "",
       previewText: initial?.previewText ?? "",
       scheduleAt: "",
     },
   });
-  const [visibility, ...texts] = useWatch({
+  const [visibility, people, ...texts] = useWatch({
     control,
-    name: ["visibility", "title", "body", "previewTitle", "previewText"],
+    name: ["visibility", "people", "title", "body", "previewTitle", "previewText"],
   });
   const warnings = detectPersonalData(texts.join("\n"));
 
@@ -115,6 +120,8 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
       body: values.body,
       visibility: values.visibility,
       planIds: values.visibility === "PLANS" ? values.planIds : [],
+      people: values.people,
+      participantIds: values.people === "WITH_PARTICIPANTS" ? values.participantIds : [],
       rating: values.rating,
       previewTitle: values.previewTitle.trim() || null,
       previewText: values.previewText.trim() || null,
@@ -170,12 +177,16 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
         if (!post) router.replace(`/criador/posts/${saved.id}`);
         return;
       }
+      // O rascunho já existe: se a publicação falhar, recarregar a página não cria outro.
+      if (!post) window.history.replaceState(null, "", `/criador/posts/${saved.id}`);
       await api<OwnPost>(`/me/posts/${saved.id}/publish`, { body: { scheduledAt } });
       toast.show({ tone: "success", title: action === "publish" ? t.published : t.scheduled });
       router.push("/criador/posts");
     } catch (error) {
       setKycHint(error instanceof ApiError && error.code === "kyc_required");
-      setFormError(applyApiError(error, setError, [...FORM_FIELDS, "scheduleAt", "planIds"]));
+      setFormError(
+        applyApiError(error, setError, [...FORM_FIELDS, "scheduleAt", "planIds", "participantIds"]),
+      );
     } finally {
       setBusy(null);
     }
@@ -418,6 +429,35 @@ export function PostEditor({ initial }: { initial: OwnPost | null }) {
                 value={field.value}
                 onChange={field.onChange}
                 error={errors.planIds?.message}
+              />
+            )}
+          />
+        ) : null}
+        <Controller
+          control={control}
+          name="people"
+          render={({ field }) => (
+            <RadioGroup
+              name="post-people"
+              legend={t.people}
+              value={field.value}
+              onChange={(value) => field.onChange(value)}
+              options={[
+                { value: "NO_OTHERS", label: t.peopleNoOthers },
+                { value: "WITH_PARTICIPANTS", label: t.peopleWith, hint: t.peopleWithHint },
+              ]}
+            />
+          )}
+        />
+        {people === "WITH_PARTICIPANTS" ? (
+          <Controller
+            control={control}
+            name="participantIds"
+            render={({ field }) => (
+              <ParticipantPicker
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.participantIds?.message}
               />
             )}
           />
@@ -667,6 +707,78 @@ function PlanPicker({
           />
         ))
       )}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+    </fieldset>
+  );
+}
+
+const loadParticipants = () => api<ParticipantsResponse>("/me/participants");
+
+/**
+ * Pessoas autorizadas que aparecem no post (§15.1). Revogadas só aparecem se já estavam
+ * marcadas, para o criador poder tirá-las; a API recusa publicar com elas.
+ */
+function ParticipantPicker({
+  value,
+  onChange,
+  error,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+  error: string | undefined;
+}) {
+  const { data, failed, reload } = useLoader(loadParticipants);
+  const hintId = "post-participants-hint";
+  const errorId = "post-participants-error";
+  const shown = data?.participants.filter(
+    (participant) => !participant.revokedAt || value.includes(participant.id),
+  );
+  return (
+    <fieldset
+      className="flex flex-col gap-2.5"
+      aria-describedby={`${hintId}${error ? ` ${errorId}` : ""}`}
+      aria-invalid={error ? true : undefined}
+    >
+      <legend className="mb-1 text-sm font-semibold text-text">{t.participantsLegend}</legend>
+      <FieldHint id={hintId}>{t.participantsHint}</FieldHint>
+      {failed ? (
+        <Alert kind="error">
+          {t.participantsLoadError}{" "}
+          <Button variant="ghost" size="sm" onClick={reload}>
+            {MESSAGES.common.retry}
+          </Button>
+        </Alert>
+      ) : !shown ? (
+        <p className="text-sm text-text-muted">{t.participantsLoading}</p>
+      ) : shown.length === 0 ? (
+        <Alert kind="info">{t.participantsEmpty}</Alert>
+      ) : (
+        shown.map((participant) => (
+          <Checkbox
+            key={participant.id}
+            id={`post-participant-${participant.id}`}
+            label={
+              participant.revokedAt
+                ? `${participant.participantName} (${t.participantRevoked})`
+                : participant.participantName
+            }
+            checked={value.includes(participant.id)}
+            onChange={(event) =>
+              onChange(
+                event.target.checked
+                  ? [...value, participant.id]
+                  : value.filter((id) => id !== participant.id),
+              )
+            }
+          />
+        ))
+      )}
+      <Link
+        href="/criador/pessoas"
+        className="self-start text-sm font-semibold text-brand underline"
+      >
+        {t.participantsManage}
+      </Link>
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </fieldset>
   );

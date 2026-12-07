@@ -277,6 +277,7 @@ export const MESSAGES = {
       profile: "Perfil",
       kyc: "Verificação",
       moderation: "Moderação",
+      participants: "Pessoas autorizadas",
     },
     adminNav: {
       applications: "Candidaturas",
@@ -630,6 +631,32 @@ export const MESSAGES = {
     goApply: "Tornar-se criador",
     unavailable: "Seu perfil de criador está suspenso ou encerrado. Fale com o suporte.",
     loadError: "Não foi possível carregar seu perfil de criador.",
+    participants: {
+      title: "Pessoas autorizadas",
+      lead: "Registre aqui cada pessoa que dá para reconhecer nos seus posts. Ela precisa ter 18 anos ou mais e ter autorizado o uso da imagem. Guarde a autorização assinada: a plataforma pode pedi-la.",
+      formTitle: "Registrar uma pessoa",
+      nameLabel: "Nome completo da pessoa",
+      adultLabel: "Confirmo que esta pessoa tem 18 anos ou mais.",
+      authorizationLabel: "Confirmo que esta pessoa autorizou o uso da imagem dela nos meus posts.",
+      submit: "Registrar autorização",
+      created: "Autorização registrada.",
+      listTitle: "Autorizações",
+      loadError: "Não foi possível carregar as autorizações.",
+      empty: "Nenhuma autorização registrada.",
+      registeredAt: (date: string) => `Registrada em ${date}`,
+      revokedAt: (date: string) => `Revogada em ${date}`,
+      posts: (count: number) => (count === 1 ? "1 post" : `${count} posts`),
+      revoke: "Revogar",
+      revokeTitle: "Revogar a autorização?",
+      revokeBody: (name: string) =>
+        `Use quando ${name} pedir para sair dos seus posts. Os posts publicados com essa pessoa vão para o arquivo e os agendados voltam a rascunho. Não dá para desfazer: para publicar de novo com ela, registre uma nova autorização.`,
+      revokeConfirm: "Revogar autorização",
+      revoked: (count: number) =>
+        count === 0
+          ? "Autorização revogada."
+          : `Autorização revogada. ${count === 1 ? "1 post saiu" : `${count} posts saíram`} do ar.`,
+      cancel: "Cancelar",
+    },
     moderation: {
       title: "Moderação",
       lead: "Posts seus retirados pela moderação. Se acha que a retirada foi um engano, conteste dentro do prazo: outra pessoa da moderação revisa e responde por notificação.",
@@ -973,6 +1000,18 @@ export const MESSAGES = {
       plansEmpty: "Você ainda não tem planos.",
       plansCreate: "Criar um plano",
       planInactive: "desativado",
+      people: "Quem aparece neste post",
+      peopleNoOthers: "Só eu, ou nenhuma pessoa que dê para reconhecer",
+      peopleWith: "Outras pessoas também aparecem",
+      peopleWithHint:
+        "Toda pessoa que dê para reconhecer precisa ter 18 anos ou mais e ter autorizado o uso da imagem.",
+      participantsLegend: "Pessoas autorizadas que aparecem",
+      participantsHint: "Marque cada pessoa. O nome não aparece para quem vê o post.",
+      participantsLoading: "Carregando as pessoas autorizadas…",
+      participantsLoadError: "Não foi possível carregar as pessoas autorizadas.",
+      participantsEmpty: "Você ainda não registrou nenhuma autorização.",
+      participantsManage: "Registrar uma pessoa",
+      participantRevoked: "autorização revogada",
       rating: "Classificação",
       ratingGeneral: "Geral",
       ratingSensitive: "Sensível",
@@ -1190,6 +1229,10 @@ export const MESSAGES = {
       filter: "Situação",
       lead: "Mais urgente primeiro. Decida com motivo: o criador afetado recebe o motivo; quem denunciou recebe só o resultado. Para suspender ou banir a conta, use Usuários.",
       moderatorOnly: "Só a moderação e os super administradores decidem denúncias.",
+      postPeople: (names: string) => `Pessoas declaradas no post: ${names}.`,
+      postPeopleNone: "Declarado no post: só quem cria aparece, ou ninguém identificável.",
+      postPeopleMissing: "O criador declarou outras pessoas no post, sem autorização ligada.",
+      participantRevoked: "autorização revogada",
       warnings: (count: number) =>
         count === 0
           ? "Criador sem advertências"

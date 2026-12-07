@@ -131,6 +131,21 @@ function Queue() {
                 <p className="text-sm text-text-muted">
                   {t.reporter[report.reporterKind]} {t.warnings(report.creatorWarnings)}.
                 </p>
+                {report.postPeople ? (
+                  <p className="text-sm text-text-muted">
+                    {report.postPeople.people === "NO_OTHERS"
+                      ? t.postPeopleNone
+                      : report.postPeople.participants.length === 0
+                        ? t.postPeopleMissing
+                        : t.postPeople(
+                            report.postPeople.participants
+                              .map(({ name, revoked }) =>
+                                revoked ? `${name} (${t.participantRevoked})` : name,
+                              )
+                              .join(", "),
+                          )}
+                  </p>
+                ) : null}
                 {report.decision ? (
                   <p className="text-sm">
                     <span className="font-semibold">

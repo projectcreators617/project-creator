@@ -50,6 +50,11 @@ export const CREATOR_NAV: readonly NavItem[] = [
   { href: "/criador/financeiro", label: MESSAGES.layout.creatorNav.finance, icon: <IconWallet /> },
   { href: "/criador/perfil", label: MESSAGES.layout.creatorNav.profile, icon: <IconUser /> },
   { href: "/criador/verificacao", label: MESSAGES.layout.creatorNav.kyc, icon: <IconShield /> },
+  {
+    href: "/criador/pessoas",
+    label: MESSAGES.layout.creatorNav.participants,
+    icon: <IconUser />,
+  },
   { href: "/criador/moderacao", label: MESSAGES.layout.creatorNav.moderation, icon: <IconFlag /> },
 ];
 
