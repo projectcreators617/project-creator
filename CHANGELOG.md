@@ -10,6 +10,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 - **Cadastro só para convidados** (ADR 0035): o super administrador fecha o cadastro em Administração → Acesso, com motivo, e mantém a lista de e-mails convidados. Desligado por padrão.
 - `pnpm --filter @pc/api reapply-deletions`: depois de restaurar um backup, anonimiza de novo as contas excluídas depois dele (lista da auditoria do banco antigo ou dos logs). Simula por padrão. A exclusão de conta passa a gerar uma linha de log só com o id.
 - `docs/DEPLOY.md` (implantação sem depender de provedor, com SPF, DKIM e DMARC) e `docs/LAUNCH_CHECKLIST.md` (o que falta para o grupo convidado, para cobrar e para abrir ao público).
+- `docs/INFRA_PROVIDERS.md` (hospedagem, banco e e-mail) e `docs/SAFETY_PROVIDERS.md` (identidade, idade pelo ECA Digital e varredura de CSAM): comparativos só com páginas oficiais, para as decisões D61, D62, D65, D66, D67 e D73.
 
 ### Corrigido
 

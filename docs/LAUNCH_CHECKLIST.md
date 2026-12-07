@@ -50,3 +50,5 @@ O que falta para abrir ao grupo convidado e, depois, ao público. Cada linha diz
 - [ ] Textos legais finais (D70), encarregado de dados na Política de Privacidade (D71), retenção confirmada (D72).
 - [ ] Fluxo de direitos autorais com contranotificação (M3), depois do parecer jurídico.
 - [ ] Cadastro aberto (Administração → Acesso → Abrir para todos), com aprovação do fundador.
+
+Comparativos para apoiar as decisões: [INFRA_PROVIDERS.md](INFRA_PROVIDERS.md) (D60, D61, D62, D65), [SAFETY_PROVIDERS.md](SAFETY_PROVIDERS.md) (D66, D67, D73) e [PAYMENT_PROVIDERS.md](PAYMENT_PROVIDERS.md) (D39).
