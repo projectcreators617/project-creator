@@ -7,6 +7,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 ### Adicionado
 
 - **Conta → Privacidade:** o titular pede uma cópia dos dados (JSON completo e resumo em texto), gerada em segundo plano, avisada por e-mail e disponível por 7 dias; um pedido a cada 24 horas (`privacy.parameters`).
+- **Exclusão da conta** pelo titular, com anonimização dos dados pessoais e guarda dos registros financeiros (D72); criador com dinheiro a receber precisa pedir o repasse antes.
 - Limite de requisições por usuário logado em todas as rotas, além do limite por IP (`RATE_LIMIT_USER_PER_MINUTE`).
 - CI: auditoria de dependências de produção e varredura de segredos (gitleaks).
 

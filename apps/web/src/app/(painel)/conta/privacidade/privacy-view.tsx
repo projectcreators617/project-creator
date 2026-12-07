@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import type { DataExportFile, DataExportList, DataExportStatus } from "@pc/contracts";
 import { Button } from "@/components/ds/button";
 import {
@@ -14,7 +15,9 @@ import {
   type BadgeTone,
 } from "@/components/ds/display";
 import { SignedIn } from "@/components/signed-in";
-import { api, errorMessage } from "@/lib/api";
+import { Field } from "@/components/ui";
+import { api, ApiError, errorMessage } from "@/lib/api";
+import { useAuth, type CurrentUser } from "@/lib/auth-context";
 import { formatDateTime } from "@/lib/format";
 import { useLoader } from "@/lib/use-loader";
 import { MESSAGES } from "@/messages/pt-BR";
@@ -33,13 +36,14 @@ const loadExports = () => api<DataExportList>("/me/data-exports");
 export function PrivacyView() {
   return (
     <SignedIn>
-      {() => (
+      {(user) => (
         <div className="flex w-full max-w-3xl flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="font-display text-title-md font-bold">{t.title}</h1>
             <p className="text-text-muted">{t.lead}</p>
           </div>
           <DataExportSection />
+          <DeleteAccountSection user={user} />
         </div>
       )}
     </SignedIn>
@@ -147,6 +151,90 @@ function DataExportSection() {
           )}
         </>
       )}
+    </Card>
+  );
+}
+
+function DeleteAccountSection({ user }: { user: CurrentUser }) {
+  const router = useRouter();
+  const { clear } = useAuth();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const code = String(form.get("code") ?? "").trim();
+    setPending(true);
+    setError(null);
+    setFieldErrors({});
+    try {
+      await api("/me/account/delete", {
+        method: "POST",
+        body: {
+          currentPassword: String(form.get("currentPassword") ?? ""),
+          confirmation: String(form.get("confirmation") ?? ""),
+          ...(code ? { code } : {}),
+        },
+      });
+      clear();
+      router.push("/");
+    } catch (caught) {
+      if (caught instanceof ApiError && Object.keys(caught.fieldErrors).length > 0) {
+        setFieldErrors(caught.fieldErrors);
+      } else {
+        setError(errorMessage(caught));
+      }
+      setPending(false);
+    }
+  }
+
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <h2 className="font-display text-base font-bold">{t.deleteTitle}</h2>
+        <p className="text-sm text-text-muted">{t.deleteLead}</p>
+        <ul className="list-disc pl-5 text-sm">
+          {t.deleteConsequences.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
+      {error ? <Alert kind="error">{error}</Alert> : null}
+      <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <Field
+          id="delete-password"
+          name="currentPassword"
+          type="password"
+          autoComplete="current-password"
+          label={t.currentPassword}
+          error={fieldErrors.currentPassword}
+          required
+        />
+        {user.twoFactorEnabled ? (
+          <Field
+            id="delete-code"
+            name="code"
+            autoComplete="one-time-code"
+            label={t.code}
+            hint={t.codeHint}
+            error={fieldErrors.code}
+            required
+          />
+        ) : null}
+        <Field
+          id="delete-confirmation"
+          name="confirmation"
+          autoComplete="off"
+          label={t.confirmation}
+          error={fieldErrors.confirmation}
+          required
+        />
+        <Button type="submit" variant="danger" className="self-start" loading={pending}>
+          {t.deleteSubmit}
+        </Button>
+      </form>
     </Card>
   );
 }

@@ -337,6 +337,20 @@ export const MESSAGES = {
       FAILED: "Falhou: peça de novo",
       EXPIRED: "Vencida",
     },
+    deleteTitle: "Excluir conta",
+    deleteLead: "A exclusão não pode ser desfeita. Antes, se quiser, peça a cópia dos seus dados.",
+    deleteConsequences: [
+      "Seu nome, e-mail e data de nascimento são apagados e você sai de todos os aparelhos.",
+      "Suas assinaturas deixam de renovar.",
+      "Se você é criador, seus posts e planos saem do ar, o perfil fica fechado e seus assinantes mantêm o acesso até o fim do período já pago.",
+      "Registros de pagamentos e repasses ficam guardados pelo prazo exigido por lei, sem seu nome ou e-mail.",
+      "Criadores com dinheiro a receber precisam pedir o repasse antes.",
+    ],
+    currentPassword: "Senha atual",
+    code: "Código da verificação em duas etapas",
+    codeHint: "Do aplicativo autenticador ou um código de recuperação.",
+    confirmation: "Para confirmar, digite EXCLUIR",
+    deleteSubmit: "Excluir minha conta",
   },
   engagement: {
     favorites: {
