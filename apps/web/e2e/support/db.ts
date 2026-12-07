@@ -170,3 +170,11 @@ export async function removeByModeration(
   });
   return protocol;
 }
+
+/** Desliga o cadastro só para convidados (o banco de teste é compartilhado pela suíte). */
+export async function resetInviteOnly(): Promise<void> {
+  await testDb().featureFlag.updateMany({
+    where: { key: "signup_invite_only" },
+    data: { enabled: false },
+  });
+}

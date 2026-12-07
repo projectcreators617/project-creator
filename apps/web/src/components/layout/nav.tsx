@@ -80,4 +80,5 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { href: "/admin/jobs", label: MESSAGES.layout.adminNav.jobs, icon: <IconBell /> },
   { href: "/admin/auditoria", label: MESSAGES.layout.adminNav.audit, icon: <IconSearch /> },
   { href: "/admin/equipe", label: MESSAGES.layout.adminNav.staff, icon: <IconShield /> },
+  { href: "/admin/acesso", label: MESSAGES.layout.adminNav.access, icon: <IconLock /> },
 ];
