@@ -18,6 +18,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  secrets:
+    name: Varredura de segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Histórico completo: o gitleaks confere os commits do push ou do PR, não só o último.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Ação oficial do gitleaks (v3, conferida no README em 2026-12-07). Conta pessoal: sem
+      # GITLEAKS_LICENSE. Comentários em PR desligados para o token continuar só de leitura.
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
   verify:
     name: Lint, tipos, testes e E2E
     runs-on: ubuntu-latest
