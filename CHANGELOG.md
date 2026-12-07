@@ -2,6 +2,19 @@
 
 Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Ainda não há versões publicadas.
 
+## [Não publicado] — Fase 5: endurecimento (em andamento)
+
+### Adicionado
+
+- **Conta → Privacidade:** o titular pede uma cópia dos dados (JSON completo e resumo em texto), gerada em segundo plano, avisada por e-mail e disponível por 7 dias; um pedido a cada 24 horas (`privacy.parameters`).
+- Limite de requisições por usuário logado em todas as rotas, além do limite por IP (`RATE_LIMIT_USER_PER_MINUTE`).
+- CI: auditoria de dependências de produção e varredura de segredos (gitleaks).
+
+### Corrigido
+
+- Logs da API sem query string nem token de armazenamento na URL (a busca do painel podia levar e-mail ao log).
+- Dependência `effect` (usada pelo Prisma) forçada para versão sem a vulnerabilidade GHSA-7589-6fvf-x4pw.
+
 ## [Não publicado] — Fase 4: administração e moderação (aprovada em 07/12/2026)
 
 ### Adicionado

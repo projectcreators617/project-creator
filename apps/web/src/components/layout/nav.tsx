@@ -3,6 +3,7 @@
  * os seus (ex.: Fase 2 traz posts e planos para o criador).
  */
 import {
+  IconLock,
   IconBell,
   IconFlag,
   IconPercent,
@@ -33,6 +34,7 @@ export const SUBSCRIBER_NAV: readonly NavItem[] = [
     icon: <IconTag />,
   },
   { href: "/conta/denuncias", label: MESSAGES.layout.subscriberNav.reports, icon: <IconFlag /> },
+  { href: "/conta/privacidade", label: MESSAGES.layout.subscriberNav.privacy, icon: <IconLock /> },
   {
     href: "/conta/criador",
     label: MESSAGES.layout.subscriberNav.becomeCreator,

@@ -35,9 +35,13 @@ Não há cookies de análise, publicidade ou terceiros. Por isso não há banner
 - CPF, dados bancários e documentos só serão pedidos a criadores, quando forem necessários (KYC e repasses, Fases 2 e 3). Ficarão cifrados no nível da aplicação.
 - Assinantes vão aparecer para o criador apenas pelo nome de exibição.
 
+## Cópia dos dados (Fase 5)
+
+Em Conta → Privacidade o titular pede uma cópia de tudo o que a plataforma guarda sobre ele. Um job gera dois arquivos no armazenamento privado: JSON completo e resumo em texto. O titular é avisado por e-mail e baixa pelo painel, logado, com link assinado de 5 minutos. Os arquivos são apagados depois do prazo de `privacy.parameters.exportRetentionDays` (7 dias); um novo pedido só depois de `exportCooldownHours` (24 h). Ficam de fora segredos (hash de senha, tokens, 2FA) e dados de recebimento completos (só a versão mascarada). Pedido e download ficam na auditoria.
+
 ## Ainda não implementado
 
-- **Direitos do titular pelo painel:** exportação, correção e exclusão com anonimização. Hoje o usuário já consegue trocar o e-mail e a senha e encerrar sessões.
+- **Direitos do titular pelo painel:** correção e exclusão com anonimização. Hoje o usuário já consegue trocar o e-mail e a senha, encerrar sessões e pedir a cópia dos dados (Conta → Privacidade).
 - **Limpeza automática** de sessões expiradas, tokens vencidos e contadores de bloqueio.
 - **Encarregado de dados e canal de contato** (D71), exibidos na Política de Privacidade.
 - **Textos legais finais**, revisados pelo jurídico (Fase 6).

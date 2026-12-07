@@ -266,6 +266,7 @@ export const MESSAGES = {
       notifications: "Notificações",
       subscriptions: "Assinaturas",
       reports: "Minhas denúncias",
+      privacy: "Privacidade",
       becomeCreator: "Tornar-se criador",
     },
     creatorNav: {
@@ -313,6 +314,29 @@ export const MESSAGES = {
     becomeCreatorTitle: "Você cria conteúdo?",
     becomeCreatorLead: "Envie uma candidatura para publicar e, em breve, receber de quem assina.",
     becomeCreator: "Quero ser criador",
+  },
+  privacy: {
+    title: "Privacidade",
+    lead: "Você pode pedir uma cópia de todos os dados que guardamos sobre você (LGPD, art. 18).",
+    exportTitle: "Cópia dos seus dados",
+    exportLead:
+      "A cópia vem em dois arquivos: um completo, em JSON, e um resumo em texto para ler. Ela fica pronta em alguns minutos e avisamos por e-mail.",
+    request: "Pedir cópia dos dados",
+    requested: "Pedido registrado. Avisamos por e-mail quando a cópia estiver pronta.",
+    nextAt: (when: string) => `Você poderá fazer um novo pedido a partir de ${when}.`,
+    empty: "Você ainda não pediu nenhuma cópia.",
+    historyTitle: "Pedidos recentes",
+    requestedAt: (when: string) => `Pedido em ${when}`,
+    availableUntil: (when: string) => `Disponível até ${when}`,
+    downloadJson: "Baixar JSON completo",
+    downloadText: "Baixar resumo em texto",
+    loadError: "Não foi possível carregar seus pedidos.",
+    status: {
+      PENDING: "Em preparo",
+      READY: "Pronta",
+      FAILED: "Falhou: peça de novo",
+      EXPIRED: "Vencida",
+    },
   },
   engagement: {
     favorites: {
