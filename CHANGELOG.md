@@ -9,6 +9,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 - **Conta → Privacidade:** o titular pede uma cópia dos dados (JSON completo e resumo em texto), gerada em segundo plano, avisada por e-mail e disponível por 7 dias; um pedido a cada 24 horas (`privacy.parameters`).
 - **Exclusão da conta** pelo titular, com anonimização dos dados pessoais e guarda dos registros financeiros (D72); criador com dinheiro a receber precisa pedir o repasse antes.
 - Limpeza diária de sessões, links de uso único, contadores de bloqueio e chaves de idempotência vencidos.
+- **Contestação da retirada** (ADR 0033): o criador contesta um post retirado em Painel → Moderação, dentro do prazo configurado; outra pessoa da moderação decide em Administração → Contestações e pode devolver o post ao ar.
 - Interface de verificação de idade (`AgeVerificationProvider`, §15.1) com implementação sandbox de autodeclaração; o método confiável depende da D73.
 - Envio de e-mails em paralelo no worker, com esvaziamento de acúmulo (corrige o atraso que derrubava os E2E na primeira execução).
 - Limite de requisições por usuário logado em todas as rotas, além do limite por IP (`RATE_LIMIT_USER_PER_MINUTE`).
@@ -17,6 +18,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 ### Corrigido
 
 - Logs da API sem query string nem token de armazenamento na URL (a busca do painel podia levar e-mail ao log).
+- O worker caía ao iniciar porque a fila de limpeza diária não era criada; agora toda fila declarada é criada e um teste confere.
 - Dependência `effect` (usada pelo Prisma) forçada para versão sem a vulnerabilidade GHSA-7589-6fvf-x4pw.
 
 ## [Não publicado] — Fase 4: administração e moderação (aprovada em 07/12/2026)

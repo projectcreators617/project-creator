@@ -507,6 +507,10 @@ erDiagram
 - **`Payout`**: repasse com a reserva no ledger desde o pedido; um aberto por criador (índice parcial); cada estado com seus dados (CHECK: pago com data e lançamento, recusado com motivo, falha com motivo, recusado/falha com o estorno da reserva). `pc_payout_guard`: só para os dados de recebimento atuais do próprio criador, dados centrais imutáveis, transições válidas, terminado não muda. Nunca apagado.
 - **`Payment.balanceReleasedAt` / `releaseTransactionId`**: liberação do saldo (D33), juntos, só em cobrança confirmada, uma vez (`pc_payment_release_guard`).
 
+### Contestação de retirada (Fase 5)
+
+- **`ModerationAppeal`**: uma por denúncia que retirou um post (`reportId` único), com motivo de 10 a 2.000 caracteres. CHECK: pendente sem decisão; decidida com quem, quando e nota. `moderation_appeal_guard`: decidida não muda, e quem retirou o post não decide. `moderation_appeal_no_delete`: nunca apagada (ADR 0033).
+
 ## Bancos
 
 | Banco                  | Uso                                                                                                           |

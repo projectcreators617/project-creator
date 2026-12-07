@@ -33,5 +33,5 @@ A denúncia guarda a ação, a nota, quem decidiu e quando (CHECK no banco: deci
 
 ## Consequências
 
-- Contestação da retirada pelo criador (revisada por outro moderador), direitos autorais com contranotificação e moderação preventiva ficam para depois do MVP do painel.
-- Post retirado não volta pela tela; restaurar exige uma nova tarefa (junto com a contestação).
+- Contestação da retirada pelo criador: feita na Fase 5 (ADR 0033). Direitos autorais com contranotificação e moderação preventiva ficam para depois do MVP do painel.
+- Post retirado volta ao ar só pela contestação aceita (ADR 0033).
