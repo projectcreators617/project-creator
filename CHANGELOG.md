@@ -12,6 +12,8 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 - **Moderação das denúncias** (ADR 0030): a moderação descarta, retira o post do ar ou adverte o criador, sempre com motivo. O criador recebe o motivo; quem denunciou recebe o resultado. Advertências acumuladas ficam registradas, e o painel recomenda avaliar a suspensão ao chegar ao limite configurado (`moderation.parameters`).
 - **Administração → Assinaturas** (ADR 0031): busca de assinaturas com histórico de estados e cobranças, só consulta.
 - **Administração → Jobs com falha:** tarefas em segundo plano que esgotaram as tentativas, só com a mensagem do erro; o super administrador repete, com auditoria.
+- **Administração → Visão geral** (ADR 0032): assinantes, novas assinaturas, cancelamentos, churn, MRR, GMV, receita da plataforma e ARPU, globais ou de um criador, sem dados de teste por padrão.
+- **Administração → Auditoria:** registro somente leitura com filtros por ação, pessoa e item; só super administrador.
 
 ### Alterado
 

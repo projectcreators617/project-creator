@@ -54,6 +54,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 
 | Método   | Caminho                                       | Respostas documentadas |
 | -------- | --------------------------------------------- | ---------------------- |
+| `GET`    | `/v1/admin/audit`                             | 200                    |
 | `GET`    | `/v1/admin/commission`                        | 200                    |
 | `GET`    | `/v1/admin/commission/creators/{handle}`      | 200                    |
 | `PUT`    | `/v1/admin/commission/creators/{handle}`      | 200                    |
@@ -64,6 +65,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/admin/creator-invites`                   | 202                    |
 | `POST`   | `/v1/admin/jobs/{id}/retry`                   | 200                    |
 | `GET`    | `/v1/admin/jobs/failed`                       | 200                    |
+| `GET`    | `/v1/admin/metrics`                           | 200                    |
 | `GET`    | `/v1/admin/payments`                          | 200                    |
 | `POST`   | `/v1/admin/payments/{id}/refund`              | 200                    |
 | `GET`    | `/v1/admin/payouts`                           | 200                    |
