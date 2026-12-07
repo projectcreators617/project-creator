@@ -4,7 +4,7 @@ Plataforma brasileira de assinaturas para criadores. Leia antes de qualquer tare
 
 ## Fase atual
 
-**5 — endurecimento** (branch `feat/phase-5`, criada a partir da `feat/phase-4`). Fase 4 aprovada pelo fundador em 07/12/2026. Escopo: PRODUCT_SPEC §21 (Fase 5): revisão de §13 a §15, carga, acessibilidade, desempenho (§5.4), alertas, backups com restauração testada, runbooks e resposta a incidentes. Saída: relatório de segurança sem achados críticos ou altos abertos. Comparativo de provedores entregue ([docs/PAYMENT_PROVIDERS.md](docs/PAYMENT_PROVIDERS.md)); a escolha (D39) foi adiada pelo fundador. Avance só no que não depende do provedor (simulador, planos, ledger, estados da assinatura); nenhum adaptador real antes da decisão. `PAYMENTS_MODE=sandbox` sempre.
+**6 — lançamento controlado** (branch `feat/phase-6`, criada a partir da `feat/phase-5`). Fase 5 aprovada pelo fundador em 07/12/2026, com A1 (verificação de idade, D73) e A2 (CSAM, D67) registrados como bloqueadores da abertura. Escopo: PRODUCT_SPEC §21 (Fase 6): decisões abertas de DECISIONS §5 e §6, staging e produção, domínio e e-mail (SPF/DKIM/DMARC), provedores reais, textos legais finais, testes operacionais, lançamento para grupo convidado. Quase tudo depende do fundador: avance só no que não depende (código sem provedor, documentação, preparação). Nenhum adaptador real, conta externa ou contratação sem decisão. `PAYMENTS_MODE=sandbox` sempre; `live` só com aprovação explícita.
 
 GitHub: só a conta `projectcreators617` (repositório `projectcreators617/project-creator`). Push só com autorização do fundador.
 

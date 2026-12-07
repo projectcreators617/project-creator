@@ -13,7 +13,7 @@
 | Médio     | 4       | Infraestrutura de produção, encarregado de dados, direitos autorais, consentimento de participantes.  |
 | Baixo     | 4       |                                                                                                       |
 
-**O critério de saída não está cumprido ao pé da letra:** os dois altos são requisitos legais que só fecham com o provedor escolhido. Nenhum defeito de código alto ou crítico ficou aberto. Os dois altos precisam fechar antes de qualquer abertura ao público (Fase 6). Cabe ao fundador decidir se a Fase 5 fecha com eles registrados como bloqueadores da Fase 6.
+**O critério de saída não está cumprido ao pé da letra:** os dois altos são requisitos legais que só fecham com o provedor escolhido. Nenhum defeito de código alto ou crítico ficou aberto. Os dois altos precisam fechar antes de qualquer abertura ao público (Fase 6). **Decisão do fundador (07/12/2026):** a Fase 5 foi aprovada com A1 e A2 registrados como bloqueadores da abertura ao público na Fase 6.
 
 ## Corrigido na Fase 5
 

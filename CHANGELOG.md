@@ -2,7 +2,9 @@
 
 Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Ainda não há versões publicadas.
 
-## [Não publicado] — Fase 5: endurecimento (em andamento)
+## [Não publicado] — Fase 6: lançamento controlado (em andamento)
+
+## [Não publicado] — Fase 5: endurecimento (aprovada em 07/12/2026)
 
 ### Adicionado
 
