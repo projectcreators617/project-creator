@@ -277,13 +277,7 @@ async function pendingRenewalCharges(db: Db, subscriptionId: string) {
  * caminho, o provedor diz, e o pagamento fica marcado como excedente (devolvido ou na
  * conciliação, conforme a configuração).
  */
-export async function cancelSubscription(
-  deps: SubscriptionDeps,
-  auth: AuthContext,
-  subscriptionId: string,
-  meta: RequestMeta,
-): Promise<SubscriptionDetail> {
-  await userTransition(deps, auth, subscriptionId, "USER_CANCELED", meta);
+async function cancelPendingRenewals(deps: SubscriptionDeps, subscriptionId: string) {
   for (const charge of await pendingRenewalCharges(deps.prisma, subscriptionId)) {
     if (!charge.providerChargeId) continue;
     const result = await deps.provider.cancelCharge(charge.providerChargeId);
@@ -296,6 +290,48 @@ export async function cancelSubscription(
       }),
     );
   }
+}
+
+/**
+ * Criador suspenso (D53, ADR 0029): nenhuma renovação. Ativas passam a terminar no fim do
+ * período pago; em atraso (período não pago) terminam agora. Renovações Pix já geradas são
+ * canceladas no provedor. Devolve quantas assinaturas mudaram.
+ */
+export async function endCreatorSubscriptions(
+  deps: SubscriptionDeps,
+  creatorId: string,
+  actorUserId: string,
+  reason: string,
+  now = new Date(),
+): Promise<number> {
+  const open = await deps.prisma.subscription.findMany({
+    where: { creatorId, status: { in: ["ACTIVE", "PAST_DUE"] } },
+    select: { id: true },
+  });
+  for (const { id } of open) {
+    await deps.prisma.$transaction((tx) =>
+      transitionSubscription(tx, {
+        subscriptionId: id,
+        event: "CREATOR_SUSPENDED",
+        reason,
+        source: "ADMIN",
+        actorUserId,
+        occurredAt: now,
+      }),
+    );
+    await cancelPendingRenewals(deps, id);
+  }
+  return open.length;
+}
+
+export async function cancelSubscription(
+  deps: SubscriptionDeps,
+  auth: AuthContext,
+  subscriptionId: string,
+  meta: RequestMeta,
+): Promise<SubscriptionDetail> {
+  await userTransition(deps, auth, subscriptionId, "USER_CANCELED", meta);
+  await cancelPendingRenewals(deps, subscriptionId);
   return getOwnSubscription(deps, auth, subscriptionId);
 }
 

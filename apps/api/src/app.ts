@@ -29,6 +29,7 @@ import { reportsRoutes } from "./modules/reports/reports.routes.js";
 import { plansRoutes } from "./modules/plans/plans.routes.js";
 import { commissionRoutes } from "./modules/commission/commission.routes.js";
 import { staffRoutes } from "./modules/staff/staff.routes.js";
+import { adminUsersRoutes } from "./modules/admin-users/admin-users.routes.js";
 import { createKycProvider } from "./providers/kyc/kyc-provider.js";
 import { createPaymentProvider, type PaymentProvider } from "./providers/payments/index.js";
 import { ingestWebhook } from "./modules/payments/webhooks.service.js";
@@ -179,6 +180,9 @@ export async function buildApp(config: Config, options: BuildAppOptions) {
           deps: { prisma: deps.prisma, provider: payments },
         });
         await v1.register(payoutsRoutes, { deps: { ...deps, provider: payments } });
+        await v1.register(adminUsersRoutes, {
+          deps: { prisma: deps.prisma, provider: payments },
+        });
         if (deps.storage instanceof LocalStorageProvider) {
           await v1.register(localStorageRoutes, {
             storage: deps.storage,

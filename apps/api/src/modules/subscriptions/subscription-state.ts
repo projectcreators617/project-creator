@@ -23,7 +23,9 @@ export type SubscriptionEvent =
   /** Fim do período de uma assinatura cancelada. */
   | "PERIOD_ENDED"
   | "REFUNDED"
-  | "CHARGEBACK";
+  | "CHARGEBACK"
+  /** Criador suspenso (D53): sem renovação; quem pagou fica até o fim do período. */
+  | "CREATOR_SUSPENDED";
 
 /** Transições permitidas: evento → (estado de origem → estado de destino). */
 export const SUBSCRIPTION_TRANSITIONS: Readonly<
@@ -39,6 +41,7 @@ export const SUBSCRIPTION_TRANSITIONS: Readonly<
   PERIOD_ENDED: { CANCELED_AT_PERIOD_END: "EXPIRED" },
   REFUNDED: { ACTIVE: "REFUNDED", CANCELED_AT_PERIOD_END: "REFUNDED" },
   CHARGEBACK: { ACTIVE: "CHARGEBACK", CANCELED_AT_PERIOD_END: "CHARGEBACK" },
+  CREATOR_SUSPENDED: { ACTIVE: "CANCELED_AT_PERIOD_END", PAST_DUE: "EXPIRED" },
 };
 
 export class InvalidSubscriptionTransitionError extends Error {

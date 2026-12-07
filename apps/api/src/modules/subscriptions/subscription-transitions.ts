@@ -70,6 +70,11 @@ export async function transitionSubscription(
     case "USER_REACTIVATED":
       data.canceledAt = null;
       break;
+    case "CREATOR_SUSPENDED":
+      // D53: ativa termina no fim do período pago; em atraso termina agora.
+      if (to === "CANCELED_AT_PERIOD_END") data.canceledAt = at;
+      else data.endedAt = at;
+      break;
     case "FIRST_PAYMENT_FAILED":
     case "GRACE_ENDED":
     case "PERIOD_ENDED":

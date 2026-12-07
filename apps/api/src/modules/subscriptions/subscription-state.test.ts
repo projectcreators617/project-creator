@@ -36,6 +36,8 @@ const EXPECTED: [SubscriptionStatus, SubscriptionEvent, SubscriptionStatus][] = 
   ["CANCELED_AT_PERIOD_END", "REFUNDED", "REFUNDED"],
   ["ACTIVE", "CHARGEBACK", "CHARGEBACK"],
   ["CANCELED_AT_PERIOD_END", "CHARGEBACK", "CHARGEBACK"],
+  ["ACTIVE", "CREATOR_SUSPENDED", "CANCELED_AT_PERIOD_END"],
+  ["PAST_DUE", "CREATOR_SUSPENDED", "EXPIRED"],
 ];
 
 describe("máquina de estados da assinatura", () => {

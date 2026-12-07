@@ -34,11 +34,33 @@ const publicPostInclude = {
 
 type PublicPostRow = Prisma.PostGetPayload<{ include: typeof publicPostInclude }>;
 
-const publishedWhere = {
-  status: "PUBLISHED",
-  deletedAt: null,
-  creator: visibleCreatorWhere,
-} satisfies Prisma.PostWhereInput;
+/**
+ * Criador suspenso (D53, ADR 0029): some para todos, menos para quem ainda tem assinatura
+ * aberta com ele, que mantém o acesso até o fim do período pago. O direito a cada post
+ * exclusivo continua sendo conferido por `accessiblePlanIds`.
+ */
+function creatorVisibleTo(viewer: Viewer): Prisma.CreatorProfileWhereInput {
+  if (!viewer) return visibleCreatorWhere;
+  return {
+    OR: [
+      visibleCreatorWhere,
+      {
+        status: "SUSPENDED",
+        user: { deletedAt: null },
+        subscriptions: {
+          some: {
+            subscriberUserId: viewer,
+            status: { in: ["ACTIVE", "PAST_DUE", "CANCELED_AT_PERIOD_END"] },
+          },
+        },
+      },
+    ],
+  };
+}
+
+function publishedWhere(viewer: Viewer): Prisma.PostWhereInput {
+  return { status: "PUBLISHED", deletedAt: null, creator: creatorVisibleTo(viewer) };
+}
 
 /** O que o leitor pode ver de um criador: dono ou planos com acesso agora (§9.2). */
 export interface ViewerAccess {
@@ -136,13 +158,13 @@ export async function listCreatorPosts(
   before?: string,
 ): Promise<{ posts: PublicPost[]; nextBefore: string | null }> {
   const creator = await deps.prisma.creatorProfile.findFirst({
-    where: { handle: handle.toLowerCase(), ...visibleCreatorWhere },
+    where: { handle: handle.toLowerCase(), ...creatorVisibleTo(viewer) },
     select: { id: true, userId: true },
   });
   if (!creator) throw new NotFoundError();
   const rows = await deps.prisma.post.findMany({
     where: {
-      ...publishedWhere,
+      ...publishedWhere(viewer),
       creatorId: creator.id,
       ...(before ? { publishedAt: { lt: new Date(before) } } : {}),
     },
@@ -163,9 +185,9 @@ export async function listCreatorPosts(
   };
 }
 
-async function loadPublishedPost(db: Db, postId: string): Promise<PublicPostRow> {
+async function loadPublishedPost(db: Db, postId: string, viewer: Viewer): Promise<PublicPostRow> {
   const post = await db.post.findFirst({
-    where: { id: postId, ...publishedWhere },
+    where: { id: postId, ...publishedWhere(viewer) },
     include: publicPostInclude,
   });
   // Rascunho, agendado, arquivado, removido ou apagado: 404 para todos.
@@ -178,7 +200,7 @@ export async function getPublicPost(
   viewer: Viewer,
   postId: string,
 ): Promise<PublicPost> {
-  const post = await loadPublishedPost(deps.prisma, postId);
+  const post = await loadPublishedPost(deps.prisma, postId, viewer);
   const access = await resolveViewerAccess(deps.prisma, viewer, post.creator);
   return toPublicPost(deps, access, post, await getMediaLimits(deps.prisma));
 }
@@ -194,7 +216,7 @@ export async function postMediaUrl(
   mediaId: string,
   variant: MediaVariant,
 ) {
-  const post = await loadPublishedPost(deps.prisma, postId);
+  const post = await loadPublishedPost(deps.prisma, postId, viewer);
   const item = post.media.find(({ media }) => media.id === mediaId);
   if (!item) throw new NotFoundError();
   const access = await resolveViewerAccess(deps.prisma, viewer, post.creator);
