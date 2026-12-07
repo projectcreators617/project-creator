@@ -1,7 +1,9 @@
 import {
   financeParametersSchema,
+  moderationParametersSchema,
   riskParametersSchema,
   type FinanceParameters,
+  type ModerationParameters,
   type RiskParameters,
 } from "@pc/contracts";
 import { z } from "zod";
@@ -64,4 +66,11 @@ export async function getSandboxPaymentsSetting(db: Db): Promise<SandboxPayments
   const setting = await db.platformSetting.findUnique({ where: { key: "payments.sandbox" } });
   if (!setting) throw new Error("Configuração payments.sandbox ausente: rode `pnpm db:seed`.");
   return sandboxPaymentsSettingSchema.parse(setting.value);
+}
+
+/** Limites da moderação (PlatformSetting `moderation.parameters`, §15.2). */
+export async function getModerationParameters(db: Db): Promise<ModerationParameters> {
+  const setting = await db.platformSetting.findUnique({ where: { key: "moderation.parameters" } });
+  if (!setting) throw new Error("Configuração moderation.parameters ausente: rode `pnpm db:seed`.");
+  return moderationParametersSchema.parse(setting.value);
 }

@@ -130,7 +130,7 @@ export async function createReport(
 }
 
 const targetInclude = {
-  creator: { select: { handle: true, publicName: true } },
+  creator: { select: { handle: true, publicName: true, _count: { select: { warnings: true } } } },
   post: { select: { id: true, title: true } },
 } satisfies Prisma.ReportInclude;
 
@@ -145,7 +145,7 @@ export async function listMyReports(db: Db, userId: string): Promise<MyReportsRe
     reports: rows.map((row) => ({
       protocol: row.protocol,
       targetType: row.targetType,
-      creator: row.creator,
+      creator: { handle: row.creator.handle, publicName: row.creator.publicName },
       post: row.post,
       category: row.category,
       status: row.status,
@@ -163,14 +163,14 @@ export async function listReportsForReview(
     where: { status },
     orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
     take: ADMIN_REPORTS_MAX,
-    include: targetInclude,
+    include: { ...targetInclude, resolvedBy: { select: { displayName: true } } },
   });
   return {
     reports: rows.map((row) => ({
       id: row.id,
       protocol: row.protocol,
       targetType: row.targetType,
-      creator: row.creator,
+      creator: { handle: row.creator.handle, publicName: row.creator.publicName },
       post: row.post,
       category: row.category,
       priority: row.priority,
@@ -178,6 +178,16 @@ export async function listReportsForReview(
       description: row.description,
       reporterKind: row.reporterUserId ? "USER" : "VISITOR",
       createdAt: row.createdAt.toISOString(),
+      creatorWarnings: row.creator._count.warnings,
+      decision:
+        row.resolution && row.resolvedAt
+          ? {
+              action: row.resolution,
+              note: row.resolutionNote ?? "",
+              decidedBy: row.resolvedBy?.displayName ?? null,
+              decidedAt: row.resolvedAt.toISOString(),
+            }
+          : null,
     })),
   };
 }

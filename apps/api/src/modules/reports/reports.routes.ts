@@ -4,11 +4,21 @@ import {
   createReportRequestSchema,
   createReportResponseSchema,
   myReportsResponseSchema,
+  reportDecisionInputSchema,
+  reportDecisionResponseSchema,
 } from "@pc/contracts";
+import { z } from "zod";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import type { Db } from "../../shared/db.js";
+import type { PrismaClient } from "@pc/db";
 import { UnauthorizedError } from "../../shared/errors.js";
-import { requestMeta, requireAdmin, requireAuth, type AuthContext } from "../auth/auth.plugin.js";
+import {
+  requestMeta,
+  requireAdmin,
+  requireAuth,
+  requirePermission,
+  type AuthContext,
+} from "../auth/auth.plugin.js";
+import { decideReport } from "./moderation.service.js";
 import { createReport, listMyReports, listReportsForReview } from "./reports.service.js";
 
 function authOf(request: { auth: AuthContext | null }): AuthContext {
@@ -16,7 +26,7 @@ function authOf(request: { auth: AuthContext | null }): AuthContext {
   return request.auth;
 }
 
-export const reportsRoutes: FastifyPluginAsyncZod<{ deps: { prisma: Db } }> = async (
+export const reportsRoutes: FastifyPluginAsyncZod<{ deps: { prisma: PrismaClient } }> = async (
   app,
   { deps },
 ) => {
@@ -57,6 +67,29 @@ export const reportsRoutes: FastifyPluginAsyncZod<{ deps: { prisma: Db } }> = as
     async (request, reply) => {
       void reply.header("cache-control", "private, no-store");
       return listReportsForReview(deps.prisma, request.query.status);
+    },
+  );
+
+  app.post(
+    "/admin/reports/:id/decision",
+    {
+      preHandler: requirePermission("moderation.act"),
+      config: { rateLimit: { max: 120, timeWindow: "1 hour" } },
+      schema: {
+        params: z.object({ id: z.uuid() }),
+        body: reportDecisionInputSchema,
+        response: { 200: reportDecisionResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      void reply.header("cache-control", "private, no-store");
+      return decideReport(
+        deps.prisma,
+        authOf(request),
+        request.params.id,
+        request.body,
+        requestMeta(request),
+      );
     },
   );
 };
