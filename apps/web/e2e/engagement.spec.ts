@@ -93,7 +93,7 @@ test("favoritos, denúncias com protocolo, central de notificações e fila da e
   await expectNoSeriousA11yViolations(page);
   expect(errors).toEqual([]);
 
-  // 3) Equipe vê as duas denúncias na fila (só leitura nesta fase).
+  // 3) Moderação vê as duas denúncias na fila e retira o post denunciado (ADR 0030).
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
   const adminEmail = await createVerifiedAccount(admin, "admin-denuncias");
@@ -105,5 +105,22 @@ test("favoritos, denúncias com protocolo, central de notificações e fila da e
   await expect(admin.getByText(visitorProtocol)).toBeVisible();
   await expect(admin.getByText(postProtocol)).toBeVisible();
   await expectNoSeriousA11yViolations(admin);
+
+  const card = admin.getByRole("listitem").filter({ hasText: postProtocol });
+  await card.getByRole("button", { name: "Decidir" }).click();
+  const decision = admin.getByRole("dialog", { name: `Decidir a denúncia ${postProtocol}` });
+  await decision.getByLabel("Decisão").selectOption("REMOVE_POST");
+  await decision.getByLabel("Também advertir o criador").check();
+  await decision.getByLabel("Motivo").fill("Pedido de pagamento fora da plataforma");
+  await expectNoSeriousA11yViolations(admin);
+  await decision.getByRole("button", { name: "Confirmar decisão" }).click();
+  await expect(admin.getByText("Denúncia decidida.")).toBeVisible();
+  await expect(admin.getByText(postProtocol)).toHaveCount(0);
   await adminContext.close();
+
+  // Quem denunciou vê o resultado; o post saiu do perfil.
+  await page.goto("/conta/denuncias");
+  await expect(main.getByText("Resolvida")).toBeVisible();
+  await page.goto(`/@${handle}`);
+  await expect(page.locator("article").filter({ hasText: postTitle })).toHaveCount(0);
 });

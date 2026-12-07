@@ -1116,8 +1116,36 @@ export const MESSAGES = {
     reports: {
       title: "Denúncias",
       filter: "Situação",
-      readOnly:
-        "Fila só para consulta nesta fase. Ações de moderação (ocultar, remover, advertir, suspender) chegam com o painel de moderação.",
+      lead: "Mais urgente primeiro. Decida com motivo: o criador afetado recebe o motivo; quem denunciou recebe só o resultado. Para suspender ou banir a conta, use Usuários.",
+      moderatorOnly: "Só a moderação e os super administradores decidem denúncias.",
+      warnings: (count: number) =>
+        count === 0
+          ? "Criador sem advertências"
+          : count === 1
+            ? "1 advertência"
+            : `${count} advertências`,
+      decide: "Decidir",
+      decisionTitle: (protocol: string) => `Decidir a denúncia ${protocol}`,
+      action: "Decisão",
+      actions: {
+        DISMISS: "Descartar (sem violação)",
+        REMOVE_POST: "Retirar o post do ar",
+        WARN: "Advertir o criador",
+      },
+      alsoWarn: "Também advertir o criador",
+      note: "Motivo",
+      noteHint: "O criador afetado recebe este motivo. Fica na auditoria.",
+      confirm: "Confirmar decisão",
+      cancel: "Cancelar",
+      decided: "Denúncia decidida.",
+      alsoResolved: (count: number) =>
+        count === 1
+          ? "Outra denúncia do mesmo post foi resolvida junto."
+          : `${count} outras denúncias do mesmo post foram resolvidas junto.`,
+      limitReached: (count: number) =>
+        `O criador chegou a ${count} advertências. Avalie a suspensão da conta em Usuários.`,
+      decidedBy: (action: string, who: string, when: string) => `${action}, por ${who} em ${when}.`,
+      someone: "alguém da equipe",
       loadError: "Não foi possível carregar as denúncias.",
       empty: "Nenhuma denúncia nesta situação.",
       priority: (value: number) => (value === 1 ? "Prioridade crítica" : `Prioridade ${value}`),
