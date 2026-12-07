@@ -108,6 +108,23 @@ export const changePasswordRequestSchema = z.object({
 });
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
+/** Campo opcional de formulário: vazio vale como "não mudar". */
+const optionalField = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
+/** Correção de dados pessoais pelo titular (§14): nome e data de nascimento, com a senha. */
+export const updateProfileRequestSchema = z
+  .object({
+    currentPassword: currentPasswordSchema,
+    displayName: optionalField(displayNameSchema),
+    birthDate: optionalField(birthDateSchema),
+  })
+  .refine((value) => value.displayName !== undefined || value.birthDate !== undefined, {
+    message: "Informe o nome ou a data de nascimento a corrigir.",
+    path: ["displayName"],
+  });
+export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
+
 export const changeEmailRequestSchema = z.object({
   newEmail: emailSchema,
   currentPassword: currentPasswordSchema,

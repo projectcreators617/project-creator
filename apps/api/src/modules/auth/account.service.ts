@@ -3,6 +3,7 @@ import type {
   ChangePasswordRequest,
   ResetPasswordRequest,
 } from "@pc/contracts";
+import { AUTH_MESSAGES, MIN_AGE_YEARS, ageOn, type UpdateProfileRequest } from "@pc/contracts";
 import type { User } from "@pc/db";
 import {
   emailChangeConfirmMessage,
@@ -13,7 +14,7 @@ import {
   passwordResetMessage,
 } from "../../emails/templates.js";
 import { enqueueEmail } from "../../jobs/email.job.js";
-import { addHours, formatDateTimeSaoPaulo } from "../../shared/dates.js";
+import { addHours, formatDateTimeSaoPaulo, todayInSaoPaulo } from "../../shared/dates.js";
 import type { Db, RequestMeta } from "../../shared/db.js";
 import { InvalidTokenError, UnauthorizedError, ValidationError } from "../../shared/errors.js";
 import { hashPassword, verifyPassword } from "../../shared/security/password.js";
@@ -40,6 +41,8 @@ export const ACCOUNT_MESSAGES = {
   currentPasswordIncorrect: "A senha atual está incorreta.",
   sameEmail: "Este já é o e-mail da sua conta.",
   samePassword: "A nova senha precisa ser diferente da atual.",
+  birthDateLocked:
+    "Sua identidade já foi verificada: para corrigir a data de nascimento, fale com o suporte.",
 } as const;
 
 function webUrl(deps: AuthDeps, path: string, token?: string): string {
@@ -386,6 +389,62 @@ async function confirmEmailChangeTx(
         resourceType: "User",
         resourceId: record.userId,
         after: { oldEmailMasked: maskEmail(oldEmail), newEmailMasked: maskEmail(record.newEmail) },
+      },
+      meta,
+    );
+  });
+}
+
+/**
+ * Correção de nome e data de nascimento pelo titular (§14), com a senha atual. A data continua
+ * exigindo 18 anos ou mais; criador com identidade verificada corrige a data pelo suporte
+ * (ela precisa bater com a verificação). A auditoria guarda só quais campos mudaram.
+ */
+export async function updateProfile(
+  deps: AuthDeps,
+  auth: { userId: string },
+  input: UpdateProfileRequest,
+  meta: RequestMeta,
+  now = new Date(),
+): Promise<void> {
+  const user = await findActiveUserById(deps.prisma, auth.userId);
+  if (!user) throw new UnauthorizedError();
+  await assertCurrentPassword(deps, user, input.currentPassword, meta);
+  const data: { displayName?: string; birthDate?: Date } = {};
+  if (input.displayName !== undefined && input.displayName !== user.displayName) {
+    data.displayName = input.displayName;
+  }
+  if (input.birthDate !== undefined) {
+    if (ageOn(input.birthDate, todayInSaoPaulo(now)) < MIN_AGE_YEARS) {
+      throw new ValidationError([{ field: "body.birthDate", message: AUTH_MESSAGES.underage }]);
+    }
+    const birthDate = new Date(`${input.birthDate}T00:00:00Z`);
+    if (birthDate.getTime() !== user.birthDate.getTime()) {
+      const verified = await deps.prisma.creatorProfile.findFirst({
+        where: { userId: user.id, kycApprovedAt: { not: null } },
+        select: { id: true },
+      });
+      if (verified) {
+        throw new ValidationError([
+          { field: "body.birthDate", message: ACCOUNT_MESSAGES.birthDateLocked },
+        ]);
+      }
+      data.birthDate = birthDate;
+    }
+  }
+  const fields = Object.keys(data);
+  if (fields.length === 0) return;
+  await deps.prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id }, data });
+    await recordAudit(
+      tx,
+      {
+        action: "account.profile.updated",
+        actorType: "USER",
+        actorUserId: user.id,
+        resourceType: "User",
+        resourceId: user.id,
+        after: { fields },
       },
       meta,
     );

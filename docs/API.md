@@ -93,6 +93,7 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/auth/password/change`                       | 200                    |
 | `POST`   | `/v1/auth/password/forgot`                       | 202                    |
 | `POST`   | `/v1/auth/password/reset`                        | 200                    |
+| `POST`   | `/v1/auth/profile`                               | 200                    |
 | `POST`   | `/v1/auth/register`                              | 202                    |
 | `POST`   | `/v1/auth/resend-verification`                   | 202                    |
 | `GET`    | `/v1/auth/session`                               | 200                    |

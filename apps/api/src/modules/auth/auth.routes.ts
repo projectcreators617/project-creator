@@ -2,6 +2,7 @@ import {
   activeSessionsResponseSchema,
   changeEmailRequestSchema,
   changePasswordRequestSchema,
+  updateProfileRequestSchema,
   resetPasswordRequestSchema,
   emailOnlyRequestSchema,
   loginRequestSchema,
@@ -40,6 +41,7 @@ import {
 } from "./auth.service.js";
 import {
   changePassword,
+  updateProfile,
   confirmEmailChange,
   requestEmailChange,
   requestPasswordReset,
@@ -73,6 +75,7 @@ export const AUTH_RESPONSE_MESSAGES = {
   emailChangeRequested:
     "Enviamos um link de confirmação para o novo e-mail. A troca só vale depois da confirmação.",
   emailChanged: "E-mail alterado.",
+  profileUpdated: "Dados atualizados.",
   twoFactorDisabled: "Verificação em duas etapas desativada.",
 } as const;
 
@@ -313,6 +316,19 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AuthDeps }> = async (app,
     async (request) => {
       await changePassword(deps, authOf(request), request.body, requestMeta(request));
       return { message: AUTH_RESPONSE_MESSAGES.passwordChanged };
+    },
+  );
+
+  app.post(
+    "/auth/profile",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: { body: updateProfileRequestSchema, response: { 200: messageResponseSchema } },
+    },
+    async (request) => {
+      await updateProfile(deps, authOf(request), request.body, requestMeta(request));
+      return { message: AUTH_RESPONSE_MESSAGES.profileUpdated };
     },
   );
 
