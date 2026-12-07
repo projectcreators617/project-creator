@@ -108,5 +108,6 @@
 
 ## Testes na data do relatório
 
-- Unidade e integração: contracts 38, db 38, web 157, api 409 + testes novos desta rodada (alertas, recifragem, correção de dados), todos passando.
-- E2E: 68 na rodada completa. As duas falhas foram por interferência dos testes de integração rodando ao mesmo tempo no mesmo banco; os dois passaram ao rodar de novo sozinhos. Mais 13 novos (desempenho, contestação, correção), passando.
+- Unidade e integração: contracts 38, db 38, web 160, api 415, todos passando (rodada completa de 07/12/2026).
+- E2E: 81 de 81 passando na rodada completa, incluindo desempenho, contestação e correção de dados.
+- Duas falhas da rodada anterior eram reais e foram corrigidas: o site mandava para o login quem recebia 429 na leitura da sessão, e os limites das rotas logadas da conta contavam por IP. Uma falha isolada da conciliação coincidiu com o job diário das 04:15 rodando no mesmo banco de testes; o arquivo passa inteiro sozinho.

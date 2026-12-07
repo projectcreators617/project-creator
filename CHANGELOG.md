@@ -25,6 +25,9 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 
 ### Corrigido
 
+- Quem estava logado era mandado para o login quando a leitura da sessão recebia um 429 ou um erro passageiro do servidor; agora só o 401 encerra a sessão na tela, e as outras falhas são tentadas de novo.
+- Os limites das rotas logadas da conta (2FA, senha, e-mail, dados pessoais) contam por usuário, não por IP: pessoas atrás do mesmo endereço não dividem mais a cota.
+- Limite de login configurável (`RATE_LIMIT_LOGIN_PER_MINUTE`, padrão 20).
 - Logs da API sem query string nem token de armazenamento na URL (a busca do painel podia levar e-mail ao log).
 - O worker caía ao iniciar porque a fila de limpeza diária não era criada; agora toda fila declarada é criada e um teste confere.
 - Dependência `effect` (usada pelo Prisma) forçada para versão sem a vulnerabilidade GHSA-7589-6fvf-x4pw.
