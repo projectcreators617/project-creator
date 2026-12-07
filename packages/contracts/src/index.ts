@@ -21,3 +21,4 @@ export * from "#src/admin-users";
 export * from "#src/moderation";
 export * from "#src/admin-ops";
 export * from "#src/admin-insights";
+export * from "#src/privacy";
