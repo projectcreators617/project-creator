@@ -4,6 +4,15 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 
 ## [Não publicado] — Fase 4: administração e moderação (em andamento)
 
+### Adicionado
+
+- **Papéis administrativos** (ADR 0028): suporte (consulta), moderação (candidaturas, convites e denúncias), financeiro (reembolsos, divergências e repasses) e super administrador (tudo, inclusive configurações e equipe). A API confere a permissão em cada decisão e o painel só mostra os botões de quem pode.
+- **Administração → Equipe:** o super administrador dá e tira papéis com motivo, registrado na auditoria.
+
+### Alterado
+
+- Reembolsos, divergências e repasses passam a ser decididos também pela equipe financeira, não só pelo super administrador. Administradores existentes ficaram com o papel de moderação.
+
 ## [Não publicado] — Fase 3: monetização (aprovada em 06/12/2026)
 
 O provedor de pagamento (D39) ainda não foi escolhido: tudo roda em sandbox, sem adaptador real.

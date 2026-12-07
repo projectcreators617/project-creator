@@ -102,7 +102,7 @@ Detalhes em [ADR 0026](adr/0026-saldos-e-repasses-simulados.md).
 - **Pendente → disponível:** job `balance-release` (a cada hora) libera o líquido dos pagamentos confirmados há `balanceReleaseDays` dias (D33) e avisa o criador.
 - **Chave Pix** (Painel do criador → Financeiro): titular, CPF/CNPJ e chave, cifrados e mostrados mascarados; pede o código do 2FA; trocar bloqueia repasses por `payoutDetailsLockHours` e avisa por e-mail.
 - **Pedido:** identidade verificada, 2FA, chave fora do bloqueio, mínimo `payoutMinCents` (D34), até o disponível, um aberto por vez. O valor fica reservado ("em repasse").
-- **Decisão:** super administrador aprova ou recusa com motivo em Administração → Financeiro; ninguém decide o próprio. No sandbox, aprovar paga um repasse simulado na hora.
+- **Decisão:** a equipe financeira ou o super administrador ([ADR 0028](adr/0028-papeis-administrativos.md)) aprova ou recusa com motivo em Administração → Financeiro; ninguém decide o próprio. No sandbox, aprovar paga um repasse simulado na hora.
 - Reembolso ou contestação depois da liberação sai do disponível, que pode ficar negativo (D38).
 
 ## Antifraude, métricas e extrato (§10.10, §11)

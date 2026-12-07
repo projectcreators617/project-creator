@@ -219,6 +219,20 @@
                             },
                             "twoFactorSetupRequired": {
                               "type": "boolean"
+                            },
+                            "adminPermissions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "admin.read",
+                                  "creators.review",
+                                  "moderation.act",
+                                  "finance.act",
+                                  "settings.manage",
+                                  "staff.manage"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -228,7 +242,8 @@
                             "emailVerified",
                             "role",
                             "twoFactorEnabled",
-                            "twoFactorSetupRequired"
+                            "twoFactorSetupRequired",
+                            "adminPermissions"
                           ],
                           "additionalProperties": false
                         },
@@ -320,6 +335,20 @@
                         },
                         "twoFactorSetupRequired": {
                           "type": "boolean"
+                        },
+                        "adminPermissions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "admin.read",
+                              "creators.review",
+                              "moderation.act",
+                              "finance.act",
+                              "settings.manage",
+                              "staff.manage"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -329,7 +358,8 @@
                         "emailVerified",
                         "role",
                         "twoFactorEnabled",
-                        "twoFactorSetupRequired"
+                        "twoFactorSetupRequired",
+                        "adminPermissions"
                       ],
                       "additionalProperties": false
                     },
@@ -382,6 +412,20 @@
                         },
                         "twoFactorSetupRequired": {
                           "type": "boolean"
+                        },
+                        "adminPermissions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "admin.read",
+                              "creators.review",
+                              "moderation.act",
+                              "finance.act",
+                              "settings.manage",
+                              "staff.manage"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -391,7 +435,8 @@
                         "emailVerified",
                         "role",
                         "twoFactorEnabled",
-                        "twoFactorSetupRequired"
+                        "twoFactorSetupRequired",
+                        "adminPermissions"
                       ],
                       "additionalProperties": false
                     },
@@ -6701,6 +6746,148 @@
                     }
                   },
                   "required": ["creator", "effective", "history"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/staff": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": ["USER", "CREATOR", "ADMIN", "SUPER_ADMIN"]
+                          },
+                          "adminRoles": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": ["SUPPORT", "MODERATOR", "FINANCE"]
+                            }
+                          },
+                          "twoFactorEnabled": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "displayName",
+                          "email",
+                          "role",
+                          "adminRoles",
+                          "twoFactorEnabled"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["items"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  },
+                  "adminRoles": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["SUPPORT", "MODERATOR", "FINANCE"]
+                    }
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["email", "adminRoles", "reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": ["USER", "CREATOR", "ADMIN", "SUPER_ADMIN"]
+                    },
+                    "adminRoles": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["SUPPORT", "MODERATOR", "FINANCE"]
+                      }
+                    },
+                    "twoFactorEnabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "displayName",
+                    "email",
+                    "role",
+                    "adminRoles",
+                    "twoFactorEnabled"
+                  ],
                   "additionalProperties": false
                 }
               }

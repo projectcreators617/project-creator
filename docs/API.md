@@ -71,6 +71,8 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `POST`   | `/v1/admin/reconciliation/{id}/resolve`       | 204                    |
 | `POST`   | `/v1/admin/reconciliation/run`                | 200                    |
 | `GET`    | `/v1/admin/reports`                           | 200                    |
+| `GET`    | `/v1/admin/staff`                             | 200                    |
+| `PUT`    | `/v1/admin/staff`                             | 200                    |
 | `POST`   | `/v1/auth/email/change`                       | 202                    |
 | `POST`   | `/v1/auth/email/confirm`                      | 200                    |
 | `POST`   | `/v1/auth/login`                              | 200                    |
