@@ -73,6 +73,9 @@ Códigos atuais: `validation_failed`, `not_found`, `method_not_allowed`, `unauth
 | `GET`    | `/v1/admin/reports`                           | 200                    |
 | `GET`    | `/v1/admin/staff`                             | 200                    |
 | `PUT`    | `/v1/admin/staff`                             | 200                    |
+| `GET`    | `/v1/admin/users`                             | 200                    |
+| `GET`    | `/v1/admin/users/{id}`                        | 200                    |
+| `POST`   | `/v1/admin/users/{id}/status`                 | 200                    |
 | `POST`   | `/v1/auth/email/change`                       | 202                    |
 | `POST`   | `/v1/auth/email/confirm`                      | 200                    |
 | `POST`   | `/v1/auth/login`                              | 200                    |

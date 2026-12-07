@@ -8,6 +8,7 @@ Mudanças relevantes do projeto, por fase. Formato inspirado em [Keep a Changelo
 
 - **Papéis administrativos** (ADR 0028): suporte (consulta), moderação (candidaturas, convites e denúncias), financeiro (reembolsos, divergências e repasses) e super administrador (tudo, inclusive configurações e equipe). A API confere a permissão em cada decisão e o painel só mostra os botões de quem pode.
 - **Administração → Equipe:** o super administrador dá e tira papéis com motivo, registrado na auditoria.
+- **Administração → Usuários** (ADR 0029): busca por nome, e-mail ou @, detalhe da conta e histórico; a moderação suspende, bane ou reativa com motivo. Suspender encerra as sessões; criador suspenso não recebe novas assinaturas nem renovações, e quem já pagou mantém o acesso até o fim do período (D53).
 
 ### Alterado
 
