@@ -39,6 +39,10 @@ Não há cookies de análise, publicidade ou terceiros. Por isso não há banner
 
 Em Conta → Privacidade o titular pede uma cópia de tudo o que a plataforma guarda sobre ele. Um job gera dois arquivos no armazenamento privado: JSON completo e resumo em texto. O titular é avisado por e-mail e baixa pelo painel, logado, com link assinado de 5 minutos. Os arquivos são apagados depois do prazo de `privacy.parameters.exportRetentionDays` (7 dias); um novo pedido só depois de `exportCooldownHours` (24 h). Ficam de fora segredos (hash de senha, tokens, 2FA) e dados de recebimento completos (só a versão mascarada). Pedido e download ficam na auditoria.
 
+## Correção (Fase 5)
+
+Em Conta → Corrigir dados pessoais, com a senha: nome de exibição e data de nascimento (continua exigindo 18 anos ou mais). Criador com identidade verificada corrige a data pelo suporte, porque ela precisa bater com a verificação. E-mail e senha têm telas próprias. A auditoria (`account.profile.updated`) guarda só quais campos mudaram, sem os valores.
+
 ## Exclusão da conta (Fase 5)
 
 Em Conta → Privacidade, com senha, código da verificação em duas etapas (se ativa) e a palavra EXCLUIR. A conta não é apagada fisicamente: nome, e-mail e data de nascimento são substituídos, a senha deixa de valer, sessões são encerradas (sem IP nem navegador guardados), tokens, 2FA, favoritos e notificações são apagados, e as cópias de dados pendentes somem. Assinaturas do titular deixam de renovar. Se for criador: posts, planos e mídia saem do ar, o perfil fica fechado com o @ reservado e os assinantes mantêm o acesso até o fim do período pago. Ficam: registros financeiros (pagamentos, ledger, repasses e dados de recebimento cifrados), aceites de termos, auditoria e posts retirados pela moderação (evidência, §15), conforme D72 (provisória). Recusada para a equipe administrativa e para criador com saldo pendente, disponível ou repasse em andamento.
@@ -53,6 +57,5 @@ Backups do banco guardam os dados como estavam no dia: uma conta excluída conti
 
 ## Ainda não implementado
 
-- **Correção pelo painel** de nome e data de nascimento (hoje o titular troca e-mail e senha; o nome do criador muda no perfil).
 - **Encarregado de dados e canal de contato** (D71), exibidos na Política de Privacidade.
 - **Textos legais finais**, revisados pelo jurídico (Fase 6).
