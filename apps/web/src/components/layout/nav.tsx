@@ -61,5 +61,11 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { href: "/admin/denuncias", label: MESSAGES.layout.adminNav.reports, icon: <IconFlag /> },
   { href: "/admin/comissao", label: MESSAGES.layout.adminNav.commission, icon: <IconPercent /> },
   { href: "/admin/financeiro", label: MESSAGES.layout.adminNav.finance, icon: <IconTag /> },
+  {
+    href: "/admin/assinaturas",
+    label: MESSAGES.layout.adminNav.subscriptions,
+    icon: <IconHeart />,
+  },
+  { href: "/admin/jobs", label: MESSAGES.layout.adminNav.jobs, icon: <IconBell /> },
   { href: "/admin/equipe", label: MESSAGES.layout.adminNav.staff, icon: <IconShield /> },
 ];
