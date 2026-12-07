@@ -87,6 +87,7 @@ model User {
   payoutAccountsCreated   PayoutAccount[]          @relation("PayoutAccountCreatedBy")
   payoutsRequested        Payout[]                 @relation("PayoutRequestedBy")
   payoutsDecided          Payout[]                 @relation("PayoutDecidedBy")
+  dataExports             DataExport[]
 }
 
 model Session {
@@ -1435,4 +1436,34 @@ model Payout {
   @@unique([provider, providerPayoutId])
   @@index([creatorId, createdAt])
   @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Privacidade (§14): exportação dos dados pelo titular
+// ---------------------------------------------------------------------------
+
+enum DataExportStatus {
+  PENDING
+  READY
+  FAILED
+  /// Prazo acabou: arquivos apagados.
+  EXPIRED
+}
+
+/// Pedido de cópia dos dados do titular (LGPD art. 18). Gerado por job; os arquivos ficam no
+/// bucket privado e só são lidos por URL assinada curta, até expiresAt.
+model DataExport {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId      String           @db.Uuid
+  status      DataExportStatus @default(PENDING)
+  /// Chaves no bucket privado: JSON completo e resumo em texto para leitura humana.
+  jsonKey     String?
+  textKey     String?
+  completedAt DateTime?        @db.Timestamptz(3)
+  /// Depois disso os arquivos são apagados e o pedido não baixa mais.
+  expiresAt   DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
 }

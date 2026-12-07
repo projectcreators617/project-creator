@@ -71,6 +71,12 @@ export const BASE_SETTINGS: { key: string; value: Prisma.InputJsonValue; descrip
       "Moderação provisória (§15.2): número de advertências que faz o painel recomendar a suspensão do criador. A decisão continua sendo da equipe.",
   },
   {
+    key: "privacy.parameters",
+    value: { exportCooldownHours: 24, exportRetentionDays: 7 },
+    description:
+      "Privacidade provisória (§14): intervalo mínimo entre pedidos de cópia dos dados e por quantos dias os arquivos ficam disponíveis antes de serem apagados.",
+  },
+  {
     key: "risk.parameters",
     value: {
       checkoutDeclinesPerHour: 5,
